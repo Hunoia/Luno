@@ -22,7 +22,7 @@ import hunoia.luno.ui.theme.SegmentedGap
 
 /**
  * 消除模式（REMOVE）的样式卡内容：次级模式（物体 / 克隆）+ 对应滑杆与提示。
- * 从 `AnnotateToolbar` 拆出以控制文件体量与 raw-dp 预算。
+ * 按工具职责独立成文件，与其它工具面板分开。
  */
 @Composable
 internal fun RemovePanelContent(

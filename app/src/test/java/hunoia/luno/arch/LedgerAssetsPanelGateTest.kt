@@ -8,22 +8,45 @@ import org.junit.Test
  * 记账资产侧滑面板的门禁（ui-guidelines §5.1「页内全宽覆盖面板」条）。
  *
  * 五条判据：
- * 1. **手势 / 进度单口**：跟手滑入 / 收回、阈值提交与回落只有 LedgerTabContent.kt 一份实现；
- *    不得出现第二个左滑进资产的入口。
+ * 1. **手势 / 进度单口**：跟手滑入 / 收回、阈值提交与回落只有 `LedgerAssetsPanelController`
+ *    所在文件一份实现；不得出现第二个左滑进资产的入口。
  * 2. **资产入口不进导航栈**：`LedgerAssets` 路由必须不存在（面板是页内覆盖层，返回键 /
  *    状态归属都在 tab 内容里）。
  * 3. **面板不叠 haze**：面板文件不得自建 haze source/effect；面板全开盖住旧页后，内嵌
  *    `LunoPage` 的页面级 hazeState 是当前屏唯一 source（§1 第 7 条），不算外部引用。
- * 4. **阈值单源**：`LedgerSwipeToAssetsThreshold` 只在 Dimension.kt 定义。
+ * 4. **阈值单源**：`LedgerSwipeToAssetsThreshold` 只在主题 token 文件定义。
  * 5. **面板内容复用模板**：覆盖层只做 scrim / 手势 / 平移，内容必须是 `LedgerAssetsScreen`
  *    （LunoPage 模板）；行组件不得在面板里复制第二份。
  */
 class LedgerAssetsPanelGateTest {
 
-    private val tabContentFile = "feature/records/src/main/java/hunoia/luno/records/ledger/LedgerTabContent.kt"
-    private val panelFile = "feature/records/src/main/java/hunoia/luno/records/ledger/LedgerAssetsPanel.kt"
-    private val screenFile = "feature/records/src/main/java/hunoia/luno/records/ledger/LedgerAssetsScreen.kt"
-    private val dimensionFile = "ui/design/src/main/java/hunoia/luno/ui/theme/Dimension.kt"
+    /**
+     * 按声明定位文件而不是锁死路径：正常拆分 / 移动文件不应触发门禁失败。
+     * 真正要守的是「面板、控制器、模板页与阈值各自的归属和接线」。
+     */
+    private fun recordsFile(description: String, predicate: (String) -> Boolean): String = productionFiles.firstOrNull { it.repoPath().startsWith("feature/records/") && predicate(it.codeText()) }?.repoPath()
+        ?: throw AssertionError("找不到 $description，门禁失效")
+
+    private val tabContentFile: String by lazy {
+        recordsFile("LedgerAssetsPanelController 定义") { Regex("""\bclass\s+LedgerAssetsPanelController\s*\(""").containsMatchIn(it) }
+    }
+    private val panelFile: String by lazy {
+        recordsFile("LedgerAssetsPanel 定义") { Regex("""\bfun\s+LedgerAssetsPanel\s*\(""").containsMatchIn(it) }
+    }
+    private val screenFile: String by lazy {
+        recordsFile("LedgerAssetsScreen 定义") { Regex("""\bfun\s+LedgerAssetsScreen\s*\(""").containsMatchIn(it) }
+    }
+    private val homeFile: String by lazy {
+        productionFiles.firstOrNull {
+            it.repoPath().startsWith("feature/home/") && "LedgerAssetsPanelController.Saver" in it.codeText()
+        }?.repoPath() ?: throw AssertionError("找不到持有 LedgerAssetsPanelController.Saver 的主页文件，门禁失效")
+    }
+    private val dimensionFile: String by lazy {
+        productionFiles.firstOrNull {
+            it.repoPath().startsWith("ui/design/") &&
+                Regex("""\bval\s+LedgerSwipeToAssetsThreshold\b""").containsMatchIn(it.codeText())
+        }?.repoPath() ?: throw AssertionError("找不到 LedgerSwipeToAssetsThreshold 定义，门禁失效")
+    }
 
     @Test
     fun `面板内容不叠 haze`() {
@@ -44,7 +67,7 @@ class LedgerAssetsPanelGateTest {
         )
         for (symbol in listOf("NetWorthCard", "AccountBalanceRow")) {
             assertFalse(
-                "$panelFile 定义了 $symbol：行组件只能在 LedgerAssetsScreen.kt 里有一份",
+                "$panelFile 定义了 $symbol：行组件只能在 LedgerAssetsScreen 所在文件里有一份",
                 Regex("""\bfun\s+$symbol\b""").containsMatchIn(panel),
             )
         }
@@ -76,9 +99,9 @@ class LedgerAssetsPanelGateTest {
 
     @Test
     fun `面板状态跨二级页保留`() {
-        val home = codeOf("feature/home/src/main/java/hunoia/luno/home/HomeScreen.kt")
+        val home = codeOf(homeFile)
         assertTrue(
-            "HomeScreen 没有用 rememberSaveable + Controller.Saver 持有面板状态：进账户详情再返回会丢面板、落回记账主页",
+            "$homeFile 没有用 rememberSaveable + Controller.Saver 持有面板状态：进账户详情再返回会丢面板、落回记账主页",
             home.contains("rememberSaveable(") && home.contains("LedgerAssetsPanelController.Saver"),
         )
         val controller = codeOf(tabContentFile)
@@ -115,7 +138,7 @@ class LedgerAssetsPanelGateTest {
             .filter { file ->
                 Regex("""\bval\s+LedgerSwipeToAssetsThreshold\b""").containsMatchIn(file.codeText())
             }
-            .map { "${it.repoPath()} 重复定义左滑阈值，阈值只能有 Dimension.kt 一份" }
+            .map { "${it.repoPath()} 重复定义左滑阈值，阈值只能有主题 token 文件一份" }
         assertTrue(redefinitions.joinToString("\n"), redefinitions.isEmpty())
     }
 

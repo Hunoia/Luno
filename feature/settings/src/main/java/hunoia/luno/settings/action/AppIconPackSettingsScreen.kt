@@ -50,6 +50,7 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppIconBitmap
@@ -60,6 +61,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.PageMatchIconSize
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.SmallShape
@@ -419,19 +421,24 @@ private fun AppIconDrawablePickerSheet(
     LunoSheet(
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.app_icon_pack_pick_icon),
+        // 搜索常显在底部悬浮胶囊里，图标网格留在正文。
+        bottomBar = { haze ->
+            if (pack != null && drawableNames.isNotEmpty()) {
+                SheetBottomSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.app_icon_pack_search_icon_hint),
+                    hazeState = haze,
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = SheetContentBottomPadding),
             verticalArrangement = Arrangement.spacedBy(PageGutter),
         ) {
-            LunoInputRow(
-                label = stringResource(R.string.app_icon_pack_search_icon),
-                value = query,
-                onValueChange = { query = it },
-                placeholder = stringResource(R.string.app_icon_pack_search_icon_hint),
-            )
             if (pack == null || drawableNames.isEmpty()) {
                 SheetHintText(stringResource(R.string.app_icon_pack_pick_need_pack))
             } else {

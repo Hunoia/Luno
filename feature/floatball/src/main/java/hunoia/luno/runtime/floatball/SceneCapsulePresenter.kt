@@ -12,8 +12,8 @@ import hunoia.luno.runtime.floatball.inbox.SceneCapsuleSpec
  * 条件胶囊的展示编排：命中场景 → 收起态胶囊。
  *
  * 只做投影：求值在 `:feature:gesture-runtime` 的 [activeSceneCapsules]，渲染在 [SceneCapsuleText]，
- * 状态机在 [CapsuleSlot.syncSceneCapsules]。放在独立文件，避免 `FloatBallService` 继续变胖
- * （文件体量棘轮）。
+ * 状态机在 [CapsuleSlot.syncSceneCapsules]。独立成文件：只做条件胶囊的展示编排，
+ * 不把投影逻辑塞进服务生命周期。
  */
 internal class SceneCapsulePresenter(
     private val context: Context,

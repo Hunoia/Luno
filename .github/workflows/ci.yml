@@ -27,6 +27,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Gradle
+        # 缓存 Gradle wrapper / 依赖 / 构建缓存，避免每次 CI 从零下载与编译。
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v16
 
@@ -38,7 +42,7 @@ jobs:
         # 与 scripts/ci.sh 同一组任务：构建 + 单测（含 luno.arch / Konsist 门禁）+ spotless + Android lint。
         # JDK 17 / Android SDK 由 flake 提供（AGENTS.md：构建一律 nix develop -c ./gradlew）。
         # --max-workers=2：runner 内存有限，与本地 ci.sh 的并发上限一致。
-        run: nix develop -c ./gradlew --max-workers=2 :app:assembleDebug :app:testDebugUnitTest :core:domain:test spotlessCheck lintDebug
+        run: nix develop -c ./gradlew --max-workers=2 :app:assembleDebug testDebugUnitTest :core:config:test :core:domain:test spotlessCheck lintDebug
 
       - name: Lint baseline must not grow
         # baseline 吸收存量问题；总数只减不增，新问题必须修而不是写进 baseline。

@@ -42,7 +42,6 @@ import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.dispatch.ActivityOptions
 import hunoia.luno.shizuku.ShellResult
 import hunoia.luno.shizuku.ShizukuFacade
-import hunoia.luno.ui.component.AppSearchBar
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -57,6 +56,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ActionBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
@@ -66,6 +66,7 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.Dispatchers
@@ -374,20 +375,21 @@ private fun ActivityPickerSheet(
     LunoSheet(
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.select_activity_title),
+        // 搜索常显在底部悬浮胶囊里，列表从胶囊底下穿过。
+        bottomBar = { haze ->
+            SheetBottomSearch(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.search_activity_hint),
+                hazeState = haze,
+            )
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                .padding(top = SheetContentTopPadding),
         ) {
-            AppSearchBar(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(R.string.search_activity_hint),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = CardInnerSpacing),
-            )
             if (filtered.isEmpty()) {
                 EmptyState(message = stringResource(hunoia.luno.design.R.string.no_matching_results))
             } else {
@@ -395,7 +397,7 @@ private fun ActivityPickerSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = CardInnerSpacing),
-                    contentPadding = PaddingValues(bottom = CardInnerSpacing),
+                    contentPadding = PaddingValues(bottom = SheetContentBottomPadding),
                     verticalArrangement = Arrangement.spacedBy(SegmentedGap),
                 ) {
                     chunkedGroup(

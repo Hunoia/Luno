@@ -28,8 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,16 +70,11 @@ import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.searchBy
 import hunoia.luno.picker.R
 import hunoia.luno.picker.UiState.SelectedRecord
-import hunoia.luno.picker.components.ActionRowSettingsSheet
-import hunoia.luno.picker.components.RowSettingsActionTypeIds
-import hunoia.luno.picker.components.rowSettingsHasSettings
-import hunoia.luno.picker.components.rowSettingsSubtitle
 import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
 import hunoia.luno.quickaccess.query.catalog.SearchText
 import hunoia.luno.quickaccess.query.catalog.warmSearchIndex
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.LetterDial
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.actions.actionIcon
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -157,15 +150,11 @@ internal fun ActionPage(
     onSelectWidget: (AppWidgetProviderInfo) -> Unit = { },
     /** 内置小部件选定（id 见 InternalWidgetIds），直接落盘不经过 Activity 结果。 */
     onSelectInternalWidget: (String) -> Unit = { },
-    /** 行尾设置弹窗确认：把带参的动作写回列表（及当前选中项），不触发选择/返回。 */
-    onUpdateAction: (old: StoredAction, new: StoredAction) -> Unit = { _, _ -> },
     /** 当前 chip（归一化前的原始值）；由宿主提升，顶栏才能按 tab 显示系统应用开关。 */
     selectedType: String?,
     onSelectedTypeChange: (String?) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    // 应用区按字母分节，每个应用行各自可展开；不再有顶层「应用 / 快捷方式」两个折叠组。
-    var settingsAction by remember { mutableStateOf<StoredAction?>(null) }
 
     /**
      * 当前展开的行：预设变体组与应用的快捷方式行**全局互斥**，同一时间最多展开一个。
@@ -173,15 +162,6 @@ internal fun ActionPage(
      * 进页时只自动展开包含当前选中项的那一个；搜索态则全部展开（不读这里）。
      */
     var expandedKey by rememberSaveable { mutableStateOf("") }
-    settingsAction?.let { editing ->
-        ActionRowSettingsSheet(
-            action = editing,
-            onDismiss = { settingsAction = null },
-            onConfirm = { next ->
-                onUpdateAction(editing, next)
-            },
-        )
-    }
     val context = LocalContext.current
     val actionsLabel = stringResource(R.string.all_categories)
     val libraryAndRuleLabel = stringResource(R.string.action_library_and_rules)
@@ -589,7 +569,6 @@ internal fun ActionPage(
                                                             actionPanels = actionPanels,
                                                             gridPanels = gridPanels,
                                                             onSelect = { onSelect(item) },
-                                                            onGear = { settingsAction = item },
                                                         )
                                                     }
                                                 } else {
@@ -667,7 +646,6 @@ internal fun ActionPage(
                                                                         actionPanels = actionPanels,
                                                                         gridPanels = gridPanels,
                                                                         onSelect = { onSelect(item) },
-                                                                        onGear = { settingsAction = item },
                                                                     )
                                                                 }
                                                             }
@@ -693,7 +671,6 @@ internal fun ActionPage(
                                                                 actionPanels = actionPanels,
                                                                 gridPanels = gridPanels,
                                                                 onSelect = { onSelect(item) },
-                                                                onGear = { settingsAction = item },
                                                             )
                                                         }
                                                     }
@@ -890,9 +867,7 @@ private fun PickerActionRow(
     actionPanels: List<ActionPanel>,
     gridPanels: List<GridPanel>,
     onSelect: () -> Unit,
-    onGear: () -> Unit,
 ) {
-    val hasRowSettings = item.typeId in RowSettingsActionTypeIds && rowSettingsHasSettings(item)
     ActionItem(
         action = item,
         actionLabel = context.actionTextWithSubGesture(
@@ -905,21 +880,7 @@ private fun PickerActionRow(
         ),
         selected = selected,
         onSelect = { onSelect() },
-        subtitle = if (item.typeId in RowSettingsActionTypeIds) rowSettingsSubtitle(item, context) else "",
         shape = shape,
-        trailing = if (hasRowSettings) {
-            {
-                PressIconButton(onClick = onGear) {
-                    Icon(
-                        imageVector = LunoIcons.Settings.vector,
-                        contentDescription = stringResource(R.string.action_row_settings),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        } else {
-            null
-        },
     )
 }
 

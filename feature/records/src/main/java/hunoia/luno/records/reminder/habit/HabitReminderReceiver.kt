@@ -170,7 +170,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 // 补卡目标日：通知触发当天；迟几天点「+1」仍补回正确的一天。
                 val day = intent.getLongExtra(EntryReminderScheduler.EXTRA_DAY, -1L)
                     .takeIf { it >= 0 } ?: LocalDate.now().toEpochDay()
-                val entry = EntryCenter.getConfig().entryById(habitId)
+                val entry = EntryCenter.entryById(habitId)
                 // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步）；不能自动写的走不到这里。
                 if (entry != null) {
                     EntryCenter.record(habitId, day = day)

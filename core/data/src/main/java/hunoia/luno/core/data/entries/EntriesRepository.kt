@@ -111,6 +111,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries ORDER BY createdAt, rowid")
     suspend fun allEntriesOnce(): List<EntryEntity>
 
+    @Query("SELECT * FROM entries WHERE id = :entryId LIMIT 1")
+    suspend fun entryOnce(entryId: String): EntryEntity?
+
     @Upsert
     suspend fun upsertEntry(entry: EntryEntity)
 
@@ -128,6 +131,12 @@ interface EntryDao {
 
     @Query("SELECT * FROM entry_events ORDER BY ts DESC, recordedAt DESC")
     suspend fun allEventsOnce(): List<EntryEventEntity>
+
+    @Query("SELECT * FROM entry_events WHERE entryId = :entryId AND day = :day ORDER BY ts, recordedAt")
+    suspend fun eventsOnDayOnce(entryId: String, day: Long): List<EntryEventEntity>
+
+    @Query("SELECT * FROM entry_events WHERE entryId = :entryId ORDER BY ts DESC, recordedAt DESC LIMIT 1")
+    suspend fun lastEventOnce(entryId: String): EntryEventEntity?
 
     @Upsert
     suspend fun upsertEvent(event: EntryEventEntity)
@@ -161,15 +170,22 @@ class EntriesRepository private constructor(private val db: LedgerDatabase) {
 
     private val dao = db.entryDao()
 
+    private val entriesFlow = dao.allEntries().map { rows -> rows.map { it.toModel() } }
+    private val eventsFlow = dao.allEvents().map { rows -> rows.map { it.toModel() } }
+
     val config: Flow<EntryConfig> =
-        combine(dao.allEntries(), dao.allEvents()) { entries, events ->
-            EntryConfig(entries = entries.map { it.toModel() }, events = events.map { it.toModel() })
-        }
+        combine(entriesFlow, eventsFlow) { entries, events -> EntryConfig(entries = entries, events = events) }
 
     suspend fun configOnce(): EntryConfig = EntryConfig(
         entries = dao.allEntriesOnce().map { it.toModel() },
         events = dao.allEventsOnce().map { it.toModel() },
     )
+
+    suspend fun entryOnce(entryId: String): Entry? = dao.entryOnce(entryId)?.toModel()
+
+    suspend fun eventsOnDayOnce(entryId: String, day: Long): List<EntryEvent> = dao.eventsOnDayOnce(entryId, day).map { it.toModel() }
+
+    suspend fun lastEventOnce(entryId: String): EntryEvent? = dao.lastEventOnce(entryId)?.toModel()
 
     suspend fun upsertEntry(entry: Entry) = dao.upsertEntry(entry.normalized().toEntity())
 

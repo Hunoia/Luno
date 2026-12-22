@@ -94,6 +94,7 @@ import hunoia.luno.config.model.ClipboardSettings
 import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.facade.ClipboardRecognitionSuggestion
 import hunoia.luno.facade.LocalFacades
+import hunoia.luno.ui.component.ConfirmDestructiveIconButton
 import hunoia.luno.ui.component.FloatingBarLayout
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -101,7 +102,6 @@ import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.LunoCheckbox
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.SelectionCountBadge
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.input.pageImePadding
@@ -118,6 +118,8 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomActionItem
+import hunoia.luno.ui.component.sheet.SheetBottomActions
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
@@ -139,6 +141,7 @@ import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.TileInnerPadding
@@ -1210,8 +1213,9 @@ private val DetailImageMaxHeight = 360.dp
  * - 文本：可选中、可滚动的**全文**（卡片只显示 [CardTextMaxLines] 行）；
  * - 图片：大图预览（[ContentScale.Fit]）。
  *
- * 顶部动作胶囊 = 复制 / 分享 / 固定 / 删除；正文底部再给识别 / 搜索（仅文本）/ 悬浮显示。
- * 复制是本页「写剪贴板」的显式入口之一（另见长按工具条与卡片 ⋮ 菜单）。
+ * 顶栏只留破坏性「删除」（两段式内联确认，不叠弹层）；复制 / 分享 / 固定是内容级操作，
+ * 与识别 / 搜索（仅文本）/ 悬浮显示一起排在正文底部动作行。复制是本页「写剪贴板」的显式入口之一
+ * （另见长按工具条与卡片 ⋮ 菜单）。
  */
 @Composable
 private fun ClipboardDetailSheet(
@@ -1232,31 +1236,48 @@ private fun ClipboardDetailSheet(
     LunoSheet(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.clipboard_detail_title),
+        // 顶栏只保留破坏性「删除」（两段式内联确认，不叠弹层）；内容级操作进底部悬浮工具胶囊。
         actions = {
-            PressIconButton(onClick = onCopy) {
-                Icon(
-                    LunoIcons.ContentCopy.vector,
+            ConfirmDestructiveIconButton(
+                contentDescription = stringResource(R.string.clipboard_delete),
+                onConfirm = onDelete,
+            )
+        },
+        bottomBar = { haze ->
+            SheetBottomActions(hazeState = haze) {
+                SheetBottomActionItem(
+                    icon = LunoIcons.ContentCopy,
                     contentDescription = stringResource(R.string.clipboard_copy),
+                    onClick = onCopy,
                 )
-            }
-            PressIconButton(onClick = onShare) {
-                Icon(
-                    LunoIcons.Share.vector,
+                SheetBottomActionItem(
+                    icon = LunoIcons.Share,
                     contentDescription = stringResource(R.string.clipboard_share),
+                    onClick = onShare,
                 )
-            }
-            PressIconButton(onClick = onTogglePin) {
-                Icon(
-                    LunoIcons.PushPin.vector,
+                SheetBottomActionItem(
+                    icon = LunoIcons.PushPin,
                     contentDescription = stringResource(
                         if (entry.pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
                     ),
+                    onClick = onTogglePin,
                 )
-            }
-            PressIconButton(onClick = onDelete) {
-                Icon(
-                    LunoIcons.Delete.vector,
-                    contentDescription = stringResource(R.string.clipboard_delete),
+                SheetBottomActionItem(
+                    icon = LunoIcons.TextFields,
+                    contentDescription = stringResource(R.string.clipboard_recognize),
+                    onClick = onRecognize,
+                )
+                if (onSearch != null) {
+                    SheetBottomActionItem(
+                        icon = LunoIcons.Search,
+                        contentDescription = stringResource(R.string.clipboard_search),
+                        onClick = onSearch,
+                    )
+                }
+                SheetBottomActionItem(
+                    icon = LunoIcons.Window,
+                    contentDescription = stringResource(R.string.clipboard_float),
+                    onClick = onFloat,
                 )
             }
         },
@@ -1267,8 +1288,8 @@ private fun ClipboardDetailSheet(
                     .weight(1f, fill = false)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    // 内建顶栏是 overlay：首项让开手柄 + 工具行，上滑后再从顶栏后穿过。
-                    .padding(top = SheetContentTopPadding, bottom = CardInnerSpacing),
+                    // 内建顶栏 / 悬浮底栏都是 overlay：首项让开顶栏、末项让开底栏。
+                    .padding(top = SheetContentTopPadding, bottom = SheetContentBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(GridCellSpacing),
             ) {
                 Row(
@@ -1317,60 +1338,7 @@ private fun ClipboardDetailSheet(
                     }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = CardInnerSpacing),
-                horizontalArrangement = Arrangement.spacedBy(GridCellSpacing),
-            ) {
-                DetailActionButton(
-                    icon = LunoIcons.TextFields,
-                    label = stringResource(R.string.clipboard_recognize),
-                    onClick = onRecognize,
-                    modifier = Modifier.weight(1f),
-                )
-                if (onSearch != null) {
-                    DetailActionButton(
-                        icon = LunoIcons.Search,
-                        label = stringResource(R.string.clipboard_search),
-                        onClick = onSearch,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                DetailActionButton(
-                    icon = LunoIcons.Window,
-                    label = stringResource(R.string.clipboard_float),
-                    onClick = onFloat,
-                    modifier = Modifier.weight(1f),
-                )
-            }
         }
-    }
-}
-
-/** 详情弹层底部次级动作：图标 + 文字，均分一行（过窄时文字省略，不铺成第二条）。 */
-@Composable
-private fun DetailActionButton(
-    icon: LunoIcon,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    PressTextButton(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-    ) {
-        Icon(
-            imageVector = icon.vector,
-            contentDescription = null,
-            modifier = Modifier.size(MenuItemIconSize),
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = GridCellSpacing),
-        )
     }
 }
 

@@ -78,6 +78,33 @@ class StringBudgetGateTest {
         )
     }
 
+    @Test
+    fun `中文界面文案必须走资源`() {
+        // 防止把超长文案硬编码进 Kotlin 来绕开长度预算；只拦 Compose Text / contentDescription
+        // 的直接中文字面量（动态插值 / 技术符号不误伤）。
+        val han = Regex("[\\u4e00-\\u9fff]")
+        val textCall = Regex("(?<![.\\w])Text\\(\\s*\"([^\"]*)\"")
+        val contentDesc = Regex("contentDescription\\s*=\\s*\"([^\"]*)\"")
+        val problems =
+            productionFiles
+                .filter {
+                    it.repoPath().startsWith("app/src/main/") ||
+                        it.repoPath().startsWith("feature/") ||
+                        it.repoPath().startsWith("ui/design/")
+                }
+                .flatMap { file ->
+                    val code = file.codeText()
+                    (textCall.findAll(code) + contentDesc.findAll(code))
+                        .filter { han.containsMatchIn(it.groupValues[1]) }
+                        .map { "${file.repoPath()} 硬编码中文界面文案：${it.value.take(40)}" }
+                        .toList()
+                }
+        assertTrue(
+            "以下界面文案硬编码在 Kotlin 里，请改走 stringResource / 资源：\n" + problems.joinToString("\n"),
+            problems.isEmpty(),
+        )
+    }
+
     private fun stringResources(): List<Entry> = resValuesXml().flatMap { file ->
         val dir = file.parentFile?.name.orEmpty()
         val lang =
@@ -129,7 +156,7 @@ class StringBudgetGateTest {
     private fun resValuesXml(): List<File> {
         // 测试进程 cwd 是 app/；`..` 下的 .direnv（flake 输入软链）里也有 strings.xml，必须按真实路径过滤，
         // 否则 .direnv 里的副本会被当成项目资源。
-        val repoRoot = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        val repoRoot = generateSequence(File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
             .first { File(it, "settings.gradle.kts").isFile }
         return repoRoot
             .walkTopDown()

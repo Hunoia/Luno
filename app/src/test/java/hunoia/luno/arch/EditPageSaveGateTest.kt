@@ -37,6 +37,9 @@ class EditPageSaveGateTest {
     @Test
     fun `edit screens use shared draft guard and discard dialog`() {
         val problems = mutableListOf<String>()
+        liveEditors.forEach { (path, reason) ->
+            if (reason.isBlank()) problems += "$path 的实时编辑例外缺少理由"
+        }
         val seenLive = mutableSetOf<String>()
         productionFiles.forEach { file ->
             val code = file.codeText()

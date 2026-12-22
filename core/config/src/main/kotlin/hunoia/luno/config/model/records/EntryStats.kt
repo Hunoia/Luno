@@ -38,30 +38,33 @@ private fun EntryEvent.isTaskEvent(): Boolean = text == null || value != null
  * `TARGET` 当日累计值 ≥ 目标计入 checks，否则取整后的部分进度放进 counts（上限 target−1）；
  * 步进录入的负向修正从当天累计里扣（至少 0，不写 checks），保留修正历史但不让进度变负。
  */
-fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger {
-    if (entry.target == EntryTarget.LOG_ONLY || entry.form == EntryForm.NOTE) {
+fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger = entry.dayLedgerOf(eventsOf(entry.id))
+
+/** 同上，但直接消费给定的事件集合（如按天查询的当天事件），不要求全量 [EntryConfig]。 */
+fun Entry.dayLedgerOf(events: List<EntryEvent>): EntryDayLedger {
+    if (target == EntryTarget.LOG_ONLY || form == EntryForm.NOTE) {
         return EntryDayLedger(checks = emptySet(), counts = emptyMap())
     }
-    val byDay = eventsOf(entry.id).filter { it.isTaskEvent() && it.value != null }
+    val byDay = events.filter { it.isTaskEvent() && it.value != null }
         .groupBy { it.day }
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
+    val dayTarget = if (target == EntryTarget.DONE) 1 else safeDailyTarget.toInt().coerceAtLeast(1)
     val checks = mutableSetOf<Long>()
     val counts = mutableMapOf<Long, Int>()
     byDay.forEach { (day, list) ->
-        when (entry.target) {
+        when (target) {
             EntryTarget.DONE -> if (list.isNotEmpty()) checks += day
 
             EntryTarget.TARGET -> {
                 val sum = list.sumOf { it.value ?: 0.0 }
                 if (sum <= 0.0) return@forEach
-                if (entry.goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
+                if (goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
                     // 越低越好：没超上限就是达标（超了就是没做到，不进部分进度）。
-                    if (sum <= entry.safeDailyTarget + 1e-9) checks += day
-                } else if (sum >= entry.safeDailyTarget - 1e-9) {
+                    if (sum <= safeDailyTarget + 1e-9) checks += day
+                } else if (sum >= safeDailyTarget - 1e-9) {
                     checks += day
                 } else {
                     val whole = kotlin.math.floor(sum).toInt()
-                    if (whole in 1 until target) counts[day] = whole
+                    if (whole in 1 until dayTarget) counts[day] = whole
                 }
             }
         }

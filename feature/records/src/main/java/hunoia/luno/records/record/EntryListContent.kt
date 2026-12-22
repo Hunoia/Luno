@@ -272,7 +272,7 @@ fun EntryListContent(
 
     pendingStepSwitch?.let { (entryId, nextIndex) ->
         androidx.compose.runtime.LaunchedEffect(entryId, nextIndex) {
-            val entry = EntryCenter.getConfig().entryById(entryId)
+            val entry = EntryCenter.entryById(entryId)
             if (entry != null) {
                 EntryCenter.upsertEntry(entry.copy(stepIndex = nextIndex))
             }

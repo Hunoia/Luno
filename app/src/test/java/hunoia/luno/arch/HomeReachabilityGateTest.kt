@@ -17,10 +17,22 @@ import org.junit.Test
  */
 class HomeReachabilityGateTest {
 
-    private val dockScreen = "feature/home/src/main/java/hunoia/luno/home/settings/HomeDockSettingsScreen.kt"
-    private val overscrollScreen = "feature/home/src/main/java/hunoia/luno/home/settings/OverscrollPageSettingsScreen.kt"
-    private val settingsScreen = "feature/home/src/main/java/hunoia/luno/home/settings/ActionSettingsScreen.kt"
-    private val homeScreen = "feature/home/src/main/java/hunoia/luno/home/HomeScreen.kt"
+    /** 按调用 / 声明定位文件，不锁死路径：正常拆分 / 移动页面不应触发门禁失败。 */
+    private fun homeFile(description: String, predicate: (String) -> Boolean): String = productionFiles.firstOrNull { it.repoPath().startsWith("feature/home/") && predicate(it.codeText()) }?.repoPath()
+        ?: throw AssertionError("找不到 $description，门禁失效")
+
+    private val dockScreen: String by lazy {
+        homeFile("底栏编排设置页") { "homeDockTabs =" in it && "unreachableRequiredTabs(" in it }
+    }
+    private val overscrollScreen: String by lazy {
+        homeFile("越界入口设置页") { "overscrollPage =" in it && "withRule(" in it }
+    }
+    private val settingsScreen: String by lazy {
+        homeFile("功能设置页（无入口页入口）") { "pagesWithoutEntry" in it && "onOpenPage(" in it }
+    }
+    private val homeScreen: String by lazy {
+        homeFile("主页外壳（传入无入口页）") { "pagesWithoutEntry(" in it && "onOpenPage =" in it }
+    }
 
     /** 判据与守卫只允许在 `core/domain` 里定义，别处再写一份就是两套语义。 */
     @Test
@@ -158,32 +170,54 @@ class HomeReachabilityGateTest {
         return blocks
     }
 
+    /** 从 [open]（指向 `{`）起找配对的 `}`；跳过字符串、字符字面量与注释。 */
     private fun matchBrace(text: String, open: Int): Int? {
+        if (open >= text.length || text[open] != '{') return null
         var depth = 0
         var index = open
-        var quote: Char? = null
         while (index < text.length) {
             val ch = text[index]
-            if (quote != null) {
-                if (ch == '\\') {
-                    index += 2
-                    continue
-                }
-                if (ch == quote) quote = null
-            } else {
-                when (ch) {
-                    '"', '\'' -> quote = ch
+            if (ch == '/' && index + 1 < text.length && text[index + 1] == '/') {
+                while (index < text.length && text[index] != '\n') index++
+                continue
+            }
+            if (ch == '/' && index + 1 < text.length && text[index + 1] == '*') {
+                val end = text.indexOf("*/", index + 2)
+                index = if (end < 0) text.length else end + 2
+                continue
+            }
+            if (ch == '"' || ch == '\'') {
+                index = skipLiteral(text, index)
+                continue
+            }
+            when (ch) {
+                '{' -> depth += 1
 
-                    '{' -> depth += 1
-
-                    '}' -> {
-                        depth -= 1
-                        if (depth == 0) return index
-                    }
+                '}' -> {
+                    depth -= 1
+                    if (depth == 0) return index
                 }
             }
             index += 1
         }
         return null
+    }
+
+    private fun skipLiteral(text: String, start: Int): Int {
+        val quote = text[start]
+        if (quote == '"' && text.startsWith("\"\"\"", start)) {
+            val end = text.indexOf("\"\"\"", start + 3)
+            return if (end < 0) text.length else end + 3
+        }
+        var index = start + 1
+        while (index < text.length) {
+            if (text[index] == '\\') {
+                index += 2
+                continue
+            }
+            if (text[index] == quote) return index + 1
+            index += 1
+        }
+        return text.length
     }
 }

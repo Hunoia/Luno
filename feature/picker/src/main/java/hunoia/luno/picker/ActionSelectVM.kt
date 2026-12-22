@@ -14,7 +14,6 @@ import hunoia.luno.core.runtime.Events
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.picker.R
 import hunoia.luno.picker.SaveOutcome
-import hunoia.luno.picker.updateActionParamsTransform
 import hunoia.luno.quickaccess.model.qualifiedName
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.flow.collectLatest
@@ -78,11 +77,6 @@ class ActionSelectVM(
             }
             it.copy(createShortcuts = newList)
         }
-    }
-
-    /** 行尾设置弹窗确认：写回列表参数；若该行正被选中，同步选中记录。 */
-    fun updateActionParams(old: StoredAction, new: StoredAction) {
-        updateUiState { state -> updateActionParamsTransform(state, old, new) }
     }
 
     /** 点一行 = 选中 + 立即落盘 + 返回：没有「再点一下取消」的中间态，也没有完成键可等。 */

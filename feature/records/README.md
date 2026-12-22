@@ -34,7 +34,7 @@
 
 ## 记录项（统一 Entry 模型）
 
-- **统一模型**：`Entry`（打卡 / 步进 / 记数 / 随记四种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
+- **统一模型**：`Entry`（打卡 / 计数 / 随记三种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
 - **记录方式与录入方式**：`EntryForm` 只有三类（打卡 / 计数 / 随记）；计数再分**录入方式** `EntryInputMode`（直接录入 / 步进，由步长档位派生）——步进是计数的一种记法，不是一类。列表行、详情页、中心页都按记录方式分派，不各写一套；语义与可见性判据见 archive §32，规范口径见 ui-guidelines §4.1.1。
 - **记一笔只有一个写入口**：`EntryCenter.record(entryId)` 按记录项自己决定写什么值（打卡 +1 / 步进 +一步）；直接录入的计数项**不自动写值**（写进去是假测量值），调用方据此打开录入弹层。页面 / 通知 / 面板 / 桌面部件全走它（门禁 `EntryWriteSinglePortTest`）。
 - **计数的日聚合口径**：`Entry.dailyAggregate`（末值 / 均值 / 合计，默认末值）只对直接录入有意义；步进恒为当天增量求和。曲线 / 范围条 / 今日值共用 `Entry.dayValueOf` 一份投影（门禁 `EntryAggregateTest`）。

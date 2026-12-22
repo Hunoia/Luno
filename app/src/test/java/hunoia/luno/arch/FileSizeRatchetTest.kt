@@ -12,8 +12,9 @@ import java.io.File
  * 实测高于基线 = 文件变大；低于基线 = 基线过期，必须重新生成后才算收紧。
  * 不在基线里的文件视为新文件，超过上限即失败。
  *
- * 上限取 1500 行：Compose 页面把「数据聚合 + 版式 + 弹层」写在一起时 800 行很容易被撑破，
- * 硬拆只会制造跨文件传参和 `internal` 可见性噪音。超过 1500 行的文件才是真该按职责拆的。
+ * 上限取 2000 行：1500 行对「单一职责但注释 / 查表 / 状态机密集」的文件过紧——刚好 1500 出头
+ * 的文件会被迫做纯行数拆分（只搬常量 / 查表 / 少量辅助），制造跨文件传参和 `internal` 噪音。
+ * 2000 行只拦真正的巨型类；仍超限的文件继续按职责拆并收紧基线。
  *
  * 基线只由本测试生成，不另维护脚本：
  * `./gradlew :app:testDebugUnitTest --tests 'hunoia.luno.arch.FileSizeRatchetTest' -PlunoUpdateFileBaseline=true`
@@ -40,7 +41,9 @@ class FileSizeRatchetTest {
             buildString {
                 appendLine("文件体量门禁失败：")
                 problems.forEach { appendLine("  $it") }
-                appendLine("文件变大请按职责拆分；存量减小或删除后按上面的命令重新生成基线以收紧。")
+                appendLine("这是巨型文件安全网，不是按行数拆分的任务：先判断是否职责混杂；")
+                appendLine("不要为了过线搬常量 / 查表 / 透传包装；优先抽纯函数或可测边界。")
+                appendLine("存量减小或删除后按上面的命令重新生成基线以收紧。")
             },
             problems.isEmpty(),
         )
@@ -58,16 +61,21 @@ class FileSizeRatchetTest {
         println("wrote ${file.path} (${measured.size} entries)")
     }
 
-    /** 行数与 `wc -l` 同口径；生成物（图标包）不计。 */
+    /** 行数与 `wc -l` 同口径；生成物与纯查表图标映射不计。 */
     private fun measure(): Map<String, Int> = productionFiles
-        .filterNot { isGenerated(it.repoPath()) }
+        .filterNot { isExempt(it.repoPath()) }
         .associate { file ->
             val text = file.text
             val lines = text.count { it == '\n' } + if (text.isNotEmpty() && !text.endsWith('\n')) 1 else 0
             file.repoPath() to lines
         }
 
-    private fun isGenerated(path: String): Boolean = path.startsWith("ui/design/") && "/icon/generated/" in path
+    /**
+     * 生成物 / 纯数据表豁免：它们随资源或图标清单增长，不应为了过行数门禁拆表。
+     * 例：图标包生成目录、手写 Material 图标映射表。
+     */
+    private fun isExempt(path: String): Boolean = (path.startsWith("ui/design/") && "/icon/generated/" in path) ||
+        (path.startsWith("ui/design/") && "/icon/MaterialIconPack" in path)
 
     private fun baselineFile(): File {
         val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }.first { File(it, "settings.gradle.kts").isFile }
@@ -86,6 +94,6 @@ class FileSizeRatchetTest {
     }
 
     private companion object {
-        const val MAX_LINES = 1500
+        const val MAX_LINES = 2000
     }
 }

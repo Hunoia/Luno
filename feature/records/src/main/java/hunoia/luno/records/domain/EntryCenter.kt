@@ -4,7 +4,7 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
-import hunoia.luno.config.model.records.dayCountOf
+import hunoia.luno.config.model.records.dayLedgerOf
 import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.config.model.records.noonMillis
 import hunoia.luno.config.model.records.recordAction
@@ -34,7 +34,7 @@ object EntryCenter {
 
     suspend fun getConfig(): EntryConfig = ConfigProvider.entriesRepository.configOnce()
 
-    suspend fun entryById(entryId: String): Entry? = getConfig().entryById(entryId)
+    suspend fun entryById(entryId: String): Entry? = ConfigProvider.entriesRepository.entryOnce(entryId)
 
     suspend fun upsertEntry(entry: Entry) = ConfigProvider.entriesRepository.upsertEntry(entry)
 
@@ -69,8 +69,7 @@ object EntryCenter {
      * 同样只记一笔（+1），次数型按天钳到目标，不一次写满。
      */
     suspend fun record(entryId: String, delta: Double? = null, day: Long? = null): Boolean {
-        val config = getConfig()
-        val entry = config.entryById(entryId) ?: return false
+        val entry = entryById(entryId) ?: return false
         val targetDay = day ?: todayEpochDay()
         val value = when (entry.recordAction) {
             hunoia.luno.config.model.records.EntryRecordAction.Check -> {
@@ -78,7 +77,11 @@ object EntryCenter {
                     entry.target == hunoia.luno.config.model.records.EntryTarget.TARGET
                 ) {
                     val times = entry.safeDailyTarget.toInt().coerceAtLeast(1)
-                    if (config.dayCountOf(entry, targetDay) >= times) return false
+                    val dayLedger =
+                        entry.dayLedgerOf(
+                            ConfigProvider.entriesRepository.eventsOnDayOnce(entryId, targetDay),
+                        )
+                    if (dayLedger.countOf(targetDay, times) >= times) return false
                 }
                 1.0
             }
@@ -97,8 +100,7 @@ object EntryCenter {
 
     /** 撤销某记录项最后一条事件；返回被撤销的事件（没有则 null）。 */
     suspend fun undoLast(entryId: String): EntryEvent? {
-        val config = ConfigProvider.entriesRepository.configOnce()
-        val last = config.eventsOf(entryId).lastOrNull() ?: return null
+        val last = ConfigProvider.entriesRepository.lastEventOnce(entryId) ?: return null
         ConfigProvider.entriesRepository.removeEvent(last.id)
         return last
     }

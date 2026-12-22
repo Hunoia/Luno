@@ -3,14 +3,11 @@ package hunoia.luno.floatball.settings.alert
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,18 +21,15 @@ import hunoia.luno.config.model.alert.AlertLayerCategory
 import hunoia.luno.config.model.alert.AlertLibrary
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.config.model.alert.AlertRandomPresetId
-import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.CapsuleShape
-import hunoia.luno.ui.theme.MinInteractiveSize
-import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
-import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.floatball.R as FloatBallR
 
 /**
@@ -68,30 +62,28 @@ internal fun AlertPresetSelectSheet(
     LunoSheet(
         onDismissRequest = onDismiss,
         title = stringResource(FloatBallR.string.float_ball_alert_preset_picker),
+        // 搜索常显在底部悬浮胶囊里，类别筛选与列表留在正文。
+        bottomBar = { haze ->
+            SheetBottomSearch(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(FloatBallR.string.float_ball_alert_preset_search),
+                hazeState = haze,
+            )
+        },
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = SheetContentTopPadding)
-                .height(MinInteractiveSize),
-            shape = CapsuleShape,
-            color = cardSurfaceColor(),
+                .padding(top = SheetContentTopPadding),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                LunoSearchField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    placeholder = stringResource(FloatBallR.string.float_ball_alert_preset_search),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            AlertCategoryFilter(selected = category, onSelect = { category = it })
         }
-        AlertCategoryFilter(selected = category, onSelect = { category = it })
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = PageGutter),
+                .padding(bottom = SheetContentBottomPadding),
             verticalArrangement = Arrangement.spacedBy(SegmentedGap),
         ) {
             val rows = segmentedRows {

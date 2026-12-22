@@ -12,7 +12,7 @@ import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.annotate.model.strokeWidthInImagePx
 
 /**
- * BACKGROUND_ERASER · REMOVE 的手势（从 `ToolGestures` 拆出以控制文件体量）。
+ * BACKGROUND_ERASER · REMOVE 的手势（按工具职责独立成文件）。
  * 路由入口仍在 `ToolGestures.routeToolGesture`。
  */
 

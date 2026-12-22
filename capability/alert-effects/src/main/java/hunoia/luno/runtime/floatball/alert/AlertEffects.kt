@@ -1,20 +1,15 @@
 package hunoia.luno.runtime.floatball.alert
 
-import android.content.Context
-import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.util.Log
-import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,7 +21,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -35,9 +29,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.createBitmap
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.alert.AlertParticleShape
 import hunoia.luno.config.model.alert.AlertRenderBackend
@@ -46,7 +38,6 @@ import hunoia.luno.config.model.alert.EdgeShape
 import hunoia.luno.config.model.alert.ParticleArea
 import hunoia.luno.config.model.alert.ParticleEmission
 import hunoia.luno.config.model.alert.ParticleHaloStyle
-import hunoia.luno.config.model.alert.ParticleLook
 import hunoia.luno.config.model.alert.ParticleMotion
 import hunoia.luno.config.model.alert.RevealDirection
 import hunoia.luno.config.model.alert.RevealPattern
@@ -61,9 +52,6 @@ import hunoia.luno.runtime.floatball.alert.engine.spawnParticle
 import hunoia.luno.runtime.floatball.alert.engine.spawnPoint
 import hunoia.luno.runtime.floatball.alert.engine.varianceScale
 import hunoia.luno.ui.theme.toMarkColor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -96,202 +84,10 @@ private const val TAG = "AlertEffects"
  */
 private const val TwoPi = (Math.PI * 2.0).toFloat()
 
-/** 圆角矩形周长参数化（顺时针，顶缘左端为 0，0..1）：边缘取色 / 流光定位共用。 */
-private const val PERIMETER_FN = """
-    float perimeterParam(float2 p, float2 halfSize, float r) {
-        float sx = halfSize.x - r;
-        float sy = halfSize.y - r;
-        float arc = 1.57079632 * r;
-        float sx2 = 2.0 * sx;
-        float sy2 = 2.0 * sy;
-        if (p.y <= -sy && abs(p.x) <= sx) {
-            return p.x + sx;
-        }
-        if (p.x >= sx && abs(p.y) <= sy) {
-            return sx2 + arc + (p.y + sy);
-        }
-        if (p.y >= sy && abs(p.x) <= sx) {
-            return sx2 + arc + sy2 + arc + (sx - p.x);
-        }
-        if (p.x <= -sx && abs(p.y) <= sy) {
-            return sx2 + arc + sy2 + arc + sx2 + arc + (sy - p.y);
-        }
-        if (p.x > sx && p.y < -sy) {
-            float ang = atan(p.y + sy, p.x - sx);
-            return sx2 + (ang + 1.57079632) * r;
-        }
-        if (p.x > sx && p.y > sy) {
-            float ang = atan(p.y - sy, p.x - sx);
-            return sx2 + arc + sy2 + ang * r;
-        }
-        if (p.x < -sx && p.y > sy) {
-            float ang = atan(p.y - sy, p.x + sx);
-            return sx2 + arc + sy2 + arc + sx2 + (ang - 1.57079632) * r;
-        }
-        float ang = atan(p.y + sy, p.x + sx);
-        return sx2 + arc + sy2 + arc + sx2 + arc + sy2 + (ang + 3.14159265) * r;
-    }
-"""
-
 /**
- * 屏幕边缘呼吸光的 AGSL 距离场 shader：到圆角矩形屏缘的符号距离做指数衰减，
- * 辉光连续贴合圆角。颜色按周长采样调色板（多色 = 沿边缘渐变）。
+ * 各样式的随机种子基值；实际种子 = 基值 xor `AlertPlayPlan.seed`。
+ * 基值保证不同样式形态不同，播放种子保证每次到达形态不同（测试传固定 seed 复现）。
  */
-private const val EDGE_GLOW_SHADER = """
-    uniform float2 resolution;
-    uniform float cornerRadius;
-    uniform float falloff;
-    uniform float outerFalloff;
-    uniform float hardness;
-    uniform float intensity;
-    $PALETTE_DECL
-    $PERIMETER_FN
-
-    half4 main(float2 fragCoord) {
-        float2 halfSize = resolution * 0.5;
-        float2 p = fragCoord - halfSize;
-        float2 q = abs(p) - (halfSize - float2(cornerRadius));
-        float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - cornerRadius;
-        float inward = max(-dist, 0.0) / falloff;
-        float outward = max(dist, 0.0) / outerFalloff;
-        float glow = exp(-pow(inward, hardness)) * exp(-outward);
-        float len = 4.0 * (halfSize.x - cornerRadius) + 4.0 * (halfSize.y - cornerRadius) +
-            6.2831853 * cornerRadius;
-        float s = perimeterParam(p, halfSize, cornerRadius) / max(len, 1.0);
-        half4 col = paletteAt(s);
-        half a = half(glow * intensity);
-        return half4(col.rgb * a, a);
-    }
-"""
-
-/**
- * 屏幕边缘流光的 AGSL shader：在呼吸光深度衰减的基础上，用圆角矩形**周长参数化**
- * 放一道沿屏缘环绕的高斯亮带；主带后随更宽更暗的拖尾。颜色按周长采样调色板；
- * 单色 + 双色模式走 [color0] / [color1] 回退（未选调色板时的主/次色）。
- */
-private const val EDGE_FLOW_SHADER = """
-    uniform float2 resolution;
-    uniform float cornerRadius;
-    uniform float falloff;
-    uniform float outerFalloff;
-    uniform float hardness;
-    uniform float intensity;
-    uniform float headPos;
-    uniform float headPos2;
-    uniform float coreSigma;
-    uniform float tailAmount;
-    uniform float trailAlpha;
-    uniform float tailPower;
-    uniform float headBoost;
-    uniform float trailDir;
-    uniform float dualOffset;
-    uniform float noiseAmount;
-    layout(color) uniform half4 color0;
-    layout(color) uniform half4 color1;
-    $PALETTE_DECL
-    $PERIMETER_FN
-
-    float bandGlow(float s, float c, float sigma) {
-        float d = abs(s - c);
-        d = min(d, 1.0 - d);
-        float sn = d / max(sigma, 1e-5);
-        return exp(-0.5 * sn * sn);
-    }
-
-    // 单侧拖尾：只覆盖头后方 tailAmount 的弧长，超出即 0。
-    // 与 CPU 端 bandProfile 同口径——不再用高斯 sigma，避免拖尾绕整圈成一圈常亮光。
-    float bandTail(float s, float head, float dir, float amount, float power, float alpha) {
-        if (amount <= 0.0001) return 0.0;
-        float back = fract((s - head) * dir + 1.0);
-        if (back >= amount) return 0.0;
-        float k = 1.0 - back / amount;
-        return pow(k, max(power, 0.5)) * alpha;
-    }
-
-    float hash1(float n) {
-        return fract(sin(n * 12.9898) * 43758.5453);
-    }
-
-    half4 main(float2 fragCoord) {
-        float2 halfSize = resolution * 0.5;
-        float2 p = fragCoord - halfSize;
-        float2 q = abs(p) - (halfSize - float2(cornerRadius));
-        float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - cornerRadius;
-        float len = 4.0 * (halfSize.x - cornerRadius) + 4.0 * (halfSize.y - cornerRadius) +
-            6.2831853 * cornerRadius;
-        float s = perimeterParam(p, halfSize, cornerRadius) / max(len, 1.0);
-        // 噪声按弧长分段抖动：shader 不再因为 noise 被整体降级到 CPU。
-        if (noiseAmount > 0.001) {
-            float n = hash1(floor(s * 48.0)) - 0.5;
-            dist += n * noiseAmount * falloff * 1.8;
-        }
-        float inward = max(-dist, 0.0) / max(falloff, 1.0);
-        float outward = max(dist, 0.0) / max(outerFalloff, 1.0);
-        float depth = exp(-pow(inward, max(hardness, 0.5))) * exp(-outward);
-        float3 outRgb = float3(0.0);
-        float outA = 0.0;
-
-        float head = bandGlow(s, headPos, coreSigma);
-        float aB = (head + bandTail(s, headPos, trailDir, tailAmount, tailPower, trailAlpha)) *
-            depth * intensity * (1.0 + headBoost * head);
-        half4 cB = paletteCount > 1.5 ? paletteAt(headPos) : palette0;
-        outRgb += cB.rgb * aB;
-        outA += aB;
-
-        if (dualOffset < 1.0) {
-            float head2 = bandGlow(s, headPos2, coreSigma);
-            float a2 =
-                (head2 + bandTail(s, headPos2, -trailDir, tailAmount, tailPower, trailAlpha)) *
-                depth * intensity;
-            half4 c2 = paletteCount > 1.5 ? paletteAt(headPos2) : palette0;
-            outRgb += c2.rgb * a2;
-            outA += a2;
-        }
-        return half4(outRgb, outA);
-    }
-"""
-
-/**
- * 边缘波纹的 AGSL shader：圆角矩形周长参数化 + 等距波峰的高斯条带。
- *
- * 与 CPU 回退共用同一份参数口径：波峰数、sigma（波峰宽度）、行进位置。
- * 用「到最近波峰的周长距离」解析式，不写循环（`x = (s - head) * N` 取最近整数）。
- */
-private const val EDGE_RIPPLE_SHADER = """
-    uniform float2 resolution;
-    uniform float cornerRadius;
-    uniform float inset;
-    uniform float crestCount;
-    uniform float sigma;
-    uniform float headPos;
-    uniform float bandWidth;
-    uniform float hardness;
-    uniform float intensity;
-    $PALETTE_DECL
-    $PERIMETER_FN
-
-    half4 main(float2 fragCoord) {
-        float2 halfSize = resolution * 0.5 - float2(inset);
-        float2 p = fragCoord - resolution * 0.5;
-        float2 q = abs(p) - (halfSize - float2(cornerRadius));
-        float dist = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - cornerRadius;
-        float inward = max(-dist, 0.0) / max(bandWidth, 1.0);
-        float outward = max(dist, 0.0) / max(bandWidth * 0.5, 1.0);
-        float depth = exp(-pow(inward, max(hardness, 0.5))) * exp(-outward);
-        float len = 4.0 * (halfSize.x - cornerRadius) + 4.0 * (halfSize.y - cornerRadius) +
-            6.2831853 * cornerRadius;
-        float s = perimeterParam(p, halfSize, cornerRadius) / max(len, 1.0);
-        float x = (s - headPos) * max(crestCount, 1.0);
-        float nearest = floor(x + 0.5);
-        float minD = abs(x - nearest) / max(crestCount, 1.0);
-        float sn = minD / max(sigma, 1e-5);
-        float wave = exp(-0.5 * sn * sn);
-        half a = half(wave * depth * intensity);
-        half4 col = paletteAt(s);
-        return half4(col.rgb * a, a);
-    }
-"""
-
 @Composable
 fun AlertStageLayers(
     plan: AlertPlayPlan,
@@ -1392,73 +1188,6 @@ private fun EdgeSweepLayer(
     }
 }
 
-/** 路径采样：周长 / 左竖线 / 上横线；竖横线的另一半由 [mirrorBandPoint] 镜像。 */
-private fun bandPoint(
-    path: BandPath,
-    fraction: Float,
-    size: Size,
-    inset: Float,
-    perimeter: EdgePerimeter?,
-): Offset = when (path) {
-    BandPath.Perimeter -> perimeter?.point(fraction) ?: Offset.Zero
-    BandPath.Vertical -> Offset(inset, inset + fraction * (size.height - inset * 2f))
-    BandPath.Horizontal -> Offset(inset + fraction * (size.width - inset * 2f), inset)
-}
-
-private fun mirrorBandPoint(point: Offset, path: BandPath, size: Size): Offset = when (path) {
-    BandPath.Perimeter -> point
-    BandPath.Vertical -> Offset(size.width - point.x, point.y)
-    BandPath.Horizontal -> Offset(point.x, size.height - point.y)
-}
-
-/** 沿拖尾方向、头部后方的弧长距离（0 = 头部所在点）。 */
-private fun headDelta(head: Float, fraction: Float, reverse: Boolean): Float {
-    val signed = if (reverse) fraction - head else head - fraction
-    return ((signed % 1f) + 1f) % 1f
-}
-
-/**
- * CPU 描边也吃 [hardness]：硬度越低向外多铺两层柔光。
- *
- * 着色器用 `exp(-pow(inward, hardness))` 做径向衰减，CPU 单条描边做不到，
- * 于是用「主描边 + 两层半透明外扩」近似；否则同一层换后端会换观感。
- */
-private fun DrawScope.drawSoftLine(
-    start: Offset,
-    end: Offset,
-    color: Color,
-    alpha: Float,
-    widthPx: Float,
-    hardness: Float,
-) {
-    val a = alpha.coerceIn(0f, 1f)
-    if (a <= 0.004f) return
-    val width = widthPx.coerceAtLeast(1f)
-    drawLine(
-        color = color.copy(alpha = a),
-        start = start,
-        end = end,
-        strokeWidth = width,
-        cap = StrokeCap.Round,
-    )
-    val soft = ((4f - hardness.coerceIn(1f, 4f)) / 3f).coerceIn(0f, 1f)
-    if (soft <= 0.01f) return
-    drawLine(
-        color = color.copy(alpha = a * 0.3f * soft),
-        start = start,
-        end = end,
-        strokeWidth = width * 1.9f,
-        cap = StrokeCap.Round,
-    )
-    drawLine(
-        color = color.copy(alpha = a * 0.14f * soft),
-        start = start,
-        end = end,
-        strokeWidth = width * 2.9f,
-        cap = StrokeCap.Round,
-    )
-}
-
 /**
  * 屏缘波纹：等距波峰沿周长起伏。优先走 AGSL 距离场，CPU 回退按波峰高斯采样。
  */
@@ -1709,61 +1438,6 @@ private fun RingLayer(
     }
 }
 
-private class EdgePerimeter(
-    private val size: Size,
-    private val inset: Float,
-    cornerRadius: Float,
-) {
-    private val w = size.width - inset * 2
-    private val h = size.height - inset * 2
-    private val r = cornerRadius.coerceAtMost(minOf(w, h) / 2f)
-    private val sx = (w / 2f - r).coerceAtLeast(0f)
-    private val sy = (h / 2f - r).coerceAtLeast(0f)
-    private val arc = (PI.toFloat() / 2f) * r
-    private val total: Float = 4f * sx + 4f * sy + 2f * PI.toFloat() * r
-
-    /** 周长（px），拖尾长度按它折算比例。 */
-    val length: Float get() = total
-
-    fun point(fraction: Float): Offset {
-        val x = ((fraction - fraction.toInt()).let { if (it < 0f) it + 1f else it })
-        var d = x * total
-        val left = inset
-        val right = size.width - inset
-        val top = inset
-        val bottom = size.height - inset
-        val seg0 = 2f * sx
-        if (d < seg0) return Offset(left + r + d, top)
-        d -= seg0
-        if (d < arc) {
-            val a = -PI.toFloat() / 2f + d / arc * (PI.toFloat() / 2f)
-            return Offset(right - r + r * cos(a), top + r + r * sin(a))
-        }
-        d -= arc
-        val seg2 = 2f * sy
-        if (d < seg2) return Offset(right, top + r + d)
-        d -= seg2
-        if (d < arc) {
-            val a = d / arc * (PI.toFloat() / 2f)
-            return Offset(right - r + r * cos(a), bottom - r + r * sin(a))
-        }
-        d -= arc
-        val seg4 = 2f * sx
-        if (d < seg4) return Offset(right - r - d, bottom)
-        d -= seg4
-        if (d < arc) {
-            val a = PI.toFloat() / 2f + d / arc * (PI.toFloat() / 2f)
-            return Offset(left + r + r * cos(a), bottom - r + r * sin(a))
-        }
-        d -= arc
-        val seg6 = 2f * sy
-        if (d < seg6) return Offset(left, bottom - r - d)
-        d -= seg6
-        val a = PI.toFloat() + (d / arc).coerceIn(0f, 1f) * (PI.toFloat() / 2f)
-        return Offset(left + r + r * cos(a), top + r + r * sin(a))
-    }
-}
-
 /**
  * 形状渲染：圆点 / 自定义图片 / 应用图标（[image] 由层侧 remember 加载，失败回落圆点）。
  *
@@ -1810,130 +1484,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMote(
     } else {
         drawCircle(color = color, radius = radiusPx * horizontalScale, center = center)
     }
-}
-
-/**
- * 形状图片的解码上限（px，长边）：粒子核最多几十像素，按 128 解码足够清晰，
- * 又不至于把一张 12MP 原图整张解进内存（ARGB 一格 ≈ 12MP × 4B ≈ 48MB）。
- */
-private const val ParticleImageMaxPx = 128
-
-/**
- * 形状图片的进程内缓存：同一次播放里每个粒子层都会取同一张；键 = 形状 + 图片名 + 来源包。
- * 条目很少（≤ 形状数 × 来源），容量 8 足够，避免整段动效期间反复解码。
- */
-private val particleImageCache = LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(8)
-
-private fun particleImageKey(look: ParticleLook, appPackage: String?): String = "${look.shape}|${look.customImage}|${appPackage.orEmpty()}"
-
-/** 揭示图标：应用图标按 128px 解码并缓存（与粒子图标同一 LRU）。 */
-@Composable
-private fun rememberRevealIcon(appPackage: String?): androidx.compose.ui.graphics.ImageBitmap? {
-    val context = LocalContext.current
-    val key = "reveal|${appPackage.orEmpty()}"
-    var image by remember(key) { mutableStateOf(particleImageCache.get(key)) }
-    LaunchedEffect(key) {
-        if (appPackage == null) {
-            image = null
-            return@LaunchedEffect
-        }
-        val decoded = withContext(Dispatchers.IO) {
-            runCatching { decodeAppIcon(context, appPackage) }.getOrNull()
-        }
-        if (decoded != null) particleImageCache.put(key, decoded)
-        image = decoded
-    }
-    return image
-}
-
-/**
- * 粒子形状 → 位图：自定义图片 / 通知应用图标，**后台解码 + 降采样**，失败回落 null（圆点）。
- *
- * 解码不能放在 `remember` 里同步做：那是在主线程解一张全尺寸图，首帧直接卡住，
- * 大图还会 OOM。命中缓存时 `remember` 的初始值就是图，避免重播时闪一帧圆点。
- */
-@Composable
-private fun rememberParticleImage(
-    look: ParticleLook,
-    appPackage: String?,
-): androidx.compose.ui.graphics.ImageBitmap? {
-    val context = LocalContext.current
-    val key = particleImageKey(look, appPackage)
-    var image by remember(key) { mutableStateOf(particleImageCache.get(key)) }
-    LaunchedEffect(key) {
-        if (look.shape == AlertParticleShape.Dot) {
-            image = null
-            return@LaunchedEffect
-        }
-        image = decodeParticleImage(context, look, appPackage)
-    }
-    return if (look.shape == AlertParticleShape.Dot) null else image
-}
-
-/** 后台解码并按 [ParticleImageMaxPx] 降采样；结果写入 [particleImageCache]。 */
-private suspend fun decodeParticleImage(
-    context: Context,
-    look: ParticleLook,
-    appPackage: String?,
-): androidx.compose.ui.graphics.ImageBitmap? = withContext(Dispatchers.IO) {
-    val key = particleImageKey(look, appPackage)
-    particleImageCache.get(key)?.let { return@withContext it }
-    val decoded = runCatching {
-        when (look.shape) {
-            AlertParticleShape.CustomImage -> decodeShapeFile(context, look.customImage)
-            AlertParticleShape.AppIcon -> decodeAppIcon(context, appPackage)
-            else -> null
-        }
-    }.getOrNull()
-    if (decoded != null) particleImageCache.put(key, decoded)
-    decoded
-}
-
-/** 自定义形状文件：只存文件名，文件固定在 `ParticleLook.ImageDirName` 下。 */
-private fun decodeShapeFile(context: Context, stored: String): androidx.compose.ui.graphics.ImageBitmap? {
-    val file = resolveShapeFile(context, stored)?.takeIf { it.isFile } ?: return null
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.absolutePath, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight)
-        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
-    }
-    return BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
-}
-
-private fun resolveShapeFile(context: Context, stored: String): File? {
-    val name = stored.removePrefix("file://")
-    if (name.isBlank() || name.contains('/')) return null
-    return File(File(context.filesDir, ParticleLook.ImageDirName), name)
-}
-
-private fun sampleSizeFor(width: Int, height: Int): Int {
-    var maxEdge = maxOf(width, height)
-    var sample = 1
-    while (maxEdge / 2 >= ParticleImageMaxPx) {
-        maxEdge /= 2
-        sample *= 2
-    }
-    return sample
-}
-
-private fun decodeAppIcon(context: Context, appPackage: String?): androidx.compose.ui.graphics.ImageBitmap? {
-    val pkg = appPackage ?: return null
-    val drawable = hunoia.luno.bridge.system.AppIcons.drawable(context, pkg) ?: return null
-    val intrinsic = maxOf(drawable.intrinsicWidth, drawable.intrinsicHeight, 1)
-    val scale = (ParticleImageMaxPx.toFloat() / intrinsic).coerceAtMost(1f)
-    val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)
-    val height = (drawable.intrinsicHeight * scale).toInt().coerceAtLeast(1)
-    val bitmap = createBitmap(
-        width,
-        height,
-        android.graphics.Bitmap.Config.ARGB_8888,
-    )
-    val canvas = android.graphics.Canvas(bitmap)
-    drawable.setBounds(0, 0, width, height)
-    drawable.draw(canvas)
-    return bitmap.asImageBitmap()
 }
 
 /** AGSL 编译失败不连坐整窗：失败只记日志并跳过该层（否则构造异常会把窗口一起带走）。 */

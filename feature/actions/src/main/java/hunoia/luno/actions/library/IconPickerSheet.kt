@@ -30,12 +30,13 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.BrandIcon
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.PageMatchIconSize
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SmallShape
 
@@ -100,6 +101,15 @@ fun IconPickerSheet(
                 onClick = { submit() },
             )
         },
+        // 输入（过滤 + 自定义文字）常显在底部悬浮搜索胶囊里，正文只有图标网格。
+        bottomBar = { haze ->
+            SheetBottomSearch(
+                query = query,
+                onQueryChange = { query = it },
+                placeholder = stringResource(R.string.action_library_icon_custom),
+                hazeState = haze,
+            )
+        },
     ) {
         IconPickerContent(
             selectedKey = selectedKey,
@@ -107,10 +117,11 @@ fun IconPickerSheet(
             onSelect = { selectedKey = it },
             query = query,
             onQueryChange = { query = it },
+            showInputField = false,
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = SheetContentBottomPadding),
         )
     }
 }
@@ -133,6 +144,8 @@ fun IconPickerContent(
     /** 输入框当前值：非空时过滤网格，确认时优先当作自定义文字。 */
     query: String = "",
     onQueryChange: (String) -> Unit = {},
+    /** 是否自带输入框：sheet 把输入放进底部悬浮栏时传 false，正文只留网格。 */
+    showInputField: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     // 默认图标 label 只在组合期读一次，不进 remember（stringResource 需组合上下文）。
@@ -169,12 +182,14 @@ fun IconPickerContent(
                     }
                 }
             }
-            LunoDialogField(
-                value = query,
-                onValueChange = onQueryChange,
-                label = stringResource(R.string.action_library_icon_custom),
-                singleLine = true,
-            )
+            if (showInputField) {
+                LunoDialogField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    label = stringResource(R.string.action_library_icon_custom),
+                    singleLine = true,
+                )
+            }
         }
     }
 }

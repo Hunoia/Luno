@@ -68,3 +68,28 @@ val SheetTopBarBlockHeight = SheetTopBarHeight + SheetDragHandleTopPadding + She
  * 用 getter 读取 [PageGutter]，用户改页面边距时立即生效。
  */
 val SheetContentTopPadding: Dp get() = SheetTopBarBlockHeight + PageGutter
+
+/**
+ * Sheet 悬浮底栏外高：**比页面动作底栏矮**（页面 `ActionBarHeight` = 60）。内容高 =
+ * 外高 − 2 × `TileInnerPadding`（8）＝ 36，正好是紧凑档 [SubMinInteractiveSize]。
+ *
+ * 底栏是卡片底部的一枚悬浮模糊胶囊（overlay，正文从底下穿过），用来放搜索框或紧凑工具动作；
+ * 保存 / 确认 / 删除等页面级动作仍留在内建顶栏。
+ */
+val SheetBottomBarHeight = 44.dp
+
+/** 底栏内单个动作槽边长（紧凑档 [SubMinInteractiveSize]，放得下 20dp 图标又比页面底栏矮）。 */
+val SheetBottomBarItemSize = SubMinInteractiveSize
+
+/** 底栏内图标尺寸（紧凑档 `CompactControlIconSize`）。 */
+val SheetBottomBarIconSize = CompactControlIconSize
+
+/** 底栏相邻动作槽间距。 */
+val SheetBottomBarItemGap = 2.dp
+
+/**
+ * 带悬浮底栏的 sheet 滚动内容**尾部**让位：底栏高 + 页面边距（镜像 [SheetContentTopPadding]）。
+ *
+ * 带底栏的调用方把它计入滚动内容 `bottom` padding，末项才能滚到悬浮底栏上方、不从底下穿过时被挡。
+ */
+val SheetContentBottomPadding: Dp get() = SheetBottomBarHeight + PageGutter

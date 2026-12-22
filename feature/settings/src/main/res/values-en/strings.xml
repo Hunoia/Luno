@@ -531,7 +531,6 @@
     <string name="app_icon_pack_pick_need_pack">Pick a global icon pack first</string>
     <string name="app_icon_pack_reset_one">Reset to follow pack</string>
     <string name="app_icon_pack_pick_icon">Pick an icon</string>
-    <string name="app_icon_pack_search_icon">Search icons</string>
     <string name="app_icon_pack_search_icon_hint">Filter by icon name</string>
     <string name="pointer_settings_title">Pointer</string>
     <string name="pointer_group_start">Start position</string>

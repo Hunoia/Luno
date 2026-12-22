@@ -65,6 +65,7 @@ import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.toIconBitmap
@@ -79,6 +80,7 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.PageMatchIconSize
 import hunoia.luno.ui.theme.RowIconBadgeSize
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -723,11 +725,22 @@ private fun PinIconPickerSheet(
     LunoSheet(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.launcher_icon_pin_icon),
+        // 选了图标包后，搜索常显在底部悬浮胶囊里，图标网格留在正文。
+        bottomBar = { haze ->
+            if (pack != null) {
+                SheetBottomSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.app_icon_pack_search_icon_hint),
+                    hazeState = haze,
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = SheetContentBottomPadding),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
             if (pack == null) {
@@ -753,12 +766,6 @@ private fun PinIconPickerSheet(
                     }
                 }
             } else {
-                LunoInputRow(
-                    label = stringResource(R.string.app_icon_pack_search_icon),
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.app_icon_pack_search_icon_hint),
-                )
                 if (names.isEmpty()) {
                     Text(
                         text = stringResource(R.string.app_icon_pack_no_match),

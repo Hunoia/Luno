@@ -50,9 +50,15 @@ class EntryCountTimesGateTest {
         val recordBody = code
             .substringAfter("suspend fun record(")
             .substringBefore("suspend fun undoLast(")
+        // 只断言「按天读取当前次数」这件事，不锁死具体 helper 名字：
+        // 旧实现走 config.dayCountOf，优化后走 eventsOnDayOnce + dayLedgerOf().countOf，
+        // 两种都是同一口径，不应因为合法重构被迫保留旧符号。
+        val readsDayCount =
+            recordBody.contains("dayCountOf") ||
+                (recordBody.contains("eventsOnDayOnce") && recordBody.contains("dayLedgerOf") && recordBody.contains("countOf("))
         assertTrue(
             "$entryCenter 的 record() 没有按天钳到目标：次数型打卡达标后还会继续累加",
-            recordBody.contains("dayCountOf"),
+            readsDayCount,
         )
     }
 

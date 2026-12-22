@@ -427,7 +427,6 @@ fun ActionSelectContent(
                             env = env,
                             // 底栏只承载 chip 与搜索；点一行仍即存即返回，没有完成键、没有多选中间态。
                             onSelect = { action -> vm.select(action) },
-                            onUpdateAction = { old, new -> vm.updateActionParams(old, new) },
                             onSelectLibraryEntry = { entry -> vm.select(entry) },
                             onSelectApp = { appInfo -> vm.select(appInfo) },
                             onSelectShortcut = { shortcutInfo -> vm.select(shortcutInfo) },

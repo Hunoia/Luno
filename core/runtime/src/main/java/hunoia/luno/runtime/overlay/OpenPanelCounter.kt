@@ -3,7 +3,9 @@ package hunoia.luno.runtime.overlay.core
 import hunoia.luno.core.runtime.Events
 import hunoia.luno.core.runtime.PanelDismissedEvent
 import hunoia.luno.core.runtime.PanelShownEvent
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -14,14 +16,16 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class OpenPanelCounter(
     private val maxWaitMs: Long = DEFAULT_MAX_WAIT_MS,
-    private val pollMs: Long = DEFAULT_POLL_MS,
 ) : AutoCloseable {
 
     private val count = AtomicInteger(0)
+    private val dismissedWaiters = ConcurrentLinkedQueue<CompletableDeferred<Unit>>()
 
     private val onShown: (PanelShownEvent) -> Unit = { count.incrementAndGet() }
     private val onDismissed: (PanelDismissedEvent) -> Unit = {
-        count.updateAndGet { value -> (value - 1).coerceAtLeast(0) }
+        if (count.updateAndGet { value -> (value - 1).coerceAtLeast(0) } == 0) {
+            notifyDismissed()
+        }
     }
 
     init {
@@ -33,20 +37,32 @@ class OpenPanelCounter(
 
     /** 等到没有在屏面板或超时；返回是否等到全部退场。 */
     suspend fun awaitDismissed(): Boolean {
-        val deadline = System.currentTimeMillis() + maxWaitMs
-        while (count.get() > 0 && System.currentTimeMillis() < deadline) {
-            delay(pollMs)
+        if (count.get() == 0) return true
+        val waiter = CompletableDeferred<Unit>()
+        dismissedWaiters.add(waiter)
+        // 入队后复查：若计数恰在「检查 → 入队」之间归零，onDismissed 已经扫过空队列。
+        if (count.get() == 0) {
+            dismissedWaiters.remove(waiter)
+            waiter.complete(Unit)
         }
+        withTimeoutOrNull(maxWaitMs) { waiter.await() }
         return count.get() == 0
+    }
+
+    private fun notifyDismissed() {
+        while (true) {
+            val waiter = dismissedWaiters.poll() ?: return
+            waiter.complete(Unit)
+        }
     }
 
     override fun close() {
         Events.unsubscribe(PanelShownEvent::class, onShown)
         Events.unsubscribe(PanelDismissedEvent::class, onDismissed)
+        notifyDismissed()
     }
 
     companion object {
         const val DEFAULT_MAX_WAIT_MS = 800L
-        const val DEFAULT_POLL_MS = 50L
     }
 }

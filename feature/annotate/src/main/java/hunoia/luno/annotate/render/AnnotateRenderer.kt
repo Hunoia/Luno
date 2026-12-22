@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.AnnotationElement
@@ -47,10 +49,13 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import android.graphics.BitmapShader as AndroidBitmapShader
 import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Matrix as AndroidMatrix
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF as AndroidRectF
+import android.graphics.Shader as AndroidShader
 
 /**
  * 标注渲染的唯一实现（计划 D4）。
@@ -969,4 +974,127 @@ fun AnnotateState.exportPixelSize(): IntSize {
         width = ceil(crop.width).toInt().coerceAtLeast(1),
         height = ceil(crop.height).toInt().coerceAtLeast(1),
     )
+}
+
+/**
+ * 预览专用透明棋盘格：用平铺 shader 一次铺满图片可视区（不能逐格 drawRect，大图会卡死）。
+ */
+internal fun DrawScope.drawTransparencyCheckerboard(imageRect: PxRect) {
+    val cell = AnnotateVisuals.CheckerboardCellDp.dp.toPx().roundToInt().coerceAtLeast(2)
+    val pattern = CheckerboardPattern.get(cell)
+    val shader = android.graphics.BitmapShader(
+        pattern,
+        android.graphics.Shader.TileMode.REPEAT,
+        android.graphics.Shader.TileMode.REPEAT,
+    ).apply {
+        // 棋盘格原点对齐图片左上角，缩放 / 平移时图案跟住底图。
+        setLocalMatrix(
+            android.graphics.Matrix().apply { setTranslate(imageRect.left, imageRect.top) },
+        )
+    }
+    val paint = AndroidPaint().apply {
+        this.shader = shader
+        isAntiAlias = false
+        isFilterBitmap = false
+        isDither = false
+    }
+    drawContext.canvas.nativeCanvas.drawRect(
+        imageRect.left,
+        imageRect.top,
+        imageRect.right,
+        imageRect.bottom,
+        paint,
+    )
+}
+
+/** 2×2 单元格棋盘格小位图（按 cell 像素缓存一份，避免每帧重建）。 */
+private object CheckerboardPattern {
+    private const val LIGHT = 0xFFE6E6E6.toInt()
+    private const val DARK = 0xFFBDBDBD.toInt()
+
+    private var cellPx = -1
+    private var bitmap: android.graphics.Bitmap? = null
+
+    fun get(cell: Int): android.graphics.Bitmap {
+        val existing = bitmap
+        if (existing != null && cellPx == cell && !existing.isRecycled) return existing
+        val size = cell * 2
+        val bmp = createBitmap(size, size)
+        val canvas = AndroidCanvas(bmp)
+        val light = AndroidPaint().apply { color = LIGHT }
+        val dark = AndroidPaint().apply { color = DARK }
+        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), light)
+        canvas.drawRect(cell.toFloat(), 0f, size.toFloat(), cell.toFloat(), dark)
+        canvas.drawRect(0f, cell.toFloat(), cell.toFloat(), size.toFloat(), dark)
+        bitmap = bmp
+        cellPx = cell
+        return bmp
+    }
+}
+
+/**
+ * 消除功能（去物 / 克隆）的绘制。
+ *
+ * 补丁在底图阶段（DST_OUT 擦除之前）绘制；克隆图章在标注层按列表顺序绘制。
+ * 预览与导出共用这两份实现。
+ */
+
+/**
+ * 消除补丁：叠在底图上、背景擦除 DST_OUT 之前。
+ * 补丁位图可能低于矩形分辨率（引擎工作尺度），按矩形缩放绘制，alpha 已羽化。
+ */
+internal fun DrawScope.drawInpaintPatches(state: AnnotateState, fit: ContainFit) {
+    val patches = state.elements.filterIsInstance<InpaintPatchElement>()
+    if (patches.isEmpty()) return
+    val paint = AndroidPaint().apply { isFilterBitmap = true }
+    drawWithImageTransform(fit) { canvas ->
+        for (element in patches) {
+            if (element.patch.isRecycled) continue
+            val r = element.sanitized().rect
+            if (r.isEmpty()) continue
+            canvas.drawBitmap(
+                element.patch,
+                null,
+                AndroidRectF(r.left, r.top, r.right, r.bottom),
+                paint,
+            )
+        }
+    }
+}
+
+/**
+ * 克隆图章：逐点从底图取样盖圆（不存位图，实时取样）。
+ *
+ * 取样位置 = 盖章点 + [CloneStampElement.sourceOffset]：BitmapShader 平移
+ * `-sourceOffset` 后，画面坐标 (x, y) 取到位图 (x + dx, y + dy)；圆外由 CLAMP 边缘兜底，
+ * 圆边由画笔抗锯齿平滑。轨迹点很多时逐圆绘制，视觉上是连续的软笔刷。
+ */
+internal fun drawCloneStampNative(
+    canvas: AndroidCanvas,
+    element: CloneStampElement,
+    base: BaseImage?,
+    paint: AndroidPaint,
+) {
+    if (base == null || element.points.isEmpty()) return
+    val bitmap = base.bitmap
+    if (bitmap.isRecycled) return
+    val width = element.width.coerceAtLeast(2f)
+    val radius = width / 2f
+    paint.reset()
+    paint.isAntiAlias = true
+    paint.isFilterBitmap = true
+    paint.shader = AndroidBitmapShader(
+        bitmap,
+        AndroidShader.TileMode.CLAMP,
+        AndroidShader.TileMode.CLAMP,
+    ).apply {
+        setLocalMatrix(
+            AndroidMatrix().apply {
+                setTranslate(-element.sourceOffset.x, -element.sourceOffset.y)
+            },
+        )
+    }
+    for (p in element.points) {
+        canvas.drawCircle(p.x, p.y, radius, paint)
+    }
 }

@@ -1,7 +1,6 @@
 package hunoia.luno.settings.statusbar
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -13,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -26,6 +24,7 @@ import hunoia.luno.settings.R
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -159,10 +158,9 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                     subtitle = stringResource(R.string.status_bar_icons_more_entry_hint),
                     onClick = { showMore = !showMore },
                     trailing = {
-                        Icon(
-                            imageVector = if (showMore) LunoIcons.ExpandLess.vector else LunoIcons.ExpandMore.vector,
-                            contentDescription = null,
-                            modifier = Modifier.size(RowIconSize),
+                        LunoExpandChevron(
+                            expanded = showMore,
+                            size = RowIconSize,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },

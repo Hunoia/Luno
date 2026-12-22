@@ -72,6 +72,7 @@ import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -231,26 +232,15 @@ fun ColorPickerBottomSheet(
     val copiedHint = stringResource(R.string.color_picker_copied)
 
     val scrollState = rememberScrollState()
+    // 提取（图片 / 壁纸）的状态与发起：动作按钮进底部悬浮工具胶囊，结果（色板）留在正文。
+    val extract = rememberExtractColorState()
 
     LunoSheet(
         onDismissRequest = onDismissRequest,
-        // 动作区在顶部（FlClash sheet 同款）：复制 / 确认进悬浮顶栏胶囊，
-        // 关闭走遮罩、返回键与下拉。
+        // 动作区在顶部（FlClash sheet 同款）：确认进悬浮顶栏胶囊，关闭走遮罩、返回键与下拉。
         title = stringResource(R.string.color_picker_title),
+        // 顶栏只留「确认」这枚保存动作；「复制」是内容级操作，挪到色码旁边（见下方 hex 行）。
         actions = {
-            if (onCopyColor != null) {
-                PressIconButton(
-                    onClick = {
-                        onCopyColor.invoke(previewHex)
-                        showToast(copiedHint)
-                    },
-                ) {
-                    Icon(
-                        imageVector = LunoIcons.ContentCopy.vector,
-                        contentDescription = stringResource(R.string.color_picker_copy),
-                    )
-                }
-            }
             PressIconButton(
                 enabled = confirmEnabled,
                 onClick = ::confirm,
@@ -259,6 +249,24 @@ fun ColorPickerBottomSheet(
                     imageVector = LunoIcons.Check.vector,
                     contentDescription = stringResource(R.string.confirm),
                 )
+            }
+        },
+        // 「自定义」档的提取（图片 / 壁纸）动作进底部悬浮工具胶囊；主题色档不需要。
+        bottomBar = { haze ->
+            if (selectedTab == 0) {
+                SheetBottomActions(hazeState = haze) {
+                    SheetBottomActionItem(
+                        icon = LunoIcons.Image,
+                        contentDescription = stringResource(R.string.color_picker_extract_image),
+                        onClick = extract.pickImage,
+                    )
+                    SheetBottomActionItem(
+                        icon = LunoIcons.Wallpaper,
+                        contentDescription = stringResource(R.string.color_picker_extract_wallpaper),
+                        enabled = extract.wallpaperAllowed && !extract.busy,
+                        onClick = extract.pickWallpaper,
+                    )
+                }
             }
         },
     ) {
@@ -275,7 +283,7 @@ fun ColorPickerBottomSheet(
                     // 内建顶栏是 overlay：首项要主动让开手柄 + 工具行，上滑后再从顶栏后穿过。
                     .padding(
                         top = SheetContentTopPadding,
-                        bottom = ListItemVerticalPadding,
+                        bottom = SheetContentBottomPadding,
                     ),
                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
             ) {
@@ -324,6 +332,20 @@ fun ColorPickerBottomSheet(
                             }
                         },
                     )
+                    // 复制色值紧跟色码：内容级操作留在正文，不占顶栏（§4.4）。
+                    if (onCopyColor != null) {
+                        PressIconButton(
+                            onClick = {
+                                onCopyColor.invoke(previewHex)
+                                showToast(copiedHint)
+                            },
+                        ) {
+                            Icon(
+                                imageVector = LunoIcons.ContentCopy.vector,
+                                contentDescription = stringResource(R.string.color_picker_copy),
+                            )
+                        }
+                    }
                 }
 
                 // 最近使用色（进程内 MRU，跨页共享）：点选即作为待定自定义色。
@@ -427,7 +449,12 @@ fun ColorPickerBottomSheet(
                                     swatchArgb = null
                                 },
                             )
-                            ExtractColorEntry(onSelect = ::selectSwatch)
+                            ExtractResults(
+                                swatches = extract.swatches,
+                                busy = extract.busy,
+                                wallpaperAllowed = extract.wallpaperAllowed,
+                                onSelect = ::selectSwatch,
+                            )
                         }
                     }
                 }
@@ -567,18 +594,28 @@ internal object RecentColors {
 
 // ---------------------------------------------------------------- 提取
 
+/** 提取动作的状态（图片 / 壁纸）：结果色板、忙碌态、壁纸授权，以及两个发起点。 */
+private class ExtractColorState(
+    val swatches: List<Int>,
+    val busy: Boolean,
+    val wallpaperAllowed: Boolean,
+    val pickImage: () -> Unit,
+    val pickWallpaper: () -> Unit,
+)
+
+/**
+ * 持有提取的启动器 / 壁纸授权 / 协程：动作按钮进底部悬浮工具胶囊，结果色板留正文。
+ *
+ * 壁纸直读（WallpaperManager.getDrawable）Android 14 起必抛 SecurityException、Android 13 返回
+ * 系统默认壁纸：只有持有「所有文件访问」的 app 才能读到真实壁纸，授权状态在 onResume 重查。
+ */
 @Composable
-private fun ExtractColorEntry(
-    onSelect: (Int) -> Unit,
-) {
+private fun rememberExtractColorState(): ExtractColorState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var swatches by remember { mutableStateOf<List<Int>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     val extractingFailed = stringResource(R.string.color_picker_extract_failed)
-    // 壁纸直读（WallpaperManager.getDrawable）Android 14 起必抛 SecurityException，
-    // Android 13 返回系统默认壁纸：只有持有「所有文件访问」的 app 才能读到真实壁纸。
-    // 授权状态在 onResume 重查（从系统设置页授权回来时刷新），见 Permissions 同款模式。
     val lifecycleOwner = LocalLifecycleOwner.current
     var permTick by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -604,7 +641,38 @@ private fun ExtractColorEntry(
             }
         }
     }
+    return remember(swatches, busy, wallpaperAllowed) {
+        ExtractColorState(
+            swatches = swatches,
+            busy = busy,
+            wallpaperAllowed = wallpaperAllowed,
+            pickImage = {
+                photoPicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            },
+            pickWallpaper = {
+                busy = true
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        PaletteExtractor.extractFromWallpaper(context)
+                    }
+                    busy = false
+                    if (result.isNullOrEmpty()) showToast(extractingFailed) else swatches = result
+                }
+            },
+        )
+    }
+}
 
+/** 提取结果区（正文）：入口说明 + 授权 / 忙碌提示 + 可点选色板。动作按钮在底部胶囊里。 */
+@Composable
+private fun ExtractResults(
+    swatches: List<Int>,
+    busy: Boolean,
+    wallpaperAllowed: Boolean,
+    onSelect: (Int) -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
@@ -614,35 +682,6 @@ private fun ExtractColorEntry(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-        ) {
-            PressIconButton(
-                onClick = {
-                    photoPicker.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                    )
-                },
-            ) {
-                Icon(LunoIcons.Image.vector, contentDescription = stringResource(R.string.color_picker_extract_image))
-            }
-            PressIconButton(
-                enabled = wallpaperAllowed && !busy,
-                onClick = {
-                    busy = true
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            PaletteExtractor.extractFromWallpaper(context)
-                        }
-                        busy = false
-                        if (result.isNullOrEmpty()) showToast(extractingFailed) else swatches = result
-                    }
-                },
-            ) {
-                Icon(LunoIcons.Wallpaper.vector, contentDescription = stringResource(R.string.color_picker_extract_wallpaper))
-            }
-        }
         if (!wallpaperAllowed) {
             Text(
                 text = stringResource(R.string.color_picker_extract_wallpaper_hint),

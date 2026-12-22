@@ -219,7 +219,6 @@
     <string name="app_icon_pack_empty">没有已安装的图标包</string>
     <string name="app_icon_pack_empty_hint">安装图标包后在这里选择</string>
     <string name="app_icon_pack_no_match">没有匹配的应用</string>
-    <string name="app_icon_pack_search_icon">搜索图标</string>
     <string name="app_icon_pack_search_icon_hint">按图标名筛选</string>
     <string name="common_cancel">取消</string>
     <string name="common_delete">删除</string>

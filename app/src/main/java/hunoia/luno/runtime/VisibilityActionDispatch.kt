@@ -14,8 +14,8 @@ import hunoia.luno.core.extension.ExecuteCall
  * 标识（`a0` / `a1`）保证它们不互相撞键；同一条输出重放仍复用原意图语义。
  *
  * 胶囊不在这里：它是条件期间显示的收起态（见 [hunoia.luno.runtime.button.activeSceneCapsules]），
- * 不走执行口。放在独立文件：`GestureCoordinator` 有文件体量棘轮，且这里就是架构 §1.3 允许的
- * 「触发侧产出意图」构造点，`ActionBoundaryTest` 白名单随之登记。
+ * 不走执行口。独立成文件：这里是架构 §1.3 允许的「触发侧产出意图」构造点，
+ * `ActionBoundaryTest` 白名单随之精确登记。
  */
 internal fun dispatchSceneOutput(
     submit: (ExecuteCall) -> Unit,

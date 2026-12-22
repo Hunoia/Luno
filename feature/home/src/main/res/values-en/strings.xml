@@ -221,7 +221,6 @@
     <string name="app_icon_pack_empty">No icon packs installed</string>
     <string name="app_icon_pack_empty_hint">Install an icon pack, then pick it here</string>
     <string name="app_icon_pack_no_match">No matching apps</string>
-    <string name="app_icon_pack_search_icon">Search icons</string>
     <string name="app_icon_pack_search_icon_hint">Filter by icon name</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_delete">Delete</string>

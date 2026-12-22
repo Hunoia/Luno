@@ -48,10 +48,22 @@ class InputIndicatorGateTest {
 
     @Test
     fun `basic text fields use the cursor token`() {
-        val problems = productionFiles
-            .filter { Regex("""\bBasicTextField\(""").containsMatchIn(it.codeText()) }
-            .filter { !it.codeText().contains("cursorBrush = lunoCursorBrush()") }
-            .map { "${it.repoPath()} 有 BasicTextField 但没引用 lunoCursorBrush()" }
+        // 逐个 BasicTextField 调用检查参数块，而不是文件级 contains：
+        // 一个文件里多个输入框时，只要有一个漏设光标就不能被另一个带过。
+        val problems = productionFiles.flatMap { file ->
+            val code = file.codeText()
+            Regex("""\bBasicTextField\s*\(""").findAll(code).mapNotNull { match ->
+                val open = match.range.last
+                val close = matchingParen(code, open) ?: return@mapNotNull "${file.repoPath()} BasicTextField 括号配不上，门禁失效"
+                val args = code.substring(open, close + 1)
+                if ("cursorBrush = lunoCursorBrush()" in args) {
+                    null
+                } else {
+                    val line = code.take(match.range.first).count { it == '\n' } + 1
+                    "${file.repoPath()}:$line BasicTextField 没引用 lunoCursorBrush()"
+                }
+            }.toList()
+        }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
@@ -107,12 +119,53 @@ class InputIndicatorGateTest {
     @Test
     fun `raw pages use the freeze-aware ime padding`() {
         val problems = productionFiles
-            .filter { "raw {" in it.codeText() }
-            .filter { Regex("""\.imePadding\(\)""").containsMatchIn(it.codeText()) }
+            .filter { file -> hasRawBlockWithImePadding(file.codeText()) }
             .map {
                 "${it.repoPath()} 自持滚动页面手写 imePadding()，改用 Modifier.pageImePadding()" +
                     "（输入弹窗打开时要冻结背后页面）"
             }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /** 只在 `raw { ... }` 块体内找 `.imePadding()`；同文件其它位置的合法用法不算违规。 */
+    private fun hasRawBlockWithImePadding(code: String): Boolean = Regex("""\braw\s*\{""").findAll(code).any { match ->
+        val end = matchingBrace(code, match.range.last) ?: return@any false
+        ".imePadding()" in code.substring(match.range.last, end + 1)
+    }
+
+    /** 从 `{` 起匹配配对的 `}`；跳过字符串 / 字符字面量。 */
+    private fun matchingBrace(text: String, open: Int): Int? = matchingDelimiter(text, open, '{', '}')
+
+    /** 从 `(` 起匹配配对的 `)`；跳过字符串 / 字符字面量。 */
+    private fun matchingParen(text: String, open: Int): Int? = matchingDelimiter(text, open, '(', ')')
+
+    private fun matchingDelimiter(text: String, open: Int, openChar: Char, closeChar: Char): Int? {
+        if (open >= text.length || text[open] != openChar) return null
+        var depth = 0
+        var index = open
+        var quote: Char? = null
+        while (index < text.length) {
+            val ch = text[index]
+            if (quote != null) {
+                if (ch == '\\') {
+                    index += 2
+                    continue
+                }
+                if (ch == quote) quote = null
+            } else {
+                when (ch) {
+                    '"', '\'' -> quote = ch
+
+                    openChar -> depth++
+
+                    closeChar -> {
+                        depth--
+                        if (depth == 0) return index
+                    }
+                }
+            }
+            index++
+        }
+        return null
     }
 }

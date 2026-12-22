@@ -259,7 +259,7 @@ fun RecordCenterScreen(
 
     fun onCycleStep(row: EntryToday) {
         scope.launch {
-            val entry = EntryCenter.getConfig().entryById(row.entryId) ?: return@launch
+            val entry = EntryCenter.entryById(row.entryId) ?: return@launch
             val next = (row.stepIndex + 1) % entry.safeSteps.size
             EntryCenter.upsertEntry(entry.copy(stepIndex = next))
         }
@@ -524,3 +524,13 @@ fun RecordCenterScreen(
         )
     }
 }
+
+/** 记录中心撤销：完成 / 归档动作后的条内撤销状态（原先内联在 `RecordCenterScreen`）。 */
+
+internal enum class CenterUndoKind { Complete, }
+
+internal class CenterUndo(
+    val text: String,
+    val kind: CenterUndoKind,
+    val onUndo: () -> Unit,
+)

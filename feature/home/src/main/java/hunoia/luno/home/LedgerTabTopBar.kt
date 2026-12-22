@@ -3,7 +3,6 @@ package hunoia.luno.home
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.records.R
 import hunoia.luno.records.ledger.LedgerDataTransfer
 import hunoia.luno.records.ledger.LedgerDataTransferMenuItems
 import hunoia.luno.ui.component.PressIconButton
@@ -12,6 +11,8 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuIconButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.design.R as DesignR
+import hunoia.luno.records.R as RecordsR
 
 /**
  * 记账页顶栏动作：搜索 / `⋮`（分类 + 资产 + 导入 / 导出）。
@@ -29,23 +30,23 @@ internal fun LedgerTopBarActions(
     PressIconButton(onClick = onSearch) {
         Icon(
             imageVector = LunoIcons.Search.vector,
-            contentDescription = stringResource(hunoia.luno.records.R.string.ledger_search_hint),
+            contentDescription = stringResource(RecordsR.string.ledger_search_hint),
         )
     }
     val menuState = rememberLunoMenuState()
     LunoMenuIconButton(
         state = menuState,
         icon = LunoIcons.MoreVert,
-        contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
+        contentDescription = stringResource(DesignR.string.more_options),
     )
     LunoDropdownMenu(state = menuState) {
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.ledger_categories_title),
+            text = stringResource(RecordsR.string.ledger_categories_title),
             leadingIcon = { Icon(LunoIcons.Category.vector, contentDescription = null) },
             onClick = onCategories,
         )
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.ledger_open_assets),
+            text = stringResource(RecordsR.string.ledger_open_assets),
             leadingIcon = { Icon(LunoIcons.AccountBalanceWallet.vector, contentDescription = null) },
             onClick = onOpenAssets,
         )

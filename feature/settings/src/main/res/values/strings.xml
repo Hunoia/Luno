@@ -530,7 +530,6 @@
     <string name="app_icon_pack_pick_need_pack">先选择一个全局图标包</string>
     <string name="app_icon_pack_reset_one">重置为跟随图标包</string>
     <string name="app_icon_pack_pick_icon">选择图标</string>
-    <string name="app_icon_pack_search_icon">搜索图标</string>
     <string name="app_icon_pack_search_icon_hint">按图标名筛选</string>
     <string name="pointer_settings_title">指针</string>
     <string name="pointer_group_start">起始位置</string>

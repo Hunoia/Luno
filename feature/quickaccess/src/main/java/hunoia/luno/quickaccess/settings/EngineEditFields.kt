@@ -2,7 +2,6 @@ package hunoia.luno.quickaccess.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,19 +19,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.quickaccess.R
 import hunoia.luno.search.query.SearchSourceRegistry
 import hunoia.luno.ui.component.row.LunoCardInput
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.groupItemClip
 import hunoia.luno.ui.component.row.groupItemSpacing
-import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.ListSpacing
@@ -389,7 +386,6 @@ private fun OpenModeCard(state: EngineEditState) {
         ),
     )
     val current = modes.first { it.first == state.mode }
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "engineModeArrowRotation")
     val headerBottomRadius by animateDpAsState(
         targetValue = if (expanded) ConnectionRadius else ContainerRadius,
         label = "engineModeHeaderRadius",
@@ -428,13 +424,7 @@ private fun OpenModeCard(state: EngineEditState) {
                     onClick = { expanded = !expanded },
                     shape = headerShape,
                     trailing = {
-                        Icon(
-                            modifier = Modifier
-                                .size(RowIconSize)
-                                .graphicsLayer { rotationZ = rotation },
-                            imageVector = LunoIcons.ExpandMore.vector,
-                            contentDescription = null,
-                        )
+                        LunoExpandChevron(expanded = expanded, size = RowIconSize)
                     },
                 )
                 AnimatedVisibility(

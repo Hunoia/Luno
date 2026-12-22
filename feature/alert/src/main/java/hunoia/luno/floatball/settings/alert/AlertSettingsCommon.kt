@@ -2,12 +2,9 @@ package hunoia.luno.floatball.settings.alert
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -54,20 +51,19 @@ import hunoia.luno.config.model.alert.recordRecentPalette
 import hunoia.luno.config.model.categoryOf
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
-import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetBottomSearch
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.LargeShape
-import hunoia.luno.ui.theme.MinInteractiveSize
-import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowTrailingGap
+import hunoia.luno.ui.theme.SheetContentBottomPadding
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.CoroutineScope
@@ -464,28 +460,23 @@ fun AlertPaletteRow(
         LunoSheet(
             onDismissRequest = { showSheet = false },
             title = title,
+            // 搜索常显在底部悬浮胶囊里，筛选 chip 与调色板卡片留在正文。
+            bottomBar = { haze ->
+                SheetBottomSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_search),
+                    hazeState = haze,
+                )
+            },
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(sheetScroll)
-                    .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                    .padding(top = SheetContentTopPadding, bottom = SheetContentBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(MinInteractiveSize)
-                        .clip(hunoia.luno.ui.theme.CapsuleShape)
-                        .background(cardSurfaceColor()),
-                ) {
-                    LunoSearchField(
-                        query = query,
-                        onQueryChange = { query = it },
-                        placeholder = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_search),
-                        modifier = Modifier.fillMaxHeight(),
-                    )
-                }
                 val filters = PaletteSheetFilter.entries.toList()
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                     items(filters, key = { it.name }) { option ->

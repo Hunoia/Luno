@@ -367,6 +367,18 @@ def generate() -> int:
     return 0
 
 
+def check_no_pending_gate_markers() -> list[str]:
+    """规范里不得留下 `[待补门禁]`：每条规则必须归入自动门禁或 `[人工]` + 判断要点。"""
+    errors: list[str] = []
+    for path in SPEC_FILES:
+        if path.stem == "archive" or not path.is_file():
+            continue
+        for lineno, line in enumerate(read(path).splitlines(), 1):
+            if "[待补门禁]" in line:
+                errors.append(f"{rel(path)}:{lineno}：未归类门禁标记（改 [gate: ...] 或 [人工] 并写判断要点）")
+    return errors
+
+
 def check_gate_names() -> list[str]:
     """门禁登记双向校验（architecture §14.1）。
 
@@ -443,13 +455,22 @@ SPEC_SIZE_BASELINE = {
     "architecture.md": 125161,
     "ui-guidelines.md": 155966,
 }
-# 登记增量：本次增长的理由写在这里（改了要同步改理由）。
-# 理由（2026-12-19 记录域分类学收口 + 整合提交丢失项恢复）：新增三类记录方式与录入方式的
-# 判据、写入口径、日聚合口径、回顾页、减少型目标，以及打卡的「每日 N 次」与批量记录——
-# 都是跨页面的不变量，必须写在规范里；实现叙述已下沉到模块 README 与 archive。
+# 登记增量：额度与理由必须成对出现（改了要同步改理由）。
 SPEC_SIZE_ALLOWANCE = {
     "architecture.md": 8_000,
     "ui-guidelines.md": 12_000,
+}
+# 每份额度的理由（必须非空；`check_spec_budget` 会校验额度与理由成对）。
+SPEC_SIZE_ALLOWANCE_REASONS = {
+    "architecture.md": (
+        "2026-12-19 记录域分类学收口 + 整合提交丢失项恢复：新增三类记录方式与录入方式的"
+        "判据、写入口径、日聚合口径、回顾页、减少型目标，以及打卡的「每日 N 次」与批量记录——"
+        "都是跨页面的不变量，必须写在规范里；实现叙述已下沉到模块 README 与 archive。"
+    ),
+    "ui-guidelines.md": (
+        "2026-12-19 记录域分类学收口 + 整合提交丢失项恢复：新增记录域交互与版式判据，"
+        "与 architecture.md 同批登记；实现叙述已下沉到模块 README 与 archive。"
+    ),
 }
 # 单行长度上限：超长行是「一段实现流水账塞进一个 bullet」的信号
 SPEC_LINE_LIMIT = 2000
@@ -457,6 +478,16 @@ SPEC_LINE_LIMIT = 2000
 
 def check_spec_budget() -> list[str]:
     errors: list[str] = []
+    for name, allowance in SPEC_SIZE_ALLOWANCE.items():
+        if name not in SPEC_SIZE_BASELINE:
+            errors.append(f"SPEC_SIZE_ALLOWANCE 登记了不存在的规范文件：{name}")
+        if allowance < 0:
+            errors.append(f"SPEC_SIZE_ALLOWANCE[{name}] 不能为负数：{allowance}")
+        if allowance > 0 and not SPEC_SIZE_ALLOWANCE_REASONS.get(name, "").strip():
+            errors.append(f"SPEC_SIZE_ALLOWANCE[{name}] = {allowance} 缺少非空理由（补 SPEC_SIZE_ALLOWANCE_REASONS）")
+    for name in SPEC_SIZE_ALLOWANCE_REASONS:
+        if name not in SPEC_SIZE_ALLOWANCE:
+            errors.append(f"SPEC_SIZE_ALLOWANCE_REASONS 登记了没有额度的文件：{name}")
     for name, baseline in SPEC_SIZE_BASELINE.items():
         path = DOCS / name
         if not path.is_file():
@@ -528,7 +559,14 @@ def check() -> int:
         print("\nspec docs check FAILED")
         return 1
 
-    problems = check_spec_section_refs() + check_gate_names() + check_ui_token_names() + check_heading_order() + check_spec_budget()
+    problems = (
+        check_spec_section_refs()
+        + check_no_pending_gate_markers()
+        + check_gate_names()
+        + check_ui_token_names()
+        + check_heading_order()
+        + check_spec_budget()
+    )
     if problems:
         print("\n".join(problems))
         print("\nspec docs check FAILED")

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaron.compose.component.UDFComponent
 import hunoia.luno.actions.ACTION_LIBRARY_ENTRY_ID
 import hunoia.luno.actions.library.ActionLibraryScreen
+import hunoia.luno.actions.library.libraryCategoryOf
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.data.GestureButton
@@ -47,6 +50,7 @@ import hunoia.luno.config.model.sanitized
 import hunoia.luno.core.extension.FeatureCatalog
 import hunoia.luno.design.navigation.LocalNavController
 import hunoia.luno.design.navigation.openPage
+import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.missingHomePermissions
@@ -54,6 +58,8 @@ import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.home.R
 import hunoia.luno.home.settings.ActionSettingsTab
 import hunoia.luno.records.RecordCenterScreen
+import hunoia.luno.records.ledger.LedgerAssetsPanelController
+import hunoia.luno.records.ledger.LedgerTabContent
 import hunoia.luno.records.todo.TodoListContent
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
@@ -61,6 +67,9 @@ import hunoia.luno.ui.component.HomeDockSide
 import hunoia.luno.ui.component.HomeDockSlot
 import hunoia.luno.ui.component.HomeDockTab
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoTabPager
@@ -82,6 +91,7 @@ import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockOverlayGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
+import java.time.YearMonth
 
 enum class MainTab(val icon: LunoIcon) {
     Home(LunoIcons.Home),
@@ -919,6 +929,121 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * 记账 tab 的挂载点：请求转发 + 资产面板编排器透传。
+ *
+ * 面板本体不在这里画——它要盖过悬浮顶栏 / dock，由宿主的 `LunoPage(floatingContent)`
+ * 槽渲染（见 [hunoia.luno.records.ledger.LedgerAssetsOverlay]）。
+ */
+@Composable
+internal fun LedgerTabEntry(
+    modifier: Modifier = Modifier,
+    panel: LedgerAssetsPanelController,
+    addRequest: Int,
+    onAddRequestHandled: () -> Unit,
+    searchRequest: Int,
+    onSearchRequestHandled: () -> Unit,
+    searchActive: Boolean,
+    onSearchActiveChange: (Boolean) -> Unit,
+    onOpenStats: (YearMonth) -> Unit,
+    onOpenAccount: (String) -> Unit,
+    state: LazyListState,
+    undoBarBottomInset: Dp,
+) = LedgerTabContent(
+    modifier = modifier,
+    panel = panel,
+    addRequest = addRequest,
+    onAddRequestHandled = onAddRequestHandled,
+    searchRequest = searchRequest,
+    onSearchRequestHandled = onSearchRequestHandled,
+    searchActive = searchActive,
+    onSearchActiveChange = onSearchActiveChange,
+    onOpenStats = onOpenStats,
+    onOpenAccount = onOpenAccount,
+    state = state,
+    undoBarBottomInset = undoBarBottomInset,
+)
+
+/**
+ * 资产面板的 floatingContent 槽内容：调用点保持一行。
+ * [tabActive] 为 false（不在记账 tab）时面板必须收起，避免切 tab 后覆盖层残留。
+ */
+@Composable
+internal fun LedgerAssetsFloatingContent(
+    controller: LedgerAssetsPanelController,
+    tabActive: Boolean,
+    onOpenAccount: (String) -> Unit,
+) {
+    LaunchedEffect(tabActive) {
+        if (!tabActive) controller.close(instant = true)
+    }
+    hunoia.luno.records.ledger.LedgerAssetsOverlay(
+        controller = controller,
+        onOpenAccount = onOpenAccount,
+    )
+}
+
+/**
+ * 主页外壳的功能球与它按页弹出的菜单。
+ *
+ * 只承载「当前页的添加动作」这一族 UI；打开 / 关闭状态仍由 `HomeScreen` 持有。
+ */
+
+/** 底栏功能球：当前页的「添加」动作；没有可添加内容的页面为 null（整颗球隐藏）。 */
+internal class DockFunctionBall(
+    val icon: LunoIcon,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+/** 记录页 + 号：新建习惯 / 待办 / 指标 / 笔记。 */
+@Composable
+internal fun RecordAddMenu(
+    state: LunoMenuState,
+    onEntry: () -> Unit,
+    onTodo: () -> Unit,
+    onNote: () -> Unit,
+) {
+    LunoDropdownMenu(state = state) {
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.records.R.string.entry_add),
+            leadingIcon = { Icon(LunoIcons.AddTask.vector, contentDescription = null) },
+            onClick = onEntry,
+        )
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.records.R.string.todo_add),
+            leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
+            onClick = onTodo,
+        )
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.notes.R.string.note_add),
+            leadingIcon = { Icon(LunoIcons.Description.vector, contentDescription = null) },
+            onClick = onNote,
+        )
+    }
+}
+
+/** 动作库 + 号的类型菜单：LunoDropdownMenu（同规则页优先级菜单风格），锚定 FAB。 */
+@Composable
+internal fun LibraryTypeMenu(
+    state: LunoMenuState,
+    onSelect: (String) -> Unit,
+) {
+    val grouped = remember {
+        ActionCatalog.libraryDefinitions()
+            .sortedBy { libraryCategoryOf(it.typeId).ordinal }
+    }
+    LunoDropdownMenu(state = state) {
+        grouped.forEach { def ->
+            LunoDropdownMenuItem(
+                text = def.name,
+                leadingIcon = { LunoIcons.byId(def.iconId)?.let { Icon(it.vector, contentDescription = null) } },
+                onClick = { onSelect(def.typeId) },
+            )
         }
     }
 }

@@ -34,7 +34,7 @@ step() { printf '\n== %s ==\n' "$1"; }
 step "Gradle 构建 + 单测（含 luno.arch 依赖门禁、Konsist 门禁）"
 # 本机内存紧：限制并发与 Kotlin daemon 堆，避免构建到一半被 OOM 杀掉。
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m \
-    :app:assembleDebug testDebugUnitTest :core:domain:test
+    :app:assembleDebug testDebugUnitTest :core:config:test :core:domain:test
 
 step "格式化（Spotless / ktlint；不合规直接失败，修复跑 spotlessApply）"
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m spotlessCheck

@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -156,6 +157,12 @@ fun LunoSheet(
      * 文案时才显式覆盖。**不要给一个通用文案**，否则每张弹层都播同一句「底部弹层」。
      */
     paneTitle: String? = null,
+    /**
+     * 卡片底部**悬浮底栏**槽（overlay，正文从底下穿过）：放搜索框或紧凑工具动作，
+     * 比页面动作底栏矮。内容把它计入滚动内容 `bottom` padding（[SheetContentBottomPadding]）。
+     * 页面级保存 / 确认 / 删除仍走 [actions] 顶栏，底栏只放搜索 / 内容级工具按钮。
+     */
+    bottomBar: (@Composable BoxScope.(HazeState) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -251,6 +258,7 @@ fun LunoSheet(
                             title = title,
                             actions = actions,
                             hazeState = hazeState,
+                            bottomBar = bottomBar,
                             content = content,
                         )
                     }
@@ -294,6 +302,7 @@ private fun BoxScope.SheetSurface(
     title: String,
     actions: (@Composable RowScope.() -> Unit)?,
     hazeState: HazeState?,
+    bottomBar: (@Composable BoxScope.(HazeState) -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -461,6 +470,27 @@ private fun BoxScope.SheetSurface(
                         horizontalPadding = horizontalPadding,
                         hazeState = hazeState,
                     )
+                    // 底部悬浮底栏（搜索 / 工具动作）：overlay 钉在卡片底，正文从底下穿过、胶囊采正文做糊。
+                    if (bottomBar != null && hazeState != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                // 键盘抬起时，把「卡片因顶不钻进状态栏而抬不起来的差额」单独补给底栏：
+                                // 只在绘制层平移底栏（不动卡片几何 / 不重排，遵守「键盘不驱动 sheet 几何」）。
+                                // large 态卡片几乎不动、顶栏仍可见，底栏独自浮到键盘上沿；medium 态卡片已
+                                // 抬满 → 差额≈0，底栏不会双抬。graphicsLayer 平移同样作用于命中测试。
+                                .graphicsLayer {
+                                    val progress = model.presentation.coerceIn(0f, 1f)
+                                    val rawOverlap = (model.keyboardLift - navInsetPx).coerceAtLeast(0f)
+                                    val cardLift = rawOverlap
+                                        .coerceAtMost((model.available - model.height).coerceAtLeast(0f))
+                                    translationY = -(rawOverlap - cardLift) * progress
+                                },
+                        ) {
+                            bottomBar(hazeState)
+                        }
+                    }
                 }
             },
             modifier = Modifier.fillMaxSize(),
