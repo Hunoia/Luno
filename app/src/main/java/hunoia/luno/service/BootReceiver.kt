@@ -25,7 +25,20 @@ class BootReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            ServiceAutoStart.restore(context)
+            // goAsync 保证 IO 里读盘 + startForegroundService 完成前进程不被回收。
+            val scope = AppContext.applicationScope
+            if (scope != null) {
+                val pending = goAsync()
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        ServiceAutoStart.restoreBlocking(context.applicationContext)
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            } else {
+                ServiceAutoStart.restore(context)
+            }
             // 记录提醒闹钟不跨重启（AlarmManager 在重启后清空），开机重建；
             // 补弹由各域调度器负责（标记还在且已过期 → 静默补一条通知）。
             RecordReminders.rescheduleAll(context)

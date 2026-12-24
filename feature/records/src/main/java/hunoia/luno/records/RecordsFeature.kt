@@ -117,9 +117,10 @@ object RecordsFeature : PageContributor, NavContributor {
             )
         }
         myComposable<TodoSettings> {
+            val guardedNavigate = rememberGuardedNavigate(navController)
             TodoSettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenGroups = { navController.navigate(TodoGroups) },
+                onOpenGroups = { guardedNavigate(TodoGroups) },
             )
         }
         myComposable<TodoGroups> {

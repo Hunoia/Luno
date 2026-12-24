@@ -29,7 +29,6 @@ import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.NoticeBanner
@@ -69,14 +68,16 @@ fun AccessibilityManagerScreen(
     var detail by remember { mutableStateOf<A11yServiceEntry?>(null) }
     var keepAliveOn by remember { mutableStateOf(false) }
 
-    val shizukuStatus by ShizukuManager.statusFlow.collectAsStateWithLifecycle()
+    val shizukuStatus by facades.shizuku.statusFlow.collectAsStateWithLifecycle(
+        initialValue = facades.shizuku.currentStatus(),
+    )
 
     // 从系统设置页回来时重查（启用与撤销都要跟手），顺带刷新 Shizuku 连接态。
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                ShizukuManager.updateStatus()
+                facades.shizuku.updateStatus()
                 tick++
             }
         }
@@ -104,9 +105,9 @@ fun AccessibilityManagerScreen(
     // 只调它等于按钮点了没反应；这里统一走「不在就拉起 Shizuku 应用」。
     fun fixShizuku() {
         scope.launch {
-            val acted = runCatching { ShizukuManager.requestOrLaunch() }.getOrDefault(false)
+            val acted = runCatching { facades.shizuku.requestOrLaunch() }.getOrDefault(false)
             if (!acted) showToast(R.string.perm_shizuku_unavailable)
-            ShizukuManager.updateStatus()
+            facades.shizuku.updateStatus()
             refresh()
         }
     }
@@ -151,7 +152,7 @@ fun AccessibilityManagerScreen(
                         actionLabel = stringResource(R.string.perm_grant_one),
                         onAction = {
                             scope.launch {
-                                runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                                runCatching { facades.shizuku.ensureWriteSecureSettings() }
                                 refresh()
                             }
                         },

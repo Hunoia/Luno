@@ -19,7 +19,6 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.Facades
 import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.home.R
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.udf.UdfViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,8 +48,8 @@ class HomeVM(
         observeShizukuStatus()
         refreshShizukuStatus()
         viewModelScope.launch {
-            ShizukuManager.autoRequestPermissionIfNeeded()
-            ShizukuManager.ensureWriteSecureSettings()
+            facades.shizuku.autoRequestPermissionIfNeeded()
+            facades.shizuku.ensureWriteSecureSettings()
         }
     }
 
@@ -207,9 +206,9 @@ class HomeVM(
                 var wss = context.hasWriteSecureSettingsPermission()
                 if (!wss) {
                     // 先拉起 Shizuku 授权，授权成功顺带 pm grant WRITE_SECURE_SETTINGS。
-                    val granted = runCatching { ShizukuManager.requestPermission() }.getOrDefault(false)
+                    val granted = runCatching { facades.shizuku.requestPermission() }.getOrDefault(false)
                     if (granted) {
-                        runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                        runCatching { facades.shizuku.ensureWriteSecureSettings() }
                         wss = context.hasWriteSecureSettingsPermission()
                     }
                 }
@@ -411,8 +410,8 @@ class HomeVM(
     }
 
     fun refreshShizukuStatus() {
-        ShizukuManager.updateStatus()
-        updateUiState { it.copy(shizukuStatus = ShizukuManager.currentStatus()).withRuntimeStatus() }
+        facades.shizuku.updateStatus()
+        updateUiState { it.copy(shizukuStatus = facades.shizuku.currentStatus()).withRuntimeStatus() }
     }
 
     /** 首页「运行状态」明细：单独开关保活（手势总闸关闭时明细里不可点，这里仍兜底）。 */
@@ -435,9 +434,9 @@ class HomeVM(
             val context = AppContext.get()
             var wss = context.hasWriteSecureSettingsPermission()
             if (!wss) {
-                val granted = runCatching { ShizukuManager.requestPermission() }.getOrDefault(false)
+                val granted = runCatching { facades.shizuku.requestPermission() }.getOrDefault(false)
                 if (granted) {
-                    runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                    runCatching { facades.shizuku.ensureWriteSecureSettings() }
                     wss = context.hasWriteSecureSettingsPermission()
                 }
             }
@@ -455,7 +454,7 @@ class HomeVM(
 
     private fun observeShizukuStatus() {
         viewModelScope.launch {
-            ShizukuManager.statusFlow.collectLatest { status ->
+            facades.shizuku.statusFlow.collectLatest { status ->
                 updateUiState { it.copy(shizukuStatus = status).withRuntimeStatus() }
             }
         }

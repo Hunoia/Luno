@@ -98,14 +98,6 @@ class AnnotateOverlay(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /**
-     * 后台导出的独立 scope：不随 [close] 取消。
-     *
-     * 保存/复制/分享点按即关整层（视觉上无等待），导出必须能脱离浮层继续跑完，
-     * 否则 `close()` 里的 `scope.cancel()` 会把刚起的导出杀掉、一张图都存不下来。
-     */
-    private val exportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
     private var document by mutableStateOf<AnnotateDocument?>(null)
     private var base by mutableStateOf<BaseImage?>(null)
     private var penetrating by mutableStateOf(false)
@@ -481,15 +473,21 @@ class AnnotateOverlay(
     }
 
     /**
-     * 后台导出：挂 [exportScope]（不随 [close] 取消），捕获 [doc] 与当前底图后立即返回，
-     * 浮层随之关闭；渲染/落盘/toast 都在 [exportAnnotated] 内完成。
+     * 后台导出：独立 scope 不随 [close] 取消（否则关层会杀掉刚起的导出），
+     * 捕获 [doc] 与当前底图后立即返回，浮层随之关闭；渲染/落盘/toast 都在
+     * [exportAnnotated] 内完成，结束后立即取消该 scope，避免每次打开浮层泄漏一个 Job。
      */
     private fun performExport(doc: AnnotateDocument, kind: ExportKind) {
         val currentBase = base ?: return
         // 导出前提交正在输入的文字，避免漏掉未失焦的编辑器内容。
         doc.commitPendingText()
+        val exportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         exportScope.launch {
-            service.exportAnnotated(doc.state, currentBase, kind)
+            try {
+                service.exportAnnotated(doc.state, currentBase, kind)
+            } finally {
+                exportScope.cancel()
+            }
         }
     }
 

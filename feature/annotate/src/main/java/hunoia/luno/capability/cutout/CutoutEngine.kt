@@ -29,12 +29,15 @@ data class CutoutMask(val alpha: Bitmap) {
  *
  * 契约只暴露纯数据（[CutoutMask]），不泄漏 LiteRT 类型；换后端时调用方不改。
  */
-interface CutoutEngine {
+interface CutoutEngine : AutoCloseable {
     /** 模型是否可用（模型已下载且加载成功）。false 时 [segment] 恒返回 null，UI 应隐藏入口。 */
     val isAvailable: Boolean
 
     /** 分割 [bitmap] 的主体，返回前景 alpha 掩码；失败返回 null。 */
     suspend fun segment(bitmap: Bitmap): CutoutMask?
+
+    /** 释放模型 / native 资源；默认无操作。 */
+    override fun close() = Unit
 }
 
 /** 模型缺失 / 加载失败时的占位实现。 */
@@ -59,9 +62,12 @@ object CutoutEngineProvider {
         instance ?: create(context.applicationContext).also { instance = it }
     }
 
-    /** 模型下载完成后调用：丢弃旧的 Unavailable 单例，下次 [get] 重新加载。 */
+    /** 模型下载完成后调用：丢弃旧单例并释放其 native 资源，下次 [get] 重新加载。 */
     fun invalidate() {
-        synchronized(this) { instance = null }
+        synchronized(this) {
+            instance?.let { old -> runCatching { old.close() } }
+            instance = null
+        }
     }
 
     private fun create(context: Context): CutoutEngine = if (CutoutModelStore.isPresent(context)) {

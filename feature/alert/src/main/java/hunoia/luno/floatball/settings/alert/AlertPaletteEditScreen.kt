@@ -182,7 +182,7 @@ fun AlertPaletteEditScreen(
 
     fun copyColorHex(index: Int) {
         val argb = palette.colors.getOrNull(index) ?: return
-        val ok = ClipboardCenter.writeTextImmediate("#%06X".format(argb and 0xFFFFFF), "Luno color")
+        val ok = ClipboardCenter.writeTextImmediate("#%06X".format(argb and 0xFFFFFF), hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
         showToast(if (ok) hexCopiedHint else hexCopyFailedHint)
     }
 
@@ -258,7 +258,7 @@ fun AlertPaletteEditScreen(
                 val pickerArgb = palette.colors.getOrNull(editingColorIndex) ?: defaultNewPaletteColor
                 ColorPickerBottomSheet(
                     onDismissRequest = { editingColorIndex = -1 },
-                    onCopyColor = { hex -> ClipboardCenter.writeTextImmediate(hex, "Luno color") },
+                    onCopyColor = { hex -> ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL) },
                     initialSelection = ColorSpec(
                         source = ColorSource.Custom,
                         customColor = pickerArgb,

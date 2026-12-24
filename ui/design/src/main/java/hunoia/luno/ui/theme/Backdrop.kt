@@ -72,9 +72,8 @@ fun Modifier.appHazeEffect(
     mask: Brush? = null,
     solidBackground: Color? = null,
 ): Modifier {
-    if (state == null) return this
-    if (blurRadius <= 0.dp) {
-        // 实色条不需要羽化：硬边正是「关掉模糊」后 M3 顶栏该有的样子。
+    if (state == null || blurRadius <= 0.dp) {
+        // 无 haze 宿主（如预览）与 0 档同路：仍画实色底，不能直接返回透明。
         return this.background(solidBackground ?: background)
     }
     // Haze 2.x：effect 由「输入 + 模糊样式」组成，Backdrop 表示采当前窗口的 source 快照。

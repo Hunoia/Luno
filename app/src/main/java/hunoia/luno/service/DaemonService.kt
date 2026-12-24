@@ -11,7 +11,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.os.Build
@@ -40,19 +39,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 class DaemonService : Service() {
     companion object {
-        private const val PREF_NAME = "daemon"
-        private const val KEY_KEEP_ALIVE = "keep_alive"
         private const val NOTIFICATION_ID = NotificationIds.DAEMON
         private const val CHANNEL_ID = "daemon"
 
-        /** 用户开保活时 KeepAliveUseCase 显式携带：跨进程 prefs 缓存不可靠的兜底。 */
+        /** 用户开保活时 KeepAliveUseCase 显式携带，省去启动路径再读一次盘。 */
         const val ACTION_USER_ENABLE = "hunoia.luno.action.USER_ENABLE_DAEMON"
 
         /** 回写最小间隔：防「无障碍启动即崩」时的秒级回写循环（见 restoreIfNeeded）。 */
         private const val RESTORE_WRITE_MIN_INTERVAL_MS = 5_000L
     }
 
-    private lateinit var prefs: SharedPreferences
     private var contentObserver: ContentObserver? = null
     private var screenReceiver: BroadcastReceiver? = null
 
@@ -70,7 +66,6 @@ class DaemonService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         // 后台电量历史采集：与 SideGestureService 共用引用计数，最后一个停止才注销。
         BatteryHistoryRecorder.start(this)
     }
@@ -88,10 +83,10 @@ class DaemonService : Service() {
         startForegroundNotification(notificationManager)
 
         // 用户在主进程刚打开开关（ACTION_USER_ENABLE，磁盘写在前）：直接信任。
-        // 其余来源（开机恢复、START_STICKY 重启）按落盘开关自判 —— 本服务已归并到
-        // :service 进程，prefs 是各进程独立缓存，不能当跨进程事实源。
+        // 其余来源（开机恢复、START_STICKY 重启）直接读 DataStore 落盘文件自判，
+        // 不再依赖跨进程 SharedPreferences 缓存（唯一事实源是 AdvancedSettings）。
         val userEnabled = intent?.action == ACTION_USER_ENABLE
-        if (!userEnabled && !prefs.getBoolean(KEY_KEEP_ALIVE, false)) {
+        if (!userEnabled && !ServiceAutoStart.readKeepAliveEnabled(this)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY

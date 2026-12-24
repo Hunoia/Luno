@@ -95,7 +95,9 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val settings by facades.backup.autoBackupSettings.collectAsStateWithLifecycle(initialValue = null)
+    val settings by facades.backup.autoBackupSettings.collectAsStateWithLifecycle(
+        initialValue = facades.backup.latestAutoBackupSettings(),
+    )
     var treeName by remember { mutableStateOf<String?>(null) }
     var backups by remember { mutableStateOf<List<AutoBackupFile>>(emptyList()) }
     var listFailed by remember { mutableStateOf(false) }
@@ -184,10 +186,10 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     // 立即备份是异步入队：worker 写完文件后只更新 lastSuccess / lastFailure，备份目录
     // 没变。执行结果也进 key，任务落库后立刻重取列表——否则要等 ON_RESUME 才刷新。
     LaunchedEffect(
-        settings?.treeUri,
-        settings?.lastSuccessAtMs,
-        settings?.lastFailureAtMs,
-        settings?.lastUpgradeBackupName,
+        settings.treeUri,
+        settings.lastSuccessAtMs,
+        settings.lastFailureAtMs,
+        settings.lastUpgradeBackupName,
     ) {
         refresh()
     }
@@ -201,18 +203,16 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val failure = settings?.lastError
-        ?.takeIf { it.isNotBlank() }
+    val failure = settings.lastError
+        .takeIf { it.isNotBlank() }
         ?.let { runCatching { AutoBackupRepository.Failure.valueOf(it) }.getOrNull() }
     val reasonText = failure?.let { stringResource(labelRes(it)) }.orEmpty()
     val current = settings
-    val timeOfDay = current?.timeOfDayMinutes ?: AutoBackupSettings.DEFAULT_TIME_OF_DAY_MINUTES
-    val keepCount = current?.keepCount ?: AutoBackupSettings.DEFAULT_KEEP_COUNT
-    val autoTemplate = current?.autoFileNameTemplate ?: AutoBackupSettings.DEFAULT_AUTO_FILE_NAME_TEMPLATE
-    val manualTemplate = current?.manualFileNameTemplate ?: AutoBackupSettings.DEFAULT_MANUAL_FILE_NAME_TEMPLATE
+    val timeOfDay = current.timeOfDayMinutes
+    val keepCount = current.keepCount
+    val autoTemplate = current.autoFileNameTemplate
+    val manualTemplate = current.manualFileNameTemplate
     val statusText = when {
-        current == null -> ""
-
         failure != null && current.lastFailureAtMs >= current.lastSuccessAtMs ->
             stringResource(
                 R.string.auto_backup_status_failed,
@@ -246,7 +246,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                         formatTimeOfDay(timeOfDay),
                         keepCount,
                     ),
-                    checked = current?.enabled == true,
+                    checked = current.enabled == true,
                     onCheckedChange = { want ->
                         if (!want) {
                             scope.launch { facades.backup.setAutoBackupEnabled(context, false) }
@@ -285,7 +285,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                 switchRow(
                     title = stringResource(R.string.auto_backup_on_upgrade),
                     subtitle = stringResource(R.string.auto_backup_on_upgrade_hint),
-                    checked = current?.backupOnUpgrade == true,
+                    checked = current.backupOnUpgrade == true,
                     onCheckedChange = { want ->
                         scope.launch {
                             if (want && !facades.backup.hasAutoBackupTree(context)) {
@@ -319,7 +319,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     title = stringResource(R.string.auto_backup_run_now),
                     subtitle = stringResource(R.string.auto_backup_run_now_hint),
                     onClick = {
-                        if (current?.hasTree() != true) {
+                        if (current.hasTree() != true) {
                             showToast(R.string.auto_backup_run_need_directory)
                             return@row
                         }
@@ -373,7 +373,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                         backups.forEach { file ->
                             row(
                                 title = backupTitle(file),
-                                subtitle = backupSubtitle(file, current?.lastUpgradeBackupName),
+                                subtitle = backupSubtitle(file, current.lastUpgradeBackupName),
                                 onClick = { scope.launch { prepareRestore(file.uri) } },
                             )
                         }

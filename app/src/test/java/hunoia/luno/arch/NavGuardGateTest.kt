@@ -29,7 +29,6 @@ class NavGuardGateTest {
             val text = file.codeText()
             val path = file.repoPath()
             val needle = "navController.navigate("
-            val problems = mutableListOf<String>()
             var index = text.indexOf(needle)
             while (index >= 0) {
                 val argsEnd = matchParen(text, index + needle.length - 1)

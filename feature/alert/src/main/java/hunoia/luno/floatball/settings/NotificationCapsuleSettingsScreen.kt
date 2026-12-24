@@ -164,7 +164,7 @@ fun NotificationCapsuleSettingsScreen(
                 ColorPickerBottomSheet(
                     onDismissRequest = { showBallColorPicker = false },
                     onCopyColor = { hex ->
-                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                     },
                     initialSelection = capsule.ballColor.toInitialSelection(
                         scheme = scheme,
@@ -187,7 +187,7 @@ fun NotificationCapsuleSettingsScreen(
                 ColorPickerBottomSheet(
                     onDismissRequest = { showBackgroundColorPicker = false },
                     onCopyColor = { hex ->
-                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                     },
                     initialSelection = capsule.backgroundColor.toInitialSelection(
                         scheme = scheme,

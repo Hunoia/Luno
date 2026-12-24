@@ -45,7 +45,6 @@ class ConfigBoundaryTest {
             "app/src/main/java/hunoia/luno/domain/system/KeepAliveUseCase.kt",
             "app/src/main/java/hunoia/luno/domain/system/LunoRecentsUseCase.kt",
             "app/src/main/java/hunoia/luno/domain/system/PermissionStateUseCase.kt",
-            "feature/settings/src/main/java/hunoia/luno/settings/notification/PersistentNotificationHidingUseCase.kt",
         )
 
     /**

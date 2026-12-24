@@ -1,6 +1,6 @@
 package hunoia.luno.home
 
-import hunoia.luno.shizuku.ShizukuStatus
+import hunoia.luno.facade.ShizukuState
 
 enum class HomeRuntimeStatusLevel {
     Running,
@@ -52,7 +52,7 @@ object HomeRuntimeStatusMapper {
         isAccessibilityEnabled: Boolean,
         isGestureSwitchEnabled: Boolean,
         isKeepAliveEnabled: Boolean,
-        shizukuStatus: ShizukuStatus,
+        shizukuStatus: ShizukuState,
     ): HomeRuntimeStatus {
         val shizukuUiStatus = shizukuStatus.toUiStatus()
         val primaryIssue =
@@ -90,7 +90,7 @@ object HomeRuntimeStatusMapper {
         )
     }
 
-    fun ShizukuStatus.toUiStatus(): HomeShizukuUiStatus = when {
+    fun ShizukuState.toUiStatus(): HomeShizukuUiStatus = when {
         binderAlive && permissionGranted -> HomeShizukuUiStatus.Authorized
         binderAlive && !permissionGranted -> HomeShizukuUiStatus.NotAuthorized
         else -> HomeShizukuUiStatus.NotRunning

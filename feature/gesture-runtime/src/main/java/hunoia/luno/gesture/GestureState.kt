@@ -78,7 +78,9 @@ class GestureState(
     var onResolved: (GestureResolvedActions) -> Unit = {}
 
     private var isMirrorTouchTarget = false
-    private var longPressCheckJob: Job? = null
+
+    /** 下一次定时判定（普通长按 / 停留到点）：手指静止没有 MOVE 时也按点触发。 */
+    private var checkJob: Job? = null
     private var pendingDoubleTapJob: Job? = null
     private var pendingTapResult: GestureResolvedActions? = null
 
@@ -121,32 +123,64 @@ class GestureState(
             pendingTapResult = null
         }
 
+        lastArmedHoldType = null
+        holdArmedBuzzed = false
         val config = buildRecognizerConfig(b).also { sessionConfig = it }
         recognizer.onDown(timeProvider(), offset, config)
+        scheduleCheck()
+    }
 
-        if (config.hasLongPressActions) {
-            longPressCheckJob?.cancel()
-            longPressCheckJob = coroutineScope.launch {
-                delay(config.thresholds.longPressDelayMs)
-                val decision = recognizer.checkTime(timeProvider(), config)
-                if (decision is GestureDecision.Trigger &&
-                    decision.triggerType == GestureTriggerType.LongPress
-                ) {
-                    b.tryVibrateFor(GestureTriggerType.LongPress)
-                    onResolved(
+    /**
+     * 按识别器给出的最近截止时刻排一次定时推进。
+     * 手指静止时系统可能不再派发 MOVE，按住停留（SlideHold / LongSlideHold）与普通长按
+     * 都必须靠这里到点结算；触发 / 就绪 / 离开条件带后按最新状态重排或停表。
+     */
+    private fun scheduleCheck() {
+        checkJob?.cancel()
+        checkJob = null
+        val config = sessionConfig ?: return
+        val b = button ?: return
+        val deadline = recognizer.nextDeadlineMs(config) ?: return
+        val waitMs = (deadline - timeProvider()).coerceAtLeast(0L)
+        checkJob = coroutineScope.launch {
+            delay(waitMs)
+            checkJob = null
+            val decision = recognizer.checkTime(timeProvider(), config)
+            // 抬手模式：到点只标就绪，振动在就绪边沿响一次（静止无 MOVE 时也要补上）。
+            val armedHold = recognizer.armedHoldType
+            if (armedHold != null && armedHold != lastArmedHoldType) {
+                vibrateFor(b, actualTypeFor(b, armedHold, actionDirection))
+                holdArmedBuzzed = true
+            }
+            lastArmedHoldType = armedHold
+            if (decision is GestureDecision.Trigger) {
+                val (action, actualType) = actionsFor(b, decision)
+                if (action.hasMeaningfulAction()) {
+                    vibrateFor(b, actualType)
+                    val result = if (decision.triggerType == GestureTriggerType.LongPress) {
                         GestureResolvedActions(
                             button = b,
                             direction = 0,
                             actionDirection = 0,
-                            action = b.longPressActions,
-                            triggerType = GestureTriggerType.LongPress,
+                            action = action,
+                            triggerType = actualType,
                             touchPosition = finger,
                             decision = decision,
-                        ),
-                    )
+                        )
+                    } else {
+                        resolved(b, decision.actionDirection, actualType, action, decision)
+                    }
+                    onResolved(result)
+                    return@launch
                 }
             }
+            scheduleCheck()
         }
+    }
+
+    private fun cancelCheck() {
+        checkJob?.cancel()
+        checkJob = null
     }
 
     fun onDrag(dragAmount: Offset): GestureResolvedActions? {
@@ -180,17 +214,18 @@ class GestureState(
         if (decision is GestureDecision.Trigger && decision.triggerType.isHoldType) {
             val (action, actualType) = actionsFor(b, decision)
             if (action.hasMeaningfulAction()) {
+                cancelCheck()
                 vibrateFor(b, actualType)
                 return resolved(b, decision.actionDirection, actualType, action, decision)
             }
         }
-
+        // 进入 / 离开停留带、滑出 touchSlop 取消长按后，按最新状态重排或停表。
+        scheduleCheck()
         return null
     }
 
     fun onDragEnd(): GestureResolvedActions? {
-        longPressCheckJob?.cancel()
-        longPressCheckJob = null
+        cancelCheck()
 
         val config = sessionConfig ?: return null
         val b = button ?: return null
@@ -256,9 +291,13 @@ class GestureState(
         reset()
     }
 
+    /** 配置重建 / 管线销毁时调用：取消所有在途定时器，旧会话不再触发动作。 */
+    fun dispose() {
+        cancel()
+    }
+
     private fun reset() {
-        longPressCheckJob?.cancel()
-        longPressCheckJob = null
+        cancelCheck()
         pendingDoubleTapJob?.cancel()
         pendingDoubleTapJob = null
         pendingTapResult = null

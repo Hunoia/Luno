@@ -78,6 +78,9 @@ interface BackupFacade {
     /** 自动备份的实时状态（开关 / 目录 / 上次结果）。 */
     val autoBackupSettings: Flow<AutoBackupSettings>
 
+    /** 自动备份的真实最新快照（首帧兜底用，禁止用空默认值）。 */
+    fun latestAutoBackupSettings(): AutoBackupSettings
+
     /** 当前配置里的备份目录；null = 还没选过。 */
     suspend fun autoBackupTreeUri(): Uri?
 

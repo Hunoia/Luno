@@ -52,8 +52,10 @@ import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.ReminderTone
 import hunoia.luno.records.todo.TodoReminderFormat
+import hunoia.luno.records.todo.TodoUnit
+import hunoia.luno.records.todo.TodoWidgetRow
 import hunoia.luno.records.todo.rememberNow
-import hunoia.luno.records.todo.sortPending
+import hunoia.luno.records.todo.todoWidgetProjection
 import hunoia.luno.records.todo.tone
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
@@ -71,6 +73,9 @@ import kotlinx.coroutines.launch
 
 /** 行高：固定高度，列表用 verticalScroll 滚动（不再截断 +M）。 */
 private val TodoRowH = 32.dp
+
+/** 组头行高：比待办行矮，只放组名 + 进度。 */
+private val TodoGroupHeaderH = 20.dp
 
 /**
  * 行内「图标 + 时间」需要的最小内容宽：低于它只保留闹钟图标、隐藏时间文案。
@@ -94,9 +99,9 @@ internal fun TodoListCell(
     val closePanel = LocalGridPanelClose.current
 
     // 只展示未完成：完成即从部件消失（管理页仍可见、可撤销）。
-    // 统一展示序：有提醒的按提醒时刻升序，无提醒排最后（与待办页 / 桌面部件同一份排序）。
+    // 与待办页同一份卡投影：组卡出组头 + 子项，标题按卡数计数（一组 N 条算一张卡）。
     val now = rememberNow()
-    val pending = remember(config.todos, now) { sortPending(config.todos.filter { !it.done }, now) }
+    val projection = remember(config.todos, now) { todoWidgetProjection(config.todos, now) }
 
     // 新建 / 编辑都直达待办编辑弹窗 Activity（与桌面部件同一入口、同一 Intent 构造）。
     fun openTodoDialog(todoId: String? = null) {
@@ -121,7 +126,7 @@ internal fun TodoListCell(
         if (!enabled) pendingId = null
     }
 
-    val cellDesc = pluralStringResource(R.plurals.grid_panel_todo_desc, pending.size, pending.size)
+    val cellDesc = pluralStringResource(R.plurals.grid_panel_todo_desc, projection.unitCount, projection.unitCount)
     val addDesc = stringResource(R.string.grid_panel_todo_add)
     val openListDesc = stringResource(R.string.grid_panel_todo_open_list)
     BoxWithConstraints(
@@ -152,7 +157,7 @@ internal fun TodoListCell(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.grid_panel_todo_title, pending.size),
+                    text = stringResource(R.string.grid_panel_todo_title, projection.unitCount),
                     modifier = Modifier
                         .weight(1f)
                         .then(
@@ -189,7 +194,7 @@ internal fun TodoListCell(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            if (pending.isEmpty()) {
+            if (projection.rows.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
@@ -213,35 +218,80 @@ internal fun TodoListCell(
                         .then(if (enabled) Modifier.verticalScroll(scrollState) else Modifier),
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
-                    pending.forEach { todo ->
-                        TodoRow(
-                            todo = todo,
-                            now = now,
-                            pending = pendingId == todo.id,
-                            progress = progress,
-                            accent = accent,
-                            onCard = onCard,
-                            enabled = enabled,
-                            showReminderLabel = showReminderLabel,
-                            onCircleTap = {
-                                if (pendingId == todo.id) {
-                                    // 双击确认完成。
-                                    pendingId = null
-                                    scope.launch { TodoCenter.toggleTodo(todo.id, true) }
-                                } else {
-                                    pendingId = todo.id
-                                }
-                            },
-                            onOpen = { openTodoDialog(todo.id) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(TodoRowH),
-                        )
+                    projection.rows.forEach { row ->
+                        when (row) {
+                            is TodoWidgetRow.GroupHeader -> TodoGroupHeaderRow(
+                                unit = row.unit,
+                                onCard = onCard,
+                                enabled = enabled,
+                                onOpen = { openTodoList() },
+                            )
+
+                            is TodoWidgetRow.Item -> {
+                                val todo = row.todo
+                                TodoRow(
+                                    todo = todo,
+                                    now = now,
+                                    pending = pendingId == todo.id,
+                                    progress = progress,
+                                    accent = accent,
+                                    onCard = onCard,
+                                    enabled = enabled,
+                                    showReminderLabel = showReminderLabel,
+                                    onCircleTap = {
+                                        if (pendingId == todo.id) {
+                                            // 双击确认完成。
+                                            pendingId = null
+                                            scope.launch { TodoCenter.toggleTodo(todo.id, true) }
+                                        } else {
+                                            pendingId = todo.id
+                                        }
+                                    },
+                                    onOpen = { openTodoDialog(todo.id) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(TodoRowH),
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** 组头行：组名 + 已完成/总数，点按进待办列表页（子项仍逐行展示/可完成）。 */
+@Composable
+private fun TodoGroupHeaderRow(
+    unit: TodoUnit,
+    onCard: Color,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+) {
+    val title = unit.title?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.grid_panel_todo_group_default_title)
+    val done = unit.todos.count { it.done }
+    Text(
+        text = stringResource(R.string.grid_panel_todo_group_progress, title, done, unit.todos.size),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TodoGroupHeaderH)
+            .then(
+                if (enabled) {
+                    Modifier
+                        .pressClickable(onClick = onOpen)
+                        .semantics { contentDescription = title }
+                } else {
+                    Modifier
+                },
+            ),
+        style = MaterialTheme.typography.labelSmall,
+        color = onCard.copy(alpha = 0.7f),
+        fontSize = 10.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** 一行待办：左圆点（双击确认完成）+ 右文字（点条目进编辑弹窗），两目标分离。 */

@@ -11,7 +11,7 @@ import org.junit.Test
  * （或 `rememberEditDraft`）；纯实时设置 / 文档自动保存型编辑页进例外名单并写明理由。
  */
 class EditPageSaveGateTest {
-    private val editScreenFunction = Regex("""fun\s+[A-Za-z0-9_]*Edit(?:or)?Screen\s*\(""")
+    private val editScreenFunction = Regex("""fun\s+[A-Za-z0-9_]*(?:Edit(?:or)?Screen|Edit(?:or)?Page)\s*\(""")
     private val explicitSaveAction = Regex("""LunoIcons\.(Save|Check)\b|R\.string\.(save|entry_save_now)\b""")
 
     /** 允许即时落盘的实时设置 / 文档编辑页；新增例外必须写明为什么不适合显式保存。 */

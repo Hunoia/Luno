@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball
+package hunoia.luno.ui.component
 
 import android.content.Context
 import android.graphics.Bitmap

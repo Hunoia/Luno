@@ -178,5 +178,6 @@ internal class ConfigBackupRepository(
         launch { stores._appControlSettings.updateData { AppControlSettings() } }
         launch { ledgerRepository.resetToSeed() }
         launch { notesRepository.resetAll() }
+        launch { entriesRepository.resetAll() }
     }
 }

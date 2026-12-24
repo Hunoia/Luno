@@ -1539,15 +1539,13 @@ class FloatBallService :
             return
         }
         // 隐藏判定要读规则命中，但正则扫描不该压主线程：后台算一次，settle 后内容没变就复用。
-        val ruleHide = recognition.hideMatchedNotification
-        val capsuleHide = settings.notificationCapsule.hideSystemNotification &&
-            settings.notificationCapsule.enabled
-        val needMatch = recognition.notificationReadEnabled && (ruleHide || capsuleHide)
-        val preMatch = if (needMatch) {
-            NotificationPreMatch(pulse, recognition, withContext(Dispatchers.Default) { matchNotification(pulse) })
-        } else {
-            null
-        }
+        // 切后台前抓不可变快照：recognizer 与 recognition 必须成对来自同一版配置。
+        val rec = recognition
+        val compiled = recognizer
+        val ruleHide = rec.hideMatchedNotification
+        val capsuleHide = settings.notificationCapsule.hideSystemNotification && settings.notificationCapsule.enabled
+        val needMatch = rec.notificationReadEnabled && (ruleHide || capsuleHide)
+        val preMatch = if (needMatch) NotificationPreMatch(pulse, rec, withContext(Dispatchers.Default) { matchNotification(pulse, compiled) }) else null
         val hidden = hideSystemNotificationEarly(pulse, matched = preMatch?.items?.isNotEmpty() == true)
         val settleKey = PulseRouter.notificationKey(pulse)
         val accepted = notificationSlot.scheduleSettle(settleKey, CAPSULE_SETTLE_MS) {
@@ -1614,8 +1612,8 @@ class FloatBallService :
         return hide
     }
 
-    /** 纯匹配：不执行动作、不产生投递副作用。调用方负责切后台线程。 */
-    private fun matchNotification(pulse: NotificationPulse): List<RecognizedItem> = ResultFactory.matchNotification(pulse, recognizer, PulseRouter.notificationKey(pulse))
+    /** 纯匹配：不执行动作、不产生投递副作用。调用方负责切后台线程并传入成对快照。 */
+    private fun matchNotification(pulse: NotificationPulse, recognizerSnapshot: CompiledRecognizer): List<RecognizedItem> = ResultFactory.matchNotification(pulse, recognizerSnapshot, PulseRouter.notificationKey(pulse))
 
     /**
      * 通知的去路判定在 [PulseRouter]（纯函数、可单测）；这里只负责跑规则（含直执行）、
@@ -1624,18 +1622,13 @@ class FloatBallService :
     private suspend fun routePulse(pulse: NotificationPulse, preHidden: Boolean = false, preMatch: NotificationPreMatch? = null) {
         val key = PulseRouter.notificationKey(pulse)
         val now = SystemClock.elapsedRealtime()
-        val delivered = if (recognition.notificationReadEnabled) {
+        val rec = recognition
+        val compiled = recognizer
+        val delivered = if (rec.notificationReadEnabled) {
             withContext(Dispatchers.Default) {
                 // settle 后内容没变就复用前置匹配，避免同一条通知扫两遍。
-                val items = preMatch?.takeIf { it.pulse == pulse && it.settings == recognition }?.items ?: matchNotification(pulse)
-                deliverResults(
-                    items = items,
-                    sourceKey = key,
-                    nowMs = now,
-                    settings = recognition,
-                    delivery = delivery,
-                    executor = recognitionExecutor,
-                )
+                val items = preMatch?.takeIf { it.pulse == pulse && it.settings == rec }?.items ?: matchNotification(pulse, compiled)
+                deliverResults(items = items, sourceKey = key, nowMs = now, settings = rec, delivery = delivery, executor = recognitionExecutor)
             }.also { announceDirect(it) }
         } else {
             DeliveredResults.Empty
@@ -1711,7 +1704,9 @@ class FloatBallService :
      * 返回值 = 这次变化已处理（可推进已读基线）。
      */
     private suspend fun onClipboardContent(content: ClipboardContent): Boolean {
-        if (!gestureEnabledSnapshot || !recognition.clipboardReadEnabled) return false
+        val rec = recognition
+        val compiled = recognizer
+        if (!gestureEnabledSnapshot || !rec.clipboardReadEnabled) return false
         if (content !is ClipboardContent.Text) return true
         if (content.text.isBlank()) return true
         if (SelfWriteGuard.matches(content)) {
@@ -1722,14 +1717,10 @@ class FloatBallService :
         val sourceKey = stableHash(content.text)
         val delivered = withContext(Dispatchers.Default) {
             deliverResults(
-                items = ResultFactory.matchClipboard(
-                    text = content.text,
-                    recognizer = recognizer,
-                    sourceKey = sourceKey,
-                ),
+                items = ResultFactory.matchClipboard(text = content.text, recognizer = compiled, sourceKey = sourceKey),
                 sourceKey = sourceKey,
                 nowMs = now,
-                settings = recognition,
+                settings = rec,
                 delivery = delivery,
                 executor = recognitionExecutor,
             )
@@ -1765,23 +1756,12 @@ class FloatBallService :
                 return@launch
             }
             val now = SystemClock.elapsedRealtime()
+            val rec = recognition
+            val compiled = recognizer
             scope.launch(sceneLane) {
                 val sourceKey = "scene:${event.screenKey}"
-                val matched = ResultFactory.matchScene(
-                    text = event.text,
-                    screenKey = event.screenKey,
-                    recognizer = recognizer,
-                    sceneUrl = event.refinedUrl,
-                )
-                val delivered = deliverResults(
-                    items = matched,
-                    sourceKey = sourceKey,
-                    nowMs = now,
-                    settings = recognition,
-                    delivery = delivery,
-                    executor = recognitionExecutor,
-                    sceneKey = event.screenKey,
-                )
+                val matched = ResultFactory.matchScene(text = event.text, screenKey = event.screenKey, recognizer = compiled, sceneUrl = event.refinedUrl)
+                val delivered = deliverResults(items = matched, sourceKey = sourceKey, nowMs = now, settings = rec, delivery = delivery, executor = recognitionExecutor, sceneKey = event.screenKey)
                 // 直执行落地在主线程之外先提示（不需要窗口）；胶囊部分回主线程排队。
                 withContext(Dispatchers.Main) {
                     announceDirect(delivered)
@@ -1812,28 +1792,14 @@ class FloatBallService :
      */
     private fun refineSceneLink(event: ScreenSceneEvent) {
         val url = event.refinedUrl ?: return
+        val rec = recognition
+        val compiled = recognizer
         scope.launch(sceneLane) {
-            val exclude = withContext(Dispatchers.Main) {
-                usedSceneRuleUrls(resultSlot.state.items, event.screenKey)
-            }
+            val exclude = withContext(Dispatchers.Main) { usedSceneRuleUrls(resultSlot.state.items, event.screenKey) }
             val now = SystemClock.elapsedRealtime()
             val sourceKey = "scene:${event.screenKey}"
-            val item = ResultFactory.sceneLinkItem(
-                text = event.text,
-                screenKey = event.screenKey,
-                recognizer = recognizer,
-                sceneUrl = url,
-                excludeUrls = exclude,
-            ) ?: return@launch
-            val delivered = deliverResults(
-                items = listOf(item),
-                sourceKey = sourceKey,
-                nowMs = now,
-                settings = recognition,
-                delivery = delivery,
-                executor = recognitionExecutor,
-                sceneKey = event.screenKey,
-            )
+            val item = ResultFactory.sceneLinkItem(text = event.text, screenKey = event.screenKey, recognizer = compiled, sceneUrl = url, excludeUrls = exclude) ?: return@launch
+            val delivered = deliverResults(items = listOf(item), sourceKey = sourceKey, nowMs = now, settings = rec, delivery = delivery, executor = recognitionExecutor, sceneKey = event.screenKey)
             if (!gestureEnabledSnapshot) return@launch
             withContext(Dispatchers.Main) {
                 announceDirect(delivered)
@@ -2524,14 +2490,8 @@ class FloatBallService :
         if (destroying) return
         scope.launch {
             delay(CLIP_FLOAT_IDLE_STOP_MS)
-            if (clipFloat?.isShowing() == true || clipFloatPending) return@launch
-            if (activityFloat?.isShowing() == true || activityFloatPending) return@launch
-            if (webCard?.isShowing() == true || webCardPending) return@launch
-            if (!settings.enabled && !settings.notificationCapsule.enabled &&
-                !needsHostForRecognition(recognition) && !hasSceneCapsule(visibilitySettings)
-            ) {
-                stopSelf()
-            }
+            // 与 combine 里的停止判据共用 shouldStopSelf()（含手势总闸 / 直执行规则 / 悬浮窗在途）。
+            if (startCommandSeen && shouldStopSelf()) stopSelf()
         }
     }
 

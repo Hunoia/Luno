@@ -238,7 +238,8 @@ fun TodoSettingsScreen(
                 )
                 row(
                     title = stringResource(R.string.todo_clear_done),
-                    enabled = config.doneCount > 0,
+                    // clearDone 以组卡为单位：未完成组里的已完成子项不会被清掉，不能只看 doneCount。
+                    enabled = config.clearDone() != config,
                     onClick = { confirmClear = true },
                 )
             }

@@ -104,6 +104,13 @@ object GridPanelOverlay : OverlayPanelHost(
      *  拉起应用的事件都会被吞掉（表现为部分部件点击后面板不关闭）。 */
     private var suppressForegroundCloseUntil = 0L
 
+    /**
+     * 临时让位（标注打开 / 选择页）期间为 true：窗口还在但 alpha 0 不可触摸。
+     * 让位不是关闭：不发 Dismissed、不清 shownEventPosted、不重置编辑态 / 前台快照，
+     * 恢复时也不重发 Shown。只有真正关闭（closeImmediate）才收口会话。
+     */
+    private var yielded = false
+
     /** 返回键：优先让组合消费（编辑态退编辑），否则播退场动画关闭。 */
     fun dismissFromBack(): Boolean {
         if (!shownEventPosted) return false
@@ -187,14 +194,21 @@ object GridPanelOverlay : OverlayPanelHost(
         // 新一次展示不复用上一轮部件点击留下的拉起候选。
         if (!shownEventPosted) PanelAppWidgetHostView.clearTapCandidate()
         // 面板项里引用自身（旧数据/手改配置）：已经显示的就是这块面板，重复 show 只会
-        // 重置锚点、重播入场；就地 no-op。
-        if (shownEventPosted && panelId == panelIdState) return
+        // 重置锚点、重播入场；就地 no-op。但若此前只是临时让位（选择页返回），
+        // 需要把窗口恢复可见，不能直接返回。
+        if (shownEventPosted && panelId == panelIdState) {
+            if (yielded) restoreVisibility()
+            return
+        }
         // 只在真正从「未显示」到「显示」时快照：窗口挂上后 windows 会被本面板挡住。
         // 选择页回显等仍处于 shown 状态的 show 保留首次快照。
         if (!shownEventPosted) {
             foregroundHint = hunoia.luno.runtime.surface.GestureCommand.snapshotForegroundApp?.invoke()
         }
-        if (!shownEventPosted) setEditMode(false, "show-new")
+        if (!shownEventPosted) {
+            yielded = false
+            setEditMode(false, "show-new")
+        }
         panelIdState = panelId
         anchorXState = anchorX
         anchorYState = anchorY
@@ -268,8 +282,11 @@ object GridPanelOverlay : OverlayPanelHost(
     }
 
     /** 编辑态让位：窗口隐身但保留（组合与 surface 都在，选择页叠在其上）。
-     *  立即不可点，视觉淡出 150ms，播完 lp alpha 收底 —— 不再瞬间硬切。 */
+     *  立即不可点，视觉淡出 150ms，播完 lp alpha 收底 —— 不再瞬间硬切。
+     *  让位不是关闭：不发 Dismissed、不清 shownEventPosted（否则恢复后返回键 / 前景监听
+     *  全部失效，选择页返回还会重拍前台快照把 Luno 自己当成当前应用）。 */
     private fun hide() {
+        yielded = true
         PanelAppWidgetHostView.clearTapCandidate()
         PanelAppWidgetHostView.setLaunchCloseListener(null)
         val current = view ?: return
@@ -291,7 +308,6 @@ object GridPanelOverlay : OverlayPanelHost(
                 wm.safeUpdateViewLayout(current, settled)
             }
             .start()
-        postDismissed()
     }
 
     /**
@@ -324,6 +340,7 @@ object GridPanelOverlay : OverlayPanelHost(
         }
         PanelAppWidgetHostView.clearTapCandidate()
         PanelAppWidgetHostView.setLaunchCloseListener(null)
+        yielded = false
         setEditMode(false, "close")
         postDismissed()
         removeAndTeardown()
@@ -341,6 +358,7 @@ object GridPanelOverlay : OverlayPanelHost(
         Events.unsubscribe(ActionSelectClosedEvent::class, closedSubscriber)
         resetAttachRetry()
         backHandler = null
+        yielded = false
         setEditMode(false, "teardown")
     }
 
@@ -351,9 +369,12 @@ object GridPanelOverlay : OverlayPanelHost(
     }
 
     private fun restoreVisibility() {
+        yielded = false
         val current = view ?: return
         val lp = current.layoutParams as? WindowManager.LayoutParams ?: return
         setCompositionActive(true)
+        // hide() 让位时清掉了部件点击拉起监听，恢复可见必须重新挂回。
+        PanelAppWidgetHostView.setLaunchCloseListener { closeForLaunch() }
         if (lp.alpha == 1f && lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE == 0) {
             current.requestFocus()
             return

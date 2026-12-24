@@ -50,6 +50,7 @@
     <string name="recognition_export_done">规则已复制到剪贴板</string>
     <string name="recognition_export_file">导出文件</string>
     <string name="recognition_export_file_done">规则已导出到文件</string>
+    <string name="recognition_export_file_failed">规则导出失败</string>
 
     <string name="recognition_fallback">链接打不开时</string>
     <string name="recognition_fallback_hint">没有规则命中，或命中了但目标应用没起来；规则可单独覆盖</string>

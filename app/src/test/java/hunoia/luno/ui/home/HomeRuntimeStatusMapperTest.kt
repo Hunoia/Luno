@@ -1,6 +1,6 @@
 package hunoia.luno.home
 
-import hunoia.luno.shizuku.ShizukuStatus
+import hunoia.luno.facade.ShizukuState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -8,7 +8,7 @@ import org.junit.Test
  * 运行状态卡的档位映射：颜色 / 形状 / 主行动都依赖这套映射，单独测纯函数。
  */
 class HomeRuntimeStatusMapperTest {
-    private val shizukuReady = ShizukuStatus(binderAlive = true, permissionGranted = true)
+    private val shizukuReady = ShizukuState(binderAlive = true, permissionGranted = true)
 
     @Test
     fun `all good maps to running`() {
@@ -43,9 +43,9 @@ class HomeRuntimeStatusMapperTest {
     @Test
     fun `shizuku status maps to ui status`() {
         with(HomeRuntimeStatusMapper) {
-            assertEquals(HomeShizukuUiStatus.Authorized, ShizukuStatus(true, true).toUiStatus())
-            assertEquals(HomeShizukuUiStatus.NotAuthorized, ShizukuStatus(true, false).toUiStatus())
-            assertEquals(HomeShizukuUiStatus.NotRunning, ShizukuStatus(false, false).toUiStatus())
+            assertEquals(HomeShizukuUiStatus.Authorized, ShizukuState(true, true).toUiStatus())
+            assertEquals(HomeShizukuUiStatus.NotAuthorized, ShizukuState(true, false).toUiStatus())
+            assertEquals(HomeShizukuUiStatus.NotRunning, ShizukuState(false, false).toUiStatus())
         }
     }
 

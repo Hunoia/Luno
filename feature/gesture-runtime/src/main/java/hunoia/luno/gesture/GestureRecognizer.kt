@@ -21,6 +21,9 @@ class GestureRecognizer {
     /** 抬手模式下已就绪的停留类型（只用于振动反馈）；null = 无。 */
     val armedHoldType: GestureTriggerType? get() = session.armedHoldType
 
+    /** 本次会话的普通长按是否已被拖动取消（超过 touchSlop）。 */
+    val isLongPressCanceled: Boolean get() = session.isLongPressCanceled
+
     fun onDown(timeMs: Long, position: Offset, config: GestureConfig): GestureDecision {
         session.origin = position
         session.finger = position
@@ -58,7 +61,12 @@ class GestureRecognizer {
         // 继续往外滑时松手距离就是本次最远距离，仍按普通滑动结算。
         val retreated = config.holdCancelOnRetreat &&
             session.holdArmed &&
-            session.maxDistance - session.distance() > config.thresholds.touchSlop
+            isHoldRetreated(
+                maxDistance = session.maxDistance,
+                distance = session.distance(),
+                touchSlop = config.thresholds.touchSlop,
+                triggerDistance = config.thresholds.slideTriggerDistance,
+            )
         session.reset()
         return if (retreated && result is GestureDecision.Trigger && result.triggerType.isPlainSlideType) {
             GestureDecision.Noop
@@ -68,6 +76,46 @@ class GestureRecognizer {
     }
 
     fun checkTime(timeMs: Long, config: GestureConfig): GestureDecision = GestureStrategyRegistry.onTick(timeMs, config, session)
+
+    /**
+     * 下一次需要推进的时间点（毫秒，绝对时钟）：普通长按到点、或当前停留带已停够时长。
+     * 手指静止时系统可能不再派发 MOVE，调用方按这个截止时刻排定时器并调 [checkTime]。
+     * null = 没有待结算的定时判定（已直接触发 / 已就绪抬手模式 / 长按已被拖动取消）。
+     */
+    fun nextDeadlineMs(config: GestureConfig): Long? {
+        if (session.directTriggered) return null
+        var next: Long? = null
+        fun consider(candidate: Long?) {
+            val current = next
+            if (candidate != null && (current == null || candidate < current)) next = candidate
+        }
+        val thresholds = config.thresholds
+        val band = holdBandFor(
+            session.distance(),
+            thresholds.slideTriggerDistance,
+            thresholds.longSlideTriggerDistance,
+        )
+        if (band == HoldBand.LongSlideHold &&
+            session.armedHoldType != GestureTriggerType.LongSlideHold &&
+            config.hasActionInDirection(GestureTriggerType.LongSlideHold, session.actionDirection)
+        ) {
+            session.longSlideHoldFirstReachedMs?.let {
+                consider(it + thresholds.longSlideHoldDelayMs)
+            }
+        }
+        if (band == HoldBand.SlideHold &&
+            session.armedHoldType != GestureTriggerType.SlideHold &&
+            config.hasActionInDirection(GestureTriggerType.SlideHold, session.actionDirection)
+        ) {
+            session.slideHoldFirstReachedMs?.let {
+                consider(it + thresholds.slideHoldDelayMs)
+            }
+        }
+        if (config.hasLongPressActions && !session.isLongPressCanceled) {
+            consider(session.downTimeMs + thresholds.longPressDelayMs)
+        }
+        return next
+    }
 
     fun onCancel(): GestureDecision {
         // 取消必须同时结束「双击待定」：否则 pendingButtonId 会活过会话，

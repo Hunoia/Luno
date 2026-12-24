@@ -3,9 +3,7 @@ package hunoia.luno.ui.component.sheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,12 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -51,6 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.input.horizontalSliderDrag
+import hunoia.luno.ui.component.input.rememberLunoSliderState
 import hunoia.luno.ui.component.row.RowInnerPadding
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CanvasThumbRadius
@@ -111,7 +108,14 @@ internal fun HsvWheelPicker(
                     }
                 }
             }
-            .semantics { contentDescription = wheelDescription },
+            .semantics {
+                contentDescription = wheelDescription
+                progressBarRangeInfo = ProgressBarRangeInfo(saturation.coerceIn(0f, 1f), 0f..1f)
+                setProgress { target ->
+                    currentOnChange(hue, target.coerceIn(0f, 1f))
+                    true
+                }
+            },
     ) {
         Box(
             modifier = Modifier
@@ -185,28 +189,15 @@ internal fun ColorSlider(
     val thumbSize = HueBarTouchHeight
     val thumbSizePx = with(density) { thumbSize.toPx() }
     val interactionSource = remember { MutableInteractionSource() }
-    // M3 1.5.0 起，自定义 thumb/track 的 Slider 只接 SliderState（不再从参数透传值）。
-    // 外部改值（吸管取色、十六进制输入）同步回 state，避免拇指停在旧位置；
-    // 拖动态加守卫跳过 —— 外部 value 可能松手才落盘，无守卫时每次重组把 state 拉回旧值，
-    // 圆点跟不动。
-    val sliderState = rememberSliderState(value = value, trackRange = valueRange)
-    var isDragging by remember { mutableStateOf(false) }
+    // 与 LunoSlider 共用同一份 SliderState 管线：量程 / 档数变化重建、拖动期间不回写。
+    val sliderState = rememberLunoSliderState(
+        value = value,
+        valueRange = valueRange,
+        steps = steps,
+        interactionSource = interactionSource,
+    )
     // 圆点由本层自己摆位（见下），用轨道实测宽度换算两端偏移。
     var trackWidthPx by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(value) {
-        if (!isDragging) sliderState.value = value
-    }
-
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is DragInteraction.Start -> isDragging = true
-                is DragInteraction.Stop -> isDragging = false
-                is PressInteraction.Release, is PressInteraction.Cancel -> isDragging = false
-            }
-        }
-    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(

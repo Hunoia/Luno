@@ -23,7 +23,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import hunoia.luno.bridge.ui.removeWindow
-import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.runtime.floatball.FloatBallLifecycleOwner
@@ -141,7 +140,7 @@ internal class AlertStageWindow(private val context: Context) {
         var lp = layoutParams(accessibility)
         var wm = windowContext.windowManager()
         this.windowContext = windowContext
-        if (!wm.safeAddView(frame, lp)) {
+        if (!FloatBallLifecycleOwner.safeAddWindow(wm, frame, lp)) {
             // 无障碍服务刚解绑时它的窗口 token 立刻作废（logcat `BadTokenException ...
             // token android.os.BinderProxy@… is not valid`），而 `onDestroy` 里的 `detach()`
             // 要晚几十毫秒才到。此时改 `type` 没用——`AccessibilityService` 的
@@ -153,14 +152,12 @@ internal class AlertStageWindow(private val context: Context) {
             }
             Log.w(TAG, "stage accessibility overlay rejected, falling back to app overlay")
             AccessibilityOverlayHost.invalidate(overlayContext)
-            // 旧根从没挂进窗口，`onViewDetachedFromWindow` 不会来，owner 得手动收。
-            FloatBallLifecycleOwner.discardWindowRoot(frame)
             windowContext = context
             frame = buildFrame(context)
             lp = layoutParams(accessibility = false)
             wm = context.windowManager()
             this.windowContext = context
-            if (!wm.safeAddView(frame, lp)) {
+            if (!FloatBallLifecycleOwner.safeAddWindow(wm, frame, lp)) {
                 // 挂窗失败（权限 / 窗口被拒）：丢弃根视图，本次不播。
                 context.removeWindow(frame)
                 this.windowContext = null

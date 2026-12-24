@@ -138,7 +138,7 @@ fun FloatBallEditScreen(
                 ColorPickerBottomSheet(
                     onDismissRequest = { showColorPicker = false },
                     onCopyColor = { hex ->
-                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                     },
                     initialSelection = floatBall.colorSpec.toInitialSelection(
                         scheme = scheme,

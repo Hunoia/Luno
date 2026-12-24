@@ -85,6 +85,18 @@ fun ShapeRole.radiusOptions(mode: ShapeMode): List<Int> {
 }
 
 /**
+ * 把设置里的基础半径按合法档位收敛后，再叠加派生角色偏移（同心内块 / 中档）。
+ *
+ * 偏移不能参与档位集合查表：例如 MenuInner 的期望值是「基础半径 − 8」，拿去基础集合里查
+ * 不命中时会被回退成最大档，内块反而比外卡更圆。
+ */
+internal fun resolveRoleRadius(radiusDp: Int, options: List<Int>, offsetDp: Int): Int {
+    if (options.isEmpty()) return 0
+    val base = if (radiusDp in options) radiusDp else options.last()
+    return (base + offsetDp).coerceAtLeast(0)
+}
+
+/**
  * 进程级外观设置。App 启动时订阅配置流写入；形状与尺寸 token 直接读这里。
  *
  * 读点分两类：
@@ -145,13 +157,11 @@ object UiAppearance {
         val squareBottom: Boolean,
     )
 
-    /** 该角色实际生效的半径：越界时取该形态最大合法档（设置页会同步显示）。 */
+    /** 该角色实际生效的半径：先按基础设置解析基础档位，再派生同族偏移（同心内块 / 中档），
+     *  避免把带偏移的期望值拿去基础档位集合里查表而越界取最大值。 */
     fun resolvedRadius(role: ShapeRole): Int {
         val setting = settings.settingOf(role)
-        val options = role.radiusOptions(setting.mode)
-        if (options.isEmpty()) return 0
-        val wanted = (setting.radiusDp + role.radiusOffsetDp).coerceAtLeast(0)
-        return if (wanted in options) wanted else options.last()
+        return resolveRoleRadius(setting.radiusDp, role.radiusOptions(setting.mode), role.radiusOffsetDp)
     }
 
     /** 角色 → 当前生效形状。 */

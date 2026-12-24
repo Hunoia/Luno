@@ -11,7 +11,7 @@ import kotlin.math.atan2
 
 /**
  * 方向角度布局里依赖 Compose 坐标的那一半（[DirectionLayout] 接口 + 屏幕坐标 → 扇区）。
- * 纯布局数学（等分、扇区宽度、中心角、镜像、拖边界）在 `:core:domain` 的 `DirectionLayoutMath.kt`。
+ * 纯布局数学（等分、扇区宽度、中心角、镜像、拖边界）在 `:core:config` 的 `DirectionLayoutMath.kt`。
  */
 interface DirectionLayout {
     val boundaries: List<Float>

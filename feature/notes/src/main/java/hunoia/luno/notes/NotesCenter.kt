@@ -5,6 +5,7 @@ import hunoia.luno.config.model.records.Note
 import hunoia.luno.config.model.records.NoteConfig
 import hunoia.luno.config.model.records.normalized
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
 import java.util.UUID
 
 /**
@@ -16,11 +17,14 @@ import java.util.UUID
  */
 object NotesCenter {
 
-    /** 域投影：全量笔记（含归档），分区在 [NoteConfig] 里做。 */
-    val config: Flow<NoteConfig> = ConfigProvider.notesRepository.config
+    @Volatile
+    private var latest: NoteConfig? = null
 
-    /** 首帧兜底：笔记没有种子，空库就是真实初始态。 */
-    fun latestConfig(): NoteConfig = NoteConfig()
+    /** 域投影：全量笔记（含归档），分区在 [NoteConfig] 里做。 */
+    val config: Flow<NoteConfig> = ConfigProvider.notesRepository.config.onEach { latest = it }
+
+    /** 返回最近一次真实配置：避免返回上一页那一帧闪空态（空库只是首次订阅前的兜底）。 */
+    fun latestConfig(): NoteConfig = latest ?: NoteConfig()
 
     suspend fun getConfig(): NoteConfig = ConfigProvider.notesRepository.configOnce()
 

@@ -49,8 +49,10 @@ import hunoia.luno.records.record.groupEntriesToday
 import hunoia.luno.records.record.toPendingCheck
 import hunoia.luno.records.todo.TodoCard
 import hunoia.luno.records.todo.TodoEditDialog
+import hunoia.luno.records.todo.TodoGroupCard
+import hunoia.luno.records.todo.TodoUnit
 import hunoia.luno.records.todo.TodoUrgency
-import hunoia.luno.records.todo.groupPending
+import hunoia.luno.records.todo.groupPendingUnits
 import hunoia.luno.records.todo.rememberNow
 import hunoia.luno.ui.component.feedback.LunoUndoHost
 import hunoia.luno.ui.component.feedback.rememberLunoUndoState
@@ -149,16 +151,21 @@ fun RecordCenterScreen(
             .filter { row -> row.entry.form == EntryForm.COUNT }
     }
     val pendingGroups = remember(todoConfig.todos, now) {
-        groupPending(todoConfig.todos.filterNot { it.done }, now)
+        groupPendingUnits(todoConfig.todos, now)
     }
-    val pendingTodos = remember(pendingGroups) {
+    val pendingUnits = remember(pendingGroups) {
         pendingGroups
             .filter { it.urgency == TodoUrgency.Overdue || it.urgency == TodoUrgency.Today }
-            .flatMap { it.todos }
+            .flatMap { it.units }
     }
+    val pendingTodos = remember(pendingUnits) { pendingUnits.flatMap { it.pendingTodos } }
     val overdueTodos = remember(pendingGroups) {
-        pendingGroups.firstOrNull { it.urgency == TodoUrgency.Overdue }?.todos.orEmpty()
+        pendingGroups.firstOrNull { it.urgency == TodoUrgency.Overdue }
+            ?.units?.flatMap { it.pendingTodos }.orEmpty()
     }
+    val previewTodoUnits = remember(pendingUnits) { pendingUnits.take(CenterPreviewCount) }
+    val previewTodoGroups = remember(previewTodoUnits) { previewTodoUnits.filter { it.isGroup } }
+    val previewSoloUnits = remember(previewTodoUnits) { previewTodoUnits.filterNot { it.isGroup } }
     val recordedTodayByEntry = remember(entryConfig, today) {
         entryConfig.entries.associate { entry ->
             entry.id to entryConfig.hasEventOn(entry.id, today)
@@ -200,6 +207,32 @@ fun RecordCenterScreen(
                 },
             )
         }
+    }
+
+    fun toggleChild(todo: hunoia.luno.config.model.records.TodoItem) {
+        if (todo.done) {
+            scope.launch { TodoCenter.toggleTodo(todo.id, false) }
+        } else {
+            complete(todo)
+        }
+    }
+
+    fun toggleGroup(unit: TodoUnit) {
+        if (unit.allDone) {
+            scope.launch { TodoCenter.setTodosDone(unit.todos.map { it.id }.toSet(), false) }
+        } else {
+            val runId = unit.runId ?: return
+            scope.launch { TodoCenter.completeGroupRun(runId) }
+        }
+    }
+
+    fun deleteChild(todo: hunoia.luno.config.model.records.TodoItem) {
+        scope.launch { TodoCenter.deleteTodo(todo.id) }
+    }
+
+    fun deleteGroup(unit: TodoUnit) {
+        val runId = unit.runId ?: return
+        scope.launch { TodoCenter.deleteGroupRun(runId) }
     }
 
     val recordingEntry = recordingEntryId?.let { entryConfig.entryById(it) }
@@ -369,9 +402,9 @@ fun RecordCenterScreen(
                         }
                     }
                 }
-                if (pendingTodos.isNotEmpty()) {
+                if (pendingUnits.isNotEmpty()) {
                     item(key = "record_todos_header") {
-                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, pendingTodos.size)
+                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, pendingUnits.size)
                         LunoSectionTitle(
                             title = stringResource(R.string.todo_list_title),
                             trailing = {
@@ -386,18 +419,40 @@ fun RecordCenterScreen(
                             },
                         )
                     }
-                    item(key = "record_todos_grid") {
-                        RecordTileGrid(
-                            items = pendingTodos.take(CenterPreviewCount),
-                            columns = gridColumns,
-                        ) { todo, tileModifier ->
-                            TodoCard(
-                                todo = todo,
-                                nowMillis = now,
-                                onToggle = { complete(todo) },
-                                onEdit = { editingTodoId = todo.id },
-                                modifier = tileModifier.heightIn(min = RecordTileMinHeight),
-                            )
+                    if (previewTodoGroups.isNotEmpty()) {
+                        item(key = "record_todos_groups") {
+                            Column(verticalArrangement = Arrangement.spacedBy(ListSpacing)) {
+                                previewTodoGroups.forEach { unit ->
+                                    TodoGroupCard(
+                                        unit = unit,
+                                        nowMillis = now,
+                                        today = today,
+                                        onToggleAll = { toggleGroup(unit) },
+                                        onDeleteGroup = { deleteGroup(unit) },
+                                        onToggleChild = { toggleChild(it) },
+                                        onEditChild = { editingTodoId = it.id },
+                                        onDeleteChild = { deleteChild(it) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (previewSoloUnits.isNotEmpty()) {
+                        item(key = "record_todos_grid") {
+                            RecordTileGrid(
+                                items = previewSoloUnits,
+                                columns = gridColumns,
+                                itemKey = { it.key },
+                            ) { unit, tileModifier ->
+                                val todo = unit.todos.first()
+                                TodoCard(
+                                    todo = todo,
+                                    nowMillis = now,
+                                    onToggle = { complete(todo) },
+                                    onEdit = { editingTodoId = todo.id },
+                                    modifier = tileModifier.heightIn(min = RecordTileMinHeight),
+                                )
+                            }
                         }
                     }
                 }

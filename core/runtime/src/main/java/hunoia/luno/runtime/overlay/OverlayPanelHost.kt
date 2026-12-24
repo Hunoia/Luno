@@ -227,12 +227,8 @@ abstract class OverlayPanelHost(
     protected fun removeAndTeardown() {
         val current = view ?: return
         val t0 = SystemClock.uptimeMillis()
-        val wasAttached = current.isAttachedToWindow
+        // removeWindow 已含 removeViewImmediate → removeView 重试（部分 ROM 的加固路径）。
         context.removeWindow(current)
-        if (wasAttached && current.isAttachedToWindow) {
-            Log.w(logTag, "$logPrefix removeViewImmediate left window attached, retrying removeView")
-            runCatching { wm.removeView(current) }
-        }
         if (current.isAttachedToWindow) {
             Log.w(logTag, "$logPrefix window still attached after remove (leak) elapsedMs=${SystemClock.uptimeMillis() - t0}")
         } else {

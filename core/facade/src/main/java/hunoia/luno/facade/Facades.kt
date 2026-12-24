@@ -18,4 +18,5 @@ interface Facades {
     val clipFloat: ClipFloatFacade
     val ledger: LedgerFacade
     val actionPicker: ActionPickerFacade
+    val shizuku: ShizukuFacade
 }

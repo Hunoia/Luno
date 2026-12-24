@@ -310,7 +310,7 @@ fun TodoListContent(
                                 item(key = "done_header") {
                                     TodoSectionHeader(
                                         title = stringResource(R.string.todo_group_done_plain),
-                                        count = doneUnits.size,
+                                        count = doneCount,
                                     )
                                 }
                                 items(doneUnits, key = { "done_${it.key}" }) { unit ->
@@ -461,12 +461,7 @@ fun TodoListContent(
                     .padding(top = SheetContentTopPadding, bottom = PageGutter),
             ) {
                 if (config.groupTemplates.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.todo_group_add_none),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = PageGutter),
-                    )
+                    EmptyState(message = stringResource(R.string.todo_group_add_empty))
                 } else {
                     config.groupTemplates.forEach { template ->
                         LunoSettingsRow(
@@ -485,7 +480,7 @@ fun TodoListContent(
                                     }
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = PageGutter, vertical = CardInnerSpacing),
+                            modifier = Modifier.padding(vertical = CardInnerSpacing),
                         )
                     }
                 }

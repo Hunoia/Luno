@@ -210,43 +210,56 @@ class SideGestureService :
             .i(LOG_TAG, "annotate open: softHideAll→surfacesHidden=true")
         annotateOpenJob =
             coroutineScope.launch {
-                kotlinx.coroutines.delay(64)
-                // 等一下自家浮层软隐藏完成，避免挂窗时抢触摸；不截屏了，尺寸只用来占位。
-                // 期间可能已经锁屏：此时不能再把标注层挂到 keyguard 上面。
-                if (isKeyguardLocked()) {
-                    annotateOpening = false
-                    restoreAnnotateSurfaces()
-                    return@launch
-                }
-                val overlay =
-                    hunoia.luno.annotate.ui.AnnotateOverlay(
-                        service = this@SideGestureService,
-                        // 浮层重截前会先隐藏自己两窗；自家 Surface 已在打开时收起，这里只负责抓图。
-                        captureScreenshot = {
-                            hunoia.luno.annotate.screenshot.AnnotateScreenshot
-                                .capture(this@SideGestureService)
-                        },
-                        onClosed = {
-                            annotateOverlay = null
-                            restoreAnnotateSurfaces()
-                        },
-                    )
-                annotateOverlay = overlay
-                // open() 现在是 suspend（先读偏好再挂窗）：保持 annotateOpening 到真正挂完，
-                // 否则读盘这几毫秒内再触发动作会建出第二个浮层。
-                val opened =
-                    overlay.open(
-                        imageWidth = resources.displayMetrics.widthPixels,
-                        imageHeight = resources.displayMetrics.heightPixels,
-                    )
-                annotateOpening = false
-                if (!opened) {
-                    annotateOverlay = null
-                    restoreAnnotateSurfaces()
+                var openedOk = false
+                try {
+                    kotlinx.coroutines.delay(64)
+                    // 等一下自家浮层软隐藏完成，避免挂窗时抢触摸；不截屏了，尺寸只用来占位。
+                    // 期间可能已经锁屏：此时不能再把标注层挂到 keyguard 上面。
+                    if (isKeyguardLocked()) return@launch
+                    val overlay =
+                        hunoia.luno.annotate.ui.AnnotateOverlay(
+                            service = this@SideGestureService,
+                            // 浮层重截前会先隐藏自己两窗；自家 Surface 已在打开时收起，这里只负责抓图。
+                            captureScreenshot = {
+                                hunoia.luno.annotate.screenshot.AnnotateScreenshot
+                                    .capture(this@SideGestureService)
+                            },
+                            onClosed = {
+                                annotateOverlay = null
+                                restoreAnnotateSurfaces()
+                            },
+                        )
+                    annotateOverlay = overlay
+                    // open() 现在是 suspend（先读偏好再挂窗）：保持 annotateOpening 到真正挂完，
+                    // 否则读盘这几毫秒内再触发动作会建出第二个浮层。
+                    val opened =
+                        overlay.open(
+                            imageWidth = resources.displayMetrics.widthPixels,
+                            imageHeight = resources.displayMetrics.heightPixels,
+                        )
+                    if (opened) {
+                        openedOk = true
+                    } else {
+                        annotateOverlay = null
+                        hunoia.luno.core.LunoLog.w(
+                            LOG_TAG,
+                            "annotate overlay open failed",
+                        )
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // 构造 / 挂窗抛异常也必须复位 opening 并恢复被收起的自家 Surface，
+                    // 否则标注入口永远被 annotateOpening 短路、球和面板也一直隐藏。
                     hunoia.luno.core.LunoLog.w(
                         LOG_TAG,
-                        "annotate overlay open failed",
+                        "annotate open failed: ${e::class.simpleName} ${e.message}",
                     )
+                    runCatching { annotateOverlay?.close("open-failed") }
+                    annotateOverlay = null
+                } finally {
+                    annotateOpening = false
+                    if (!openedOk) restoreAnnotateSurfaces()
                 }
             }
         return true

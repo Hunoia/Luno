@@ -217,4 +217,13 @@
     <string name="button_visibility_capsule_click_clear">Clear click action</string>
     <string name="button_visibility_capsule_summary">Capsule</string>
     <string name="button_visibility_screen_unknown">Unknown screen</string>
+    <string name="shizuku_touch_waiting_permission">Waiting for Shizuku permission</string>
+    <string name="shizuku_touch_waiting_retry">Shizuku is not running or not authorized; retrying in %1$ds</string>
+    <string name="shizuku_touch_scanning">Scanning touch devices</string>
+    <string name="shizuku_touch_not_found">No touchscreen device found (check getevent permission); retrying in %1$ds</string>
+    <string name="shizuku_touch_streaming">Listening for full-screen gesture recognition only; touches pass through</string>
+    <string name="shizuku_touch_open_failed">Failed to open %1$s: %2$s</string>
+    <string name="shizuku_touch_stream_ended">Event stream ended: %1$s</string>
+    <string name="shizuku_touch_no_stderr">no stderr</string>
+    <string name="shizuku_touch_read_failed">Failed to read events: %1$s</string>
 </resources>

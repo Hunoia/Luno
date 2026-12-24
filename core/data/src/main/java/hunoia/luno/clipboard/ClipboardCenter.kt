@@ -48,6 +48,9 @@ import hunoia.luno.core.LunoLog as Log
 object ClipboardCenter {
     private const val TAG = LOG_TAG
 
+    /** 色值复制到剪贴板时的来源标签（各调色页共用同一口径）。 */
+    const val COLOR_LABEL = "Luno color"
+
     /**
      * 最近一次被读取/写入/记录的内容键。
      *
@@ -123,7 +126,7 @@ object ClipboardCenter {
 
     /**
      * 唯一写入口：应用直写优先，失败再让 shell 兜底（图片不做 shell 写）。
-     * 写入后打自写标记、按规则入库（敏感文本进会话、普通文本/图片进历史）。
+     * 写入后打自写标记并按当前剪贴板规则决定是否入库。
      */
     suspend fun write(
         content: ClipboardContent,

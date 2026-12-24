@@ -85,6 +85,7 @@ class App :
         lastNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (BuildConfig.DEBUG) enableStrictMode()
         AppContext.init(applicationContext, scope)
+        hunoia.luno.facade.FacadeHost.install(hunoia.luno.domain.AppGraph)
         hunoia.luno.facade.LauncherEntry.install(hunoia.luno.domain.system.AppLauncherEntry)
         // 插件注册表：两个进程各装一次，按进程过滤；生成物来自 ModuleRules.plugins。
         val process =

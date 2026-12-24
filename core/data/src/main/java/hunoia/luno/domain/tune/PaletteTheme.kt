@@ -10,8 +10,8 @@ import hunoia.luno.config.model.appearance.ThemeMode
  * 避免每个入口各抄一遍「改成 Palette 模式 + 夹住 seedIndex」。
  */
 suspend fun applyPaletteTheme(paletteId: String) {
-    val current = TuneConfig.latestAdvanced().ui.theme
     TuneConfig.updateAdvanced { advanced ->
+        val current = advanced.ui.theme
         advanced.copy(
             ui = advanced.ui.copy(
                 theme = current.copy(

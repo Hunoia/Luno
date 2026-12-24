@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.overlayLayoutParams
+import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
@@ -107,8 +108,7 @@ class RuntimePanelOverlay(private val host: GestureHost) {
         isHiding = false
         hasPanelSize = false
         triggerCloseAnimated = null
-        val wm = host.context.windowManager()
-        runCatching { wm.removeView(target) }
+        host.context.removeWindow(target)
     }
 
     private fun updatePanelLayout(

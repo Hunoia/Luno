@@ -5,8 +5,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
@@ -259,11 +259,11 @@ private fun AnchoredDialogSurface(
     }
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        // 遮罩单独一层：淡入淡出走 graphicsLayer（不每帧重建颜色），也不把卡片一起淡掉。
-        // 尚未起播时不吃点击：内容已经在组合里等 IME，此时窗口可见性还没确立。
+        // 遮罩单独一层：淡入淡出走 graphicsLayer（绘制期读 progress，不每帧重组），也不把卡片一起淡掉。
+        // dismiss 幂等；不再在组合期读 progress 决定是否可点。
         DialogScrim(
-            alpha = progress.value,
-            onClick = if (progress.value > 0f) dismiss else null,
+            modifier = Modifier.graphicsLayer { alpha = progress.value },
+            onClick = dismiss,
         )
         Box(
             // 底部 inset 取并集（ui-guidelines §3.2-3）：ime 已含导航栏，不能相加。
@@ -321,11 +321,10 @@ fun DialogScrim(
                 if (onClick == null) {
                     Modifier
                 } else {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onClick,
-                    )
+                    // 用 pointerInput 而非 clickable：遮罩是纯视觉点击区，不在语义树里产生无标签可点节点。
+                    Modifier.pointerInput(onClick) {
+                        detectTapGestures { onClick() }
+                    }
                 },
             ),
     )
@@ -358,11 +357,10 @@ internal fun DialogCard(
             modifier = Modifier
                 .fillMaxWidth()
                 // 吞掉卡片内的点击：遮罩的「点外部关闭」不能穿透到卡片空白处。
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                )
+                // 用 pointerInput 而非空 clickable：不在语义树里留下无标签可点节点。
+                .pointerInput(Unit) {
+                    detectTapGestures { }
+                }
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {

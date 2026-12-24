@@ -1,5 +1,6 @@
 package hunoia.luno.settings.notification
 
+import android.content.res.Resources
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +75,7 @@ private data class EditorUiState(
 internal class NotificationPresetEditorState(
     val presetId: String,
     val draftState: EditDraftState<NotificationPreset>,
+    private val resources: Resources,
 ) {
     val draft: NotificationPreset get() = draftState.draft
     val style: NotificationStyle get() = draftState.draft.style
@@ -84,7 +86,7 @@ internal class NotificationPresetEditorState(
         IslandFormTemplates.detect(draftState.initial.style).let { form ->
             EditorUiState(
                 formId = form,
-                testPayload = NotificationTestPayload.forForm(form),
+                testPayload = NotificationTestPayload.forForm(form, resources),
             )
         },
     )
@@ -181,7 +183,7 @@ internal class NotificationPresetEditorState(
             write { IslandFormTemplates.apply(id, it) }
         }
         // 只补齐该形态预览必需的调用参数，不覆盖用户已填的文案 / 占位。
-        val sample = NotificationTestPayload.forForm(id)
+        val sample = NotificationTestPayload.forForm(id, resources)
         testPayload = when (id) {
             IslandFormId.Action -> testPayload.copy(
                 actions = testPayload.actions.ifEmpty { sample.actions },

@@ -29,7 +29,6 @@ import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.facade.PrivilegedPermissionGroup
 import hunoia.luno.search.QuickLaunchFacade
 import hunoia.luno.settings.R
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -125,7 +124,9 @@ fun PrivilegedPermissionsScreen(
     var tick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf<PrivilegedPermission?>(null) }
     var bulkBusy by remember { mutableStateOf(false) }
-    val shizukuStatus by ShizukuManager.statusFlow.collectAsStateWithLifecycle()
+    val shizukuStatus by facades.shizuku.statusFlow.collectAsStateWithLifecycle(
+        initialValue = facades.shizuku.currentStatus(),
+    )
     val shizukuReady = shizukuStatus.isReady
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
 
@@ -134,7 +135,7 @@ fun PrivilegedPermissionsScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                ShizukuManager.updateStatus()
+                facades.shizuku.updateStatus()
                 tick++
             }
         }
@@ -154,9 +155,9 @@ fun PrivilegedPermissionsScreen(
     /** 让 Shizuku 可用；没装 Shizuku 时给一条可理解的提示，不留「点了没反应」。 */
     fun fixShizuku() {
         scope.launch {
-            val acted = runCatching { ShizukuManager.requestOrLaunch() }.getOrDefault(false)
+            val acted = runCatching { facades.shizuku.requestOrLaunch() }.getOrDefault(false)
             if (!acted) showToast(R.string.perm_shizuku_unavailable)
-            ShizukuManager.updateStatus()
+            facades.shizuku.updateStatus()
             refresh()
         }
     }
@@ -171,7 +172,7 @@ fun PrivilegedPermissionsScreen(
             // 成功不提示，只靠行内状态变化；失败说清是「缺 Shizuku」还是「只能手动开」。
             if (!ok) {
                 showToast(
-                    if (ShizukuManager.currentStatus().isReady) {
+                    if (facades.shizuku.currentStatus().isReady) {
                         R.string.perm_grant_failed_manual
                     } else {
                         R.string.perm_grant_failed_shizuku

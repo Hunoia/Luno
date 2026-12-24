@@ -164,4 +164,21 @@ class LibraryCleanerTest {
         assertNull(triggers[0].action)
         assertEquals(mapOf(1 to other), triggers[1].directionActions.actions)
     }
+
+    @Test
+    fun `cleans all float ball action slots`() {
+        val settings =
+            ActionSettings(
+                floatBall =
+                FloatBallSettings(
+                    tapAction = libraryRef("L"),
+                    longPressAction = libraryRef("L"),
+                    dropAction = libraryRef("L"),
+                ),
+            )
+        val cleaned = LibraryCleaner.clean(settings, shouldRemove)
+        assertNull(cleaned.floatBall.tapAction)
+        assertNull(cleaned.floatBall.longPressAction)
+        assertNull(cleaned.floatBall.dropAction)
+    }
 }

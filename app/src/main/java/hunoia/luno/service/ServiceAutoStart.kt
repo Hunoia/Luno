@@ -2,7 +2,6 @@ package hunoia.luno.service
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.edit
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.data.ActionSettings
@@ -29,10 +28,6 @@ import hunoia.luno.core.LunoLog as Log
 internal object ServiceAutoStart {
     private const val TAG = LOG_TAG
 
-    /** 保活开关与 [DaemonService] 共用同一份 prefs（见 `KeepAliveUseCase`）。 */
-    private const val PREFS_NAME = "daemon"
-    private const val KEY_KEEP_ALIVE = "keep_alive"
-
     /**
      * 按落盘配置把该起的常驻前台服务拉起来（读盘 + 全量 JSON 反序列化在 IO 线程）。
      * 调用方（receiver 的 onReceive、Activity 冷启动）都在主线程，此前同步读两份
@@ -50,7 +45,7 @@ internal object ServiceAutoStart {
         }
     }
 
-    private fun restoreBlocking(context: Context) {
+    internal fun restoreBlocking(context: Context) {
         if (readKeepAliveEnabled(context)) startDaemon(context)
         if (readMasterSwitchEnabled(context) && readFloatBallEnabled(context)) FloatBallService.start(context)
     }
@@ -64,12 +59,7 @@ internal object ServiceAutoStart {
      */
     fun syncAfterConfigRestore(context: Context) {
         val app = context.applicationContext
-        val keepAlive =
-            readSettings<AdvancedSettings>(app, DataStoreFiles.ADVANCED_SETTINGS)
-                ?.keepAliveEnabled ?: false
-        app
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit { putBoolean(KEY_KEEP_ALIVE, keepAlive) }
+        val keepAlive = readKeepAliveEnabled(app)
         if (!keepAlive) app.stopService(Intent(app, DaemonService::class.java))
         if (!readMasterSwitchEnabled(app) || !readFloatBallEnabled(app)) {
             FloatBallService.stop(app)
@@ -127,12 +117,8 @@ internal object ServiceAutoStart {
         }
     } ?: false
 
-    /** 保活开关（SharedPreferences，与 `KeepAliveUseCase` 同一份）。 */
-    fun readKeepAliveEnabled(context: Context): Boolean = runCatching {
-        context
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getBoolean(KEY_KEEP_ALIVE, false)
-    }.getOrDefault(false)
+    /** 保活开关：直接读 DataStore 落盘文件（与 UI 唯一事实源一致，不依赖跨进程 prefs 缓存）。 */
+    fun readKeepAliveEnabled(context: Context): Boolean = readSettings<AdvancedSettings>(context, DataStoreFiles.ADVANCED_SETTINGS)?.keepAliveEnabled ?: false
 
     /** 读 DataStore 文件并反序列化；文件缺失/内容损坏返回 null（调用方按各自默认处理）。 */
     private inline fun <reified T> readSettings(

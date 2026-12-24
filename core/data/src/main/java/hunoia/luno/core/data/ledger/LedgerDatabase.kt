@@ -210,7 +210,7 @@ interface LedgerDao {
 }
 
 /**
- * 记录数据库（schema v5：记账 v2 + 笔记 v2 置顶 + 统一记录项 / 事件）。**项目唯一的 Room 数据库**
+ * 记录数据库（schema v9：记账 v2 + 笔记 v2 置顶 + 统一记录项 / 事件）。**项目唯一的 Room 数据库**
  * （`RecordsStorageBoundaryTest` 守）：记账跨进程写入经 AIDL 写入口，笔记只在主进程读写。
  */
 @Database(

@@ -508,7 +508,7 @@ fun EntryEditScreen(
                 ColorPickerBottomSheet(
                     onDismissRequest = { state.dialog = null },
                     onCopyColor = { hex ->
-                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                     },
                     initialSelection = shownColorSpec.toInitialSelection(scheme),
                     onColorSelected = { selection ->

@@ -119,6 +119,9 @@ class TodoReminderReceiver : BroadcastReceiver() {
                     overdue = false,
                     silent = false,
                 )
+                // 推迟闹钟已触发：清掉标记，避免通知被系统清掉 / 重启后 rescheduleAll
+                // 把 fireAt <= now 的旧推迟再补弹一次。
+                TodoReminderScheduler.cancelSnooze(context, todoId)
                 if (shown) {
                     TodoReminderScheduler.markNotified(context, todoId, reminder.key())
                 }

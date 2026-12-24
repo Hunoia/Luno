@@ -19,6 +19,13 @@ class TodoGroupingTest {
 
     private fun todo(id: String, reminder: TodoReminder? = null) = TodoItem(id = id, text = id, reminder = reminder)
 
+    private fun sortedIds(items: List<TodoItem>): List<String> = groupPendingUnits(items, now, zone)
+        .flatMap { it.units }
+        .flatMap { it.todos }
+        .map { it.id }
+
+    private fun grouped(items: List<TodoItem>): List<TodoUnitGroup> = groupPendingUnits(items, now, zone)
+
     // ---------- urgency ----------
 
     @Test
@@ -50,7 +57,7 @@ class TodoGroupingTest {
         assertEquals(TodoUrgency.Upcoming, todo("a", later).urgency(now, zone))
     }
 
-    // ---------- groupPending ----------
+    // ---------- groupPendingUnits ----------
 
     @Test
     fun `groupPending groups in urgency order and drops empties`() {
@@ -60,23 +67,23 @@ class TodoGroupingTest {
             todo("overdue", TodoReminder(today - 1, 0)),
             todo("future", TodoReminder(today + 3, 0)),
         )
-        val groups = groupPending(items, now, zone)
+        val groups = grouped(items)
         assertEquals(
             listOf(TodoUrgency.Overdue, TodoUrgency.Today, TodoUrgency.Upcoming, TodoUrgency.NoReminder),
             groups.map { it.urgency },
         )
-        assertEquals(listOf("overdue"), groups[0].todos.map { it.id })
-        assertEquals(listOf("today"), groups[1].todos.map { it.id })
-        assertEquals(listOf("future"), groups[2].todos.map { it.id })
-        assertEquals(listOf("no1"), groups[3].todos.map { it.id })
+        assertEquals(listOf("overdue"), groups[0].units.flatMap { it.todos }.map { it.id })
+        assertEquals(listOf("today"), groups[1].units.flatMap { it.todos }.map { it.id })
+        assertEquals(listOf("future"), groups[2].units.flatMap { it.todos }.map { it.id })
+        assertEquals(listOf("no1"), groups[3].units.flatMap { it.todos }.map { it.id })
     }
 
     @Test
     fun `groupPending with only one urgency returns one group`() {
-        val groups = groupPending(listOf(todo("a")), now, zone)
+        val groups = grouped(listOf(todo("a")))
         assertEquals(1, groups.size)
         assertEquals(TodoUrgency.NoReminder, groups.single().urgency)
-        assertEquals(listOf("a"), groups.single().todos.map { it.id })
+        assertEquals(listOf("a"), groups.single().units.flatMap { it.todos }.map { it.id })
     }
 
     @Test
@@ -85,12 +92,12 @@ class TodoGroupingTest {
             todo("todayLate", TodoReminder(today, 22 * 60)),
             todo("todayEarly", TodoReminder(today, 14 * 60)),
         )
-        val groups = groupPending(items, now, zone)
+        val groups = grouped(items)
         assertEquals(TodoUrgency.Today, groups.single().urgency)
-        assertEquals(listOf("todayEarly", "todayLate"), groups.single().todos.map { it.id })
+        assertEquals(listOf("todayEarly", "todayLate"), groups.single().units.flatMap { it.todos }.map { it.id })
     }
 
-    // ---------- sortPending ----------
+    // ---------- display order ----------
 
     @Test
     fun `sortPending sorts dated items by reminder time ascending`() {
@@ -101,7 +108,7 @@ class TodoGroupingTest {
         )
         assertEquals(
             listOf("early", "mid", "late"),
-            sortPending(items, now, zone).map { it.id },
+            sortedIds(items),
         )
     }
 
@@ -114,7 +121,7 @@ class TodoGroupingTest {
         )
         assertEquals(
             listOf("dated", "no1", "no2"),
-            sortPending(items, now, zone).map { it.id },
+            sortedIds(items),
         )
     }
 
@@ -126,7 +133,7 @@ class TodoGroupingTest {
         )
         assertEquals(
             listOf("oldOverdue", "recentOverdue"),
-            sortPending(items, now, zone).map { it.id },
+            sortedIds(items),
         )
     }
 
@@ -140,7 +147,7 @@ class TodoGroupingTest {
         )
         assertEquals(
             listOf("overdue", "today", "upcoming", "none"),
-            sortPending(items, now, zone).map { it.id },
+            sortedIds(items),
         )
     }
 

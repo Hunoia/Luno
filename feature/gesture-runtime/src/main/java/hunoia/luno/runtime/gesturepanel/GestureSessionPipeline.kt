@@ -157,10 +157,14 @@ class GestureSessionPipeline(
             previous.advancedSettings != next.advancedSettings ||
             previous.gestureSettings != next.gestureSettings
         ) {
+            // 旧状态的在途定时器（长按 / 停留到点 / 双击待定）必须一起取消，
+            // 否则旧会话可能在重建后继续点火或清掉新会话的双击状态。
+            sideGestureState.dispose()
             sideGestureState = createGestureState(next)
             recreated = true
         }
         if (previous.subGestureSettings != next.subGestureSettings) {
+            subGestureState.dispose()
             subGestureState = createSubGestureState(next)
         }
         return recreated
@@ -168,6 +172,8 @@ class GestureSessionPipeline(
 
     fun release() {
         Events.unsubscribe(BallTapActionEvent::class, ballTapSubscriber)
+        sideGestureState.dispose()
+        subGestureState.dispose()
     }
 
     /** 面板淡出结束（容器侧 LaunchedEffect 计完 `ACTION_PANEL_FADE_OUT_MS`）：丢弃退场快照，再播“已退场”。 */
@@ -837,6 +843,7 @@ class GestureSessionPipeline(
         state.subGestureSettings,
         callbacks::onSubGestureModeChanged,
         onCenterChanged = callbacks::onSubGestureCenterChanged,
+        onResolved = { resolved -> handleSubGestureResolvedActions(resolved) },
     )
 }
 

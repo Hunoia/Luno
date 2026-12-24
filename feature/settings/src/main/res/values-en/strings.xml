@@ -804,4 +804,20 @@
     <string name="notification_trial_group_content">Content</string>
     <string name="notification_trial_group_state">State</string>
     <string name="notification_trial_group_share">Share</string>
+    <string name="notification_trial_not_sent">Not sent</string>
+    <string name="notification_trial_result_island">Super Island</string>
+    <string name="notification_trial_result_live">Live update</string>
+    <string name="notification_trial_result_standard">Standard notification</string>
+    <string name="notification_trial_result_toast">Toast</string>
+    <string name="notification_trial_result_skipped">Not sent (no permission / disabled / build failed)</string>
+    <string name="notification_trial_default_title">Record reminder</string>
+    <string name="notification_trial_default_text">Today\'s goal progress 1/3</string>
+    <string name="notification_trial_default_capsule">1/3 · Reminder</string>
+    <string name="notification_trial_default_share_text">Record reminder: Today\'s goal progress 1/3</string>
+    <string name="notification_trial_sample_pickup_title">Pickup code A-1234</string>
+    <string name="notification_trial_sample_pickup_text">Store · First floor pickup counter</string>
+    <string name="notification_trial_placeholder_rule">Pickup code</string>
+    <string name="notification_trial_action_done">Done</string>
+    <string name="notification_trial_action_later">Later</string>
+    <string name="notification_trial_action_done_short">Completed</string>
 </resources>

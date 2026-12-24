@@ -326,6 +326,34 @@ class RecognizerTest {
     }
 
     @Test
+    fun `captured value containing placeholders is not substituted twice`() {
+        val action = StoredAction.of("intent.shareText", "text" to "{value}|{rule}|{2}")
+        val item = RecognizedItem(
+            ruleId = "r",
+            ruleName = "取件码",
+            value = "含{rule}和{2}",
+            urls = emptyList(),
+            output = RecognitionOutput.Action(action),
+            groups = listOf("含{rule}和{2}", "第二组"),
+        )
+
+        assertEquals(
+            "含{rule}和{2}|取件码|第二组",
+            action.fillRecognition(item).params["text"]!!.jsonPrimitive.content,
+        )
+    }
+
+    @Test
+    fun `rule placeholder prefers rule name and falls back to id`() {
+        val action = StoredAction.of("intent.shareText", "text" to "{rule}")
+        val named = RecognizedItem("r1", "取件码", "x", emptyList(), RecognitionOutput.Action(action))
+        val unnamed = RecognizedItem("r1", "", "x", emptyList(), RecognitionOutput.Action(action))
+
+        assertEquals("取件码", action.fillRecognition(named).params["text"]!!.jsonPrimitive.content)
+        assertEquals("r1", action.fillRecognition(unnamed).params["text"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `builtin output kinds survive projection`() {
         val recognizer = compiled(
             textRule(

@@ -28,6 +28,8 @@ object TuneConfig {
     /** 动作库（桌面长按快捷方式槽位取名等 UI 读取用）：与其余域同一入口。 */
     fun latestActionLibrary(): ActionLibrarySettings = ConfigProvider.latestActionLibrarySettings()
 
+    suspend fun getAdvanced(): AdvancedSettings = ConfigProvider.getAdvancedSettings()
+
     suspend fun getGesture(): GestureSettings = ConfigProvider.getGestureSettings()
 
     suspend fun getAction(): ActionSettings = ConfigProvider.getActionSettings()

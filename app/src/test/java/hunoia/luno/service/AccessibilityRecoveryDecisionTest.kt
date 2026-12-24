@@ -81,6 +81,14 @@ class AccessibilityRecoveryDecisionTest {
     }
 
     @Test
+    fun `实例在线时即使最近崩溃也不重绑`() {
+        assertEquals(
+            AccessibilityRecovery.RecoveryAction.None,
+            decide(tokenPresent = true, instanceOnline = true, recentCrash = true),
+        )
+    }
+
+    @Test
     fun `最近崩溃强制重绑且不要求 token 在位`() {
         assertEquals(
             AccessibilityRecovery.RecoveryAction.ForceRebind,

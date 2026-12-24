@@ -62,6 +62,20 @@ class PanelReferencesTest {
     }
 
     @Test
+    fun `counts float ball tap long press and drop slots`() {
+        val settings =
+            ActionSettings(
+                floatBall =
+                FloatBallSettings(
+                    tapAction = actionPanelRef("target"),
+                    longPressAction = actionPanelRef("target"),
+                    dropAction = actionPanelRef("target"),
+                ),
+            )
+        assertEquals(3, PanelReferences.count("target", settings, emptyList(), emptyList(), GlobalGestureSettings()))
+    }
+
+    @Test
     fun `counts long press variants separately`() {
         val item = other.withLongPressVariant(actionPanelRef("target"))
         val settings =

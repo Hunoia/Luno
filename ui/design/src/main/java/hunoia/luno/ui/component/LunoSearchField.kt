@@ -38,8 +38,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CompactControlIconSize
+import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.blurCapsule
 import hunoia.luno.ui.theme.lunoCursorBrush
 
@@ -128,17 +131,14 @@ fun LunoSearchField(
             },
         )
         if (query.isNotEmpty()) {
-            PressIconButton(
+            LunoIconButton(
+                icon = LunoIcons.Close,
+                contentDescription = stringResource(R.string.search_clear_cd),
                 onClick = { onQueryChange("") },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Close.vector,
-                    contentDescription = stringResource(R.string.search_clear_cd),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                iconSize = CompactControlIconSize,
+                hitSize = SubMinInteractiveSize,
+            )
         }
         trailing?.invoke()
     }

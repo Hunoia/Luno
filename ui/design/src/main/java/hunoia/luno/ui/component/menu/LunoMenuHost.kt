@@ -185,9 +185,7 @@ private fun MenuCard(
     val minWidthPx = with(density) { MenuMinWidth.roundToPx() }
     val maxWidthPx = with(density) { MenuMaxWidth.roundToPx() }
     val maxHeightPx = with(density) { MenuMaxHeight.roundToPx() }
-    // 键盘弹出时把可落区收到键盘上沿：否则贴键盘的按压点会把卡片放到键盘后面。
-    val imeBottomPx = WindowInsets.ime.getBottom(density)
-
+    val imeInsets = WindowInsets.ime
     var layerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val placement = remember { CardPlacement() }
 
@@ -289,6 +287,8 @@ private fun MenuCard(
                     }
                 },
         ) { measurables, constraints ->
+            // 键盘弹出时把可落区收到键盘上沿：在测量期读 ime inset，避免组合期每帧重组。
+            val imeBottomPx = imeInsets.getBottom(density)
             // 窗口比 MenuMaxWidth 还窄（分屏 / 小窗）时不能让卡片溢出：先夹到父约束内。
             val maxWidth = maxWidthPx.coerceAtMost(constraints.maxWidth)
             val card = measurables[0].measure(

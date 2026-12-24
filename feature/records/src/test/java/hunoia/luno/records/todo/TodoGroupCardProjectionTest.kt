@@ -85,6 +85,36 @@ class TodoGroupCardProjectionTest {
     }
 
     @Test
+    fun `group and solo without reminder keep original list order on ties`() {
+        val items = listOf(
+            groupItem("g1", "run1", title = "组一"),
+            groupItem("solo", null),
+            groupItem("g2", "run2", title = "组二"),
+        )
+        val units = groupPendingUnits(items, now, zone).single().units
+        assertEquals(listOf("group:run1", "solo:solo", "group:run2"), units.map { it.key })
+    }
+
+    @Test
+    fun `widget projection renders group header then pending children and counts cards`() {
+        val items = listOf(
+            groupItem("a", "run1", title = "组一"),
+            groupItem("b", "run1", title = "组一", done = true, completedAt = now),
+            groupItem("solo", null),
+        )
+        val projection = todoWidgetProjection(items, now, zone)
+        assertEquals(2, projection.unitCount)
+        val header = projection.rows.first() as TodoWidgetRow.GroupHeader
+        assertEquals("组一", header.unit.title)
+        assertEquals(listOf("a"), header.unit.pendingTodos.map { it.id })
+        assertEquals(3, projection.rows.size)
+        val itemRows = projection.rows.filterIsInstance<TodoWidgetRow.Item>()
+        assertEquals(listOf("a", "solo"), itemRows.map { it.todo.id })
+        assertEquals("run1", itemRows.first().groupRunId)
+        assertEquals(null, itemRows.last().groupRunId)
+    }
+
+    @Test
     fun `single todo projection matches existing urgency grouping`() {
         val items = listOf(
             groupItem("overdue", null, dueDay = today - 1),

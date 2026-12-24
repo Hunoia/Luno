@@ -87,7 +87,9 @@ fun ActionSelectContent(
     onDismissRequest: () -> Unit,
     actionSelect: ActionSelect,
     vm: ActionSelectVM = viewModel(
-        key = "action_select_${actionSelect.gestureButtonId}_${actionSelect.slot}_${actionSelect.triggerType}_${actionSelect.subGestureId}_${actionSelect.globalGestureTriggerId}_${actionSelect.actionPanelId}_${actionSelect.gridPanelId}",
+        // 整个 ActionSelect 都必须参与 key：Host 是 singleTask，onNewIntent 复用同一 VMStore；
+        // 漏掉 pageIndex / replaceItemId 等字段会把动作写到上一页或替换错项。
+        key = "action_select_$actionSelect",
         factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")

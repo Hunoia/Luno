@@ -80,7 +80,6 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.SystemBarsSafeArea
 import hunoia.luno.bridge.ui.removeWindow
-import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
 import hunoia.luno.bridge.ui.windowManager
@@ -1310,7 +1309,7 @@ internal class BallCapsuleWindow(
             }
             startMorphIfPending(v)
         }
-        if (!wm.safeAddView(created, currentLayoutParams())) {
+        if (!FloatBallLifecycleOwner.safeAddWindow(wm, created, currentLayoutParams())) {
             // 权限撤销 / 服务重绑竞态，不是代码缺陷：WARN 落盘但不进故障记录。
             Log.w(TAG, "capsule addView failed (overlay permission or window rejected)")
             return false

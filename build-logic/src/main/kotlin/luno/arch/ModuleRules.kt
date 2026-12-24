@@ -104,7 +104,7 @@ object ModuleRules {
             ":capability:notify",
             ":capability:appcatalog",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
-            ":core:runtime", ":feature:actions",
+            ":core:runtime", ":core:facade", ":feature:actions",
             ":feature:execute", ":feature:quickaccess", ":feature:search",
             ":ui:design", ":feature:records",
         ),

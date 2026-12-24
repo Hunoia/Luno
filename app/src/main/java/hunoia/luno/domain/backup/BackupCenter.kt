@@ -30,6 +30,8 @@ object BackupCenter : BackupFacade {
     override val autoBackupSettings: kotlinx.coroutines.flow.Flow<hunoia.luno.config.model.data.AutoBackupSettings>
         get() = AutoBackupCenter.settings
 
+    override fun latestAutoBackupSettings(): hunoia.luno.config.model.data.AutoBackupSettings = AutoBackupCenter.latestSettings()
+
     override suspend fun autoBackupTreeUri(): Uri? = AutoBackupCenter.treeUri()
 
     override suspend fun hasAutoBackupTree(context: Context): Boolean = AutoBackupCenter.hasStoredTree(context)

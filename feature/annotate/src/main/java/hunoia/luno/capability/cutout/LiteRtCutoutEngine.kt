@@ -61,6 +61,13 @@ class LiteRtCutoutEngine private constructor(
             .getOrNull()
     }
 
+    override fun close() {
+        outputs.forEach { runCatching { it.close() } }
+        inputs.forEach { runCatching { it.close() } }
+        runCatching { model.close() }
+        runCatching { environment?.close() }
+    }
+
     private fun segmentInternal(bitmap: Bitmap): CutoutMask? {
         if (bitmap.isRecycled || inputs.isEmpty() || outputs.isEmpty()) return null
         val w = inputWidth

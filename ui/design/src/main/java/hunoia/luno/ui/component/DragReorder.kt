@@ -1,10 +1,9 @@
 package hunoia.luno.ui.component
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -134,7 +133,6 @@ fun DragReorderHandle(
     contentDescription: String,
     vararg keys: Any?,
 ) {
-    val interaction = remember { MutableInteractionSource() }
     val density = LocalDensity.current
     val sheetDragLock = LocalSheetDragLock.current
     Box(
@@ -167,11 +165,10 @@ fun DragReorderHandle(
                     onDragCancel = { state.cancel() },
                 )
             }
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = {},
-            ),
+            // 用 pointerInput 吞掉点按（不触发整行），不在语义树里留下空的 onClick 节点。
+            .pointerInput(Unit) {
+                detectTapGestures { }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(

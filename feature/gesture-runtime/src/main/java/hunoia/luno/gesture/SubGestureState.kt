@@ -71,6 +71,8 @@ class SubGestureState(
     private val onCenterChanged: (Offset) -> Unit = {},
     /** 单调时间源；默认 `SystemClock.uptimeMillis`，单测注入假时钟以验证按住类触发。 */
     private val nowMs: () -> Long = SystemClock::uptimeMillis,
+    /** 定时到点直接触发（非抬手模式）的结果出口：手指静止时也要能点火。 */
+    private val onResolved: (SubGestureResolvedActions) -> Unit = {},
 ) {
     var activeSubGesture by mutableStateOf<SubGesture?>(null)
         private set
@@ -85,6 +87,7 @@ class SubGestureState(
     var lastResolvedActionSubGesture by mutableStateOf<SubGesture?>(null)
         private set
     private var timeoutJob by mutableStateOf<Job?>(null)
+    private var holdTickJob: Job? = null
 
     /** null = 未开始计时（不用 0 作哨兵：注入时钟可能从 0 开始）。 */
     private var slideHoldFirstTriggerMs: Long? = null
@@ -140,6 +143,7 @@ class SubGestureState(
         holdArmedOnce = false
         maxDistance = 0f
         subGestureDepth += 1
+        cancelHoldTick()
         scheduleTimeout()
         if (holdFire) target.tryVibrateHoldFire() else target.tryVibrateOverlay()
         onModeChanged(true, origin, target, !holdFire)
@@ -161,6 +165,7 @@ class SubGestureState(
         holdArmedBuzzed = false
         holdArmedOnce = false
         maxDistance = 0f
+        cancelHoldTick()
         restartTimeout()
         if (origin.hasFiniteCoordinates()) onCenterChanged(origin)
         return true
@@ -173,68 +178,127 @@ class SubGestureState(
         val sg = activeSubGesture ?: return null
         val distance = kotlin.math.hypot(subGestureAccum.x, subGestureAccum.y)
         if (distance > maxDistance) maxDistance = distance
-        val canReachLongSlide = distance >= sg.effectiveLongSlideTriggerDistance
-        val canReachSlide = distance >= sg.triggerDistance
-        if (canReachLongSlide) {
-            if (longSlideHoldFirstTriggerMs == null) {
-                longSlideHoldFirstTriggerMs = nowMs()
-            } else if (!directTriggered && nowMs() - longSlideHoldFirstTriggerMs!! >= sg.longSlideHoldTriggerDelayMs) {
+        val band = holdBandFor(distance, sg.triggerDistance.toFloat(), sg.effectiveLongSlideTriggerDistance.toFloat())
+        syncHoldBand(band)
+        if (!directTriggered && band != HoldBand.None) {
+            val firstReached = holdFirstReachedMs(band)
+            val delayMs = holdDelayMs(sg, band)
+            val type = band.holdTriggerType()
+            if (firstReached != null && delayMs != null && type != null &&
+                nowMs() - firstReached >= delayMs
+            ) {
                 val direction = sg.angle.directionOf(subGestureAccum)
-                val (action, actualType) = actionsFor(
-                    sg,
-                    GestureTriggerType.LongSlideHold,
-                    direction,
-                )
+                val (action, actualType) = actionsFor(sg, type, direction)
                 if (action.hasMeaningfulAction()) {
                     // 抬手模式：到点只标就绪（供振动），点火推迟到 onDragEnd 按抬手时刻重算。
                     if (sg.holdFireOnRelease) {
-                        armedHoldType = GestureTriggerType.LongSlideHold
+                        armedHoldType = type
                         holdArmedOnce = true
                     } else {
                         directTriggered = true
+                        cancelHoldTick()
                         return resolve(sg, direction, actualType)
                     }
                 }
             }
+        }
+        syncArmedVibration(sg)
+        scheduleHoldTick(sg)
+        return null
+    }
+
+    /** 按当前条件带更新「进入带时刻」与离开带时的 armed 复位（与主手势策略同口径）。 */
+    private fun syncHoldBand(band: HoldBand) {
+        if (band == HoldBand.LongSlideHold) {
+            if (longSlideHoldFirstTriggerMs == null) longSlideHoldFirstTriggerMs = nowMs()
         } else {
             longSlideHoldFirstTriggerMs = null
             if (armedHoldType == GestureTriggerType.LongSlideHold) armedHoldType = null
         }
-        if (canReachSlide && !canReachLongSlide) {
-            if (slideHoldFirstTriggerMs == null) {
-                slideHoldFirstTriggerMs = nowMs()
-            } else if (!directTriggered && nowMs() - slideHoldFirstTriggerMs!! >= sg.slideHoldTriggerDelayMs) {
-                val direction = sg.angle.directionOf(subGestureAccum)
-                val (action, actualType) = actionsFor(
-                    sg,
-                    GestureTriggerType.SlideHold,
-                    direction,
-                )
-                if (action.hasMeaningfulAction()) {
-                    if (sg.holdFireOnRelease) {
-                        armedHoldType = GestureTriggerType.SlideHold
-                        holdArmedOnce = true
-                    } else {
-                        directTriggered = true
-                        return resolve(sg, direction, actualType)
-                    }
-                }
-            }
+        if (band == HoldBand.SlideHold) {
+            if (slideHoldFirstTriggerMs == null) slideHoldFirstTriggerMs = nowMs()
         } else {
             slideHoldFirstTriggerMs = null
             if (armedHoldType == GestureTriggerType.SlideHold) armedHoldType = null
         }
-        // 抬手模式：停留到点只标就绪（不点火），振动在就绪边沿响一次；离开条件带把
-        // armed 清回 null、lastArmedHoldType 同步复位，下次再就绪会再振。非抬手模式恒跳过。
-        if (sg.holdFireOnRelease) {
-            val armed = armedHoldType
-            if (armed != null && armed != lastArmedHoldType) {
-                sg.tryVibrateFor(armed)
-                holdArmedBuzzed = true
-            }
-            lastArmedHoldType = armed
+    }
+
+    private fun holdFirstReachedMs(band: HoldBand): Long? = when (band) {
+        HoldBand.LongSlideHold -> longSlideHoldFirstTriggerMs
+        HoldBand.SlideHold -> slideHoldFirstTriggerMs
+        HoldBand.None -> null
+    }
+
+    private fun holdDelayMs(sg: SubGesture, band: HoldBand): Long? = when (band) {
+        HoldBand.LongSlideHold -> sg.longSlideHoldTriggerDelayMs
+        HoldBand.SlideHold -> sg.slideHoldTriggerDelayMs
+        HoldBand.None -> null
+    }
+
+    /** 抬手模式：停留到点只标就绪（不点火），振动在就绪边沿响一次。 */
+    private fun syncArmedVibration(sg: SubGesture) {
+        if (!sg.holdFireOnRelease) return
+        val armed = armedHoldType
+        if (armed != null && armed != lastArmedHoldType) {
+            sg.tryVibrateFor(armed)
+            holdArmedBuzzed = true
         }
-        return null
+        lastArmedHoldType = armed
+    }
+
+    /**
+     * 手指静止时系统可能不再派发 MOVE：按当前条件带的到点时刻排定时器，
+     * 到点直接结算（抬手模式只补振动就绪，直接模式点火并走 [onResolved]）。
+     */
+    private fun scheduleHoldTick(sg: SubGesture) {
+        cancelHoldTick()
+        if (!isActive || directTriggered) return
+        val distance = kotlin.math.hypot(subGestureAccum.x, subGestureAccum.y)
+        val band = holdBandFor(distance, sg.triggerDistance.toFloat(), sg.effectiveLongSlideTriggerDistance.toFloat())
+        if (band == HoldBand.None) return
+        val type = band.holdTriggerType() ?: return
+        if (armedHoldType == type) return
+        val firstReached = holdFirstReachedMs(band) ?: return
+        val delayMs = holdDelayMs(sg, band) ?: return
+        val waitMs = (firstReached + delayMs - nowMs()).coerceAtLeast(0L)
+        holdTickJob = scope.launch {
+            delay(waitMs)
+            holdTickJob = null
+            onHoldTick()
+        }
+    }
+
+    private fun cancelHoldTick() {
+        holdTickJob?.cancel()
+        holdTickJob = null
+    }
+
+    private fun onHoldTick() {
+        if (!isActive) return
+        val sg = activeSubGesture ?: return
+        val distance = kotlin.math.hypot(subGestureAccum.x, subGestureAccum.y)
+        val band = holdBandFor(distance, sg.triggerDistance.toFloat(), sg.effectiveLongSlideTriggerDistance.toFloat())
+        if (band == HoldBand.None) return
+        val type = band.holdTriggerType() ?: return
+        val firstReached = holdFirstReachedMs(band) ?: return
+        val delayMs = holdDelayMs(sg, band) ?: return
+        if (directTriggered) return
+        if (nowMs() - firstReached < delayMs) {
+            scheduleHoldTick(sg)
+            return
+        }
+        val direction = sg.angle.directionOf(subGestureAccum)
+        val (action, actualType) = actionsFor(sg, type, direction)
+        if (!action.hasMeaningfulAction()) return
+        if (sg.holdFireOnRelease) {
+            armedHoldType = type
+            holdArmedOnce = true
+            syncArmedVibration(sg)
+            return
+        }
+        directTriggered = true
+        val resolved = resolve(sg, direction, actualType)
+        onResolved(resolved)
     }
 
     fun onDragEnd(): SubGestureResolvedActions? {
@@ -255,7 +319,12 @@ class SubGestureState(
         // 继续往外滑时松手距离就是本次最远距离，仍按普通滑动结算。
         val retreated = sg.holdCancelOnRetreat &&
             holdArmedOnce &&
-            maxDistance - distance > sg.triggerDistance * 0.1f
+            isHoldRetreated(
+                maxDistance = maxDistance,
+                distance = distance,
+                touchSlop = 0f,
+                triggerDistance = sg.triggerDistance.toFloat(),
+            )
         val nominalType = when {
             retreated -> null
             distance >= sg.effectiveLongSlideTriggerDistance -> GestureTriggerType.LongSlide
@@ -283,17 +352,16 @@ class SubGestureState(
         distance: Float,
         direction: Int,
     ): SubGestureResolvedActions? {
-        val (type, firstReachedMs, delayMs) = when {
-            distance >= sg.effectiveLongSlideTriggerDistance ->
-                Triple(GestureTriggerType.LongSlideHold, longSlideHoldFirstTriggerMs, sg.longSlideHoldTriggerDelayMs)
-
-            distance >= sg.triggerDistance ->
-                Triple(GestureTriggerType.SlideHold, slideHoldFirstTriggerMs, sg.slideHoldTriggerDelayMs)
-
-            else -> return null
-        }
-        val first = firstReachedMs ?: return null
-        if (nowMs() - first < delayMs) return null
+        val band = holdBandFor(distance, sg.triggerDistance.toFloat(), sg.effectiveLongSlideTriggerDistance.toFloat())
+        if (band == HoldBand.None) return null
+        val delayMs = holdDelayMs(sg, band) ?: return null
+        val type = settledHoldType(
+            nowMs = nowMs(),
+            band = band,
+            expected = band,
+            firstReachedMs = holdFirstReachedMs(band),
+            delayMs = delayMs,
+        ) ?: return null
         val (action, actualType) = actionsFor(sg, type, direction)
         if (!action.hasMeaningfulAction()) return null
         return resolve(sg, direction, actualType)
@@ -321,7 +389,21 @@ class SubGestureState(
         subGestureDepth = 0
         timeoutJob?.cancel()
         timeoutJob = null
+        cancelHoldTick()
         if (notifyService) onModeChanged(false, Offset.Unspecified, null, false)
+    }
+
+    /** 配置重建 / 管线销毁时调用：取消定时器并通知服务退出当前子手势模式。 */
+    fun dispose() {
+        cancelHoldTick()
+        if (isActive) {
+            clear(notifyService = true)
+        } else {
+            timeoutJob?.cancel()
+            timeoutJob = null
+            activeSubGesture = null
+            subGestureDepth = 0
+        }
     }
 
     private fun scheduleTimeout() {
@@ -351,6 +433,7 @@ class SubGestureState(
         activeSubGesture = null
         timeoutJob?.cancel()
         timeoutJob = null
+        cancelHoldTick()
         val touchPosition = when {
             finger.hasFiniteCoordinates() -> finger
             origin.hasFiniteCoordinates() -> origin

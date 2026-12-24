@@ -802,4 +802,20 @@
     <string name="notification_trial_group_content">内容</string>
     <string name="notification_trial_group_state">状态</string>
     <string name="notification_trial_group_share">分享</string>
+    <string name="notification_trial_not_sent">未发送</string>
+    <string name="notification_trial_result_island">超级岛</string>
+    <string name="notification_trial_result_live">实时活动</string>
+    <string name="notification_trial_result_standard">标准通知</string>
+    <string name="notification_trial_result_toast">Toast</string>
+    <string name="notification_trial_result_skipped">未发送（无权限 / 已关闭 / 构造失败）</string>
+    <string name="notification_trial_default_title">记录提醒</string>
+    <string name="notification_trial_default_text">今天的目标进度 1/3</string>
+    <string name="notification_trial_default_capsule">1/3 · 提醒</string>
+    <string name="notification_trial_default_share_text">记录提醒：今天的目标进度 1/3</string>
+    <string name="notification_trial_sample_pickup_title">取餐码 A-1234</string>
+    <string name="notification_trial_sample_pickup_text">品牌门店 · 一楼取餐台</string>
+    <string name="notification_trial_placeholder_rule">取餐码</string>
+    <string name="notification_trial_action_done">完成</string>
+    <string name="notification_trial_action_later">稍后</string>
+    <string name="notification_trial_action_done_short">已完成</string>
 </resources>

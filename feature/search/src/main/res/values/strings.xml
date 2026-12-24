@@ -19,4 +19,8 @@
     <string name="search_action_send_sms">发短信</string>
     <string name="search_action_share">分享</string>
     <string name="search_action_share_image">分享图片</string>
+    <string name="quick_search_call_incoming">呼入</string>
+    <string name="quick_search_call_outgoing">呼出</string>
+    <string name="quick_search_call_missed">未接</string>
+    <string name="quick_search_call_rejected">拒接</string>
 </resources>

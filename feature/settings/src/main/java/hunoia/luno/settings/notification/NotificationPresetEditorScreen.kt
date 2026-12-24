@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.notification.NotificationDisplaySettings
@@ -62,6 +63,7 @@ fun NotificationPresetEditorScreen(
     onOpenPreset: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
@@ -72,7 +74,9 @@ fun NotificationPresetEditorScreen(
         presetId,
         saver = NotificationPresetDraftSaver,
     ) { preset }
-    val state = remember(presetId, draftState) { NotificationPresetEditorState(presetId, draftState) }
+    val state = remember(presetId, draftState, resources) {
+        NotificationPresetEditorState(presetId, draftState, resources)
+    }
     val draft = state.draft
     val style = state.style
     val rulesUsingPreset = action.recognition.rules.filter { rule ->
@@ -290,7 +294,7 @@ fun NotificationPresetEditorScreen(
                             payload = state.testPayload,
                         ) { result ->
                             state.trialSending = false
-                            state.trialResult = result?.trialResultLabel() ?: "未发送"
+                            state.trialResult = result?.trialResultLabel(resources) ?: resources.getString(R.string.notification_trial_not_sent)
                         }
                     },
                 )

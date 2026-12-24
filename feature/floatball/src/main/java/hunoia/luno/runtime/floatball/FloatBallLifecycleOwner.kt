@@ -1,6 +1,8 @@
 package hunoia.luno.runtime.floatball
 
 import android.content.Context
+import android.view.View
+import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -16,6 +18,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import hunoia.luno.bridge.ui.safeAddView
 import android.graphics.Color as AndroidColor
 
 /**
@@ -131,6 +134,20 @@ class FloatBallLifecycleOwner private constructor() :
         fun discardWindowRoot(root: android.view.View) {
             val owner = root.findViewTreeLifecycleOwner()
             if (owner is FloatBallLifecycleOwner) owner.destroy()
+        }
+
+        /**
+         * 挂窗的唯一入口：失败时立即销毁从未 attach 的窗口根的 lifecycle owner，
+         * 避免每次权限撤销 / ROM 拒窗都泄漏 LifecycleRegistry 与 ViewModelStore。
+         */
+        fun safeAddWindow(
+            wm: WindowManager,
+            root: View,
+            lp: WindowManager.LayoutParams,
+        ): Boolean {
+            val added = wm.safeAddView(root, lp)
+            if (!added) discardWindowRoot(root)
+            return added
         }
     }
 }

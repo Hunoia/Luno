@@ -20,8 +20,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.system.StatusBarIcons
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoExpandChevron
@@ -43,12 +43,15 @@ import kotlinx.coroutines.withContext
 @Composable
 fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val facades = LocalFacades.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(StatusBarIconHidingUseCase.PageState()) }
     var tick by remember { mutableIntStateOf(0) }
     var showMore by rememberSaveable { mutableStateOf(false) }
 
-    val shizukuStatus by ShizukuManager.statusFlow.collectAsStateWithLifecycle()
+    val shizukuStatus by facades.shizuku.statusFlow.collectAsStateWithLifecycle(
+        initialValue = facades.shizuku.currentStatus(),
+    )
 
     LaunchedEffect(tick) {
         state = withContext(Dispatchers.IO) {
@@ -62,7 +65,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                ShizukuManager.updateStatus()
+                facades.shizuku.updateStatus()
                 tick++
             }
         }
@@ -90,9 +93,9 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
     // Shizuku 未运行时请求授权是空操作，先把 Shizuku 应用拉起来，别留「点了没反应」。
     fun fixShizuku() {
         scope.launch {
-            val acted = runCatching { ShizukuManager.requestOrLaunch() }.getOrDefault(false)
+            val acted = runCatching { facades.shizuku.requestOrLaunch() }.getOrDefault(false)
             if (!acted) showToast(R.string.perm_shizuku_unavailable)
-            ShizukuManager.updateStatus()
+            facades.shizuku.updateStatus()
             tick++
         }
     }
@@ -130,7 +133,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                         actionLabel = stringResource(R.string.perm_grant_one),
                         onAction = {
                             scope.launch {
-                                runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                                runCatching { facades.shizuku.ensureWriteSecureSettings() }
                                 tick++
                             }
                         },

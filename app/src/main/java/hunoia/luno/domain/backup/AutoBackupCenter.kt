@@ -31,6 +31,8 @@ object AutoBackupCenter {
     /** 设置子页订阅的实时状态。 */
     val settings: Flow<AutoBackupSettings> = ConfigProvider.autoBackup
 
+    fun latestSettings(): AutoBackupSettings = ConfigProvider.latestAutoBackupSettings()
+
     /**
      * 更新检测串行化：`PackageReplacedReceiver` 与主进程启动兜底可能几乎同时触发，
      * 两次都读到旧的 `lastSeenVersionCode` 就会各入队一份。在锁内读当前值再判定。

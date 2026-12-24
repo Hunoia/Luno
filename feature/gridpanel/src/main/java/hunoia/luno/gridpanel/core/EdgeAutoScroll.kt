@@ -53,9 +53,12 @@ class EdgeAutoScroll(
             while (true) {
                 // dispatchRawDelta 正好返回实际消费量（被 0..maxValue 夹过后的值）。
                 val consumed = scroll.dispatchRawDelta(direction * currentStep)
-                // 到底/到顶：直接结束协程，不再空转唤醒。手指滑出 band 时 update()
-                // 会走 stop() 清掉 target，再进来就自动重启。
-                if (consumed == 0f) return@launch
+                // 到底/到顶：保活等待（消费为 0 时 delay 而非退出），拖拽把内容推高后
+                // 底边重新可滚时同向按住也能立刻恢复；手指离开 band 时 update() 会 stop()。
+                if (consumed == 0f) {
+                    delay(16L)
+                    continue
+                }
                 state.onAutoScroll(Offset(0f, consumed))
                 // 每帧都要让出：dispatchRawDelta 是同步的，否则 while 会以协程调度
                 // 速度把内容一口气滚到底。

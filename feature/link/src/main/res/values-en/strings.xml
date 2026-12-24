@@ -50,6 +50,7 @@
     <string name="recognition_export_done">Rules copied to clipboard</string>
     <string name="recognition_export_file">Export file</string>
     <string name="recognition_export_file_done">Rules exported</string>
+    <string name="recognition_export_file_failed">Failed to export rules</string>
 
     <string name="recognition_fallback">When a link cannot be opened</string>
     <string name="recognition_fallback_hint">No rule matched, or the target app did not open; rules can override</string>

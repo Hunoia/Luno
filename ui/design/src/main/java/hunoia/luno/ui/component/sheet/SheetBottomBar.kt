@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoSearchField
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.PageGutter
@@ -109,16 +106,14 @@ fun SheetBottomActionItem(
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    PressIconButton(
+    LunoIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
         onClick = onClick,
-        modifier = modifier.size(SheetBottomBarItemSize),
+        modifier = modifier,
         enabled = enabled,
-        colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
-    ) {
-        Icon(
-            imageVector = icon.vector,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(SheetBottomBarIconSize),
-        )
-    }
+        tint = contentColor,
+        iconSize = SheetBottomBarIconSize,
+        hitSize = SheetBottomBarItemSize,
+    )
 }

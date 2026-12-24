@@ -4,7 +4,7 @@ import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureZone
 import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.facade.PrivilegedPermissionStatus
-import hunoia.luno.shizuku.ShizukuStatus
+import hunoia.luno.facade.ShizukuState
 
 sealed interface RenameTarget {
     val name: String
@@ -41,8 +41,8 @@ data class UiState(
     val isGestureSwitchEnabled: Boolean = false,
     val isAccessibilityEnabled: Boolean = false,
     val isKeepAliveEnabled: Boolean = false,
-    val shizukuStatus: ShizukuStatus =
-        ShizukuStatus(
+    val shizukuStatus: ShizukuState =
+        ShizukuState(
             binderAlive = false,
             permissionGranted = false,
         ),
@@ -52,7 +52,7 @@ data class UiState(
             isGestureSwitchEnabled = false,
             isKeepAliveEnabled = false,
             shizukuStatus =
-            ShizukuStatus(
+            ShizukuState(
                 binderAlive = false,
                 permissionGranted = false,
             ),

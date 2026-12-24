@@ -40,13 +40,13 @@ import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.recognition.SceneListMode
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.isCapturedInputText
+import hunoia.luno.core.readBytesLimited
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.LinkTarget
 import hunoia.luno.link.Links
 import hunoia.luno.link.R
 import hunoia.luno.link.missingSeedRules
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -89,7 +89,8 @@ fun RecognitionSettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val facade = LocalFacades.current.recognitionSettings
+    val facades = LocalFacades.current
+    val facade = facades.recognitionSettings
     val actionSettingsState = facade.actionSettings
         .collectAsStateWithLifecycle(initialValue = null as ActionSettings?)
     // 首帧（真实设置未到）不渲染列表：rememberLazyListState 的滚动恢复若对「默认初值的
@@ -97,7 +98,9 @@ fun RecognitionSettingsScreen(
     val actionSettings = actionSettingsState.value ?: return
     val settings = actionSettings.recognition
     // 情景识别靠无障碍服务读界面文本；没就绪时在组内提示一行。
-    val shizukuStatus by ShizukuManager.statusFlow.collectAsStateWithLifecycle()
+    val shizukuStatus by facades.shizuku.statusFlow.collectAsStateWithLifecycle(
+        initialValue = facades.shizuku.currentStatus(),
+    )
     val listState = rememberLazyListState()
     var importPreview by remember { mutableStateOf<ImportPreview?>(null) }
     var showExportConfirm by remember { mutableStateOf(false) }
@@ -122,10 +125,12 @@ fun RecognitionSettingsScreen(
     fun applyImport(preview: ImportPreview) {
         scope.launch {
             update { current ->
-                val existingIds = current.rules.mapTo(mutableSetOf()) { it.id }
+                val usedIds = current.rules.mapTo(mutableSetOf()) { it.id }
                 val merged = preview.rules.map { rule ->
-                    // id 撞已有时重发：规则按 id 匹配，重复 id 会错乱。
-                    if (rule.id in existingIds) rule.copy(id = UUID.randomUUID().toString()) else rule
+                    // id 撞已有时重发：规则按 id 匹配，重复 id 会错乱；导入文件内部的重复也要重发。
+                    val id = if (rule.id in usedIds) UUID.randomUUID().toString() else rule.id
+                    usedIds += id
+                    if (id != rule.id) rule.copy(id = id) else rule
                 }
                 current.copy(rules = current.rules + merged)
             }
@@ -140,7 +145,8 @@ fun RecognitionSettingsScreen(
             val raw = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader()?.use { it.readText() }
+                        ?.use { it.readBytesLimited(RecognitionImportMaxBytes) }
+                        ?.toString(Charsets.UTF_8)
                 }.getOrNull()
             }?.trim().orEmpty()
             if (raw.isEmpty()) {
@@ -156,14 +162,15 @@ fun RecognitionSettingsScreen(
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             val json = JsonSerializer.encodeToString(settings.rules)
-            withContext(Dispatchers.IO) {
+            val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use {
                         it.write(json.toByteArray(Charsets.UTF_8))
-                    }
-                }
+                        true
+                    } ?: false
+                }.getOrDefault(false)
             }
-            showToast(R.string.recognition_export_file_done)
+            showToast(if (ok) R.string.recognition_export_file_done else R.string.recognition_export_file_failed)
         }
     }
     // 规则顺序即优先级（第一条命中生效），所以必须能拖；草稿松手才落盘。
@@ -502,7 +509,7 @@ fun RecognitionSettingsScreen(
                                 title = stringResource(R.string.recognition_scene_need_shizuku),
                                 subtitle = stringResource(R.string.recognition_scene_need_shizuku_hint),
                                 icon = LunoIcons.Link,
-                                onClick = { scope.launch { ShizukuManager.autoRequestPermissionIfNeeded() } },
+                                onClick = { scope.launch { facades.shizuku.autoRequestPermissionIfNeeded() } },
                             )
                         }
                     }
@@ -572,6 +579,8 @@ fun RecognitionSettingsScreen(
 
 /** 无障碍服务类的简单类名（`SideGestureService`）；与 `:app` 里的声明保持同步。 */
 private const val SCENE_A11Y_SERVICE_CLASS = "SideGestureService"
+
+private const val RecognitionImportMaxBytes = 2 * 1024 * 1024
 
 /**
  * 情景识别靠无障碍服务读界面文本，设置页得告诉用户「服务没开」。

@@ -48,12 +48,17 @@ import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.ReminderTone
 import hunoia.luno.records.todo.TodoReminderFormat
-import hunoia.luno.records.todo.sortPending
+import hunoia.luno.records.todo.TodoUnit
+import hunoia.luno.records.todo.TodoWidgetRow
+import hunoia.luno.records.todo.todoWidgetProjection
 import hunoia.luno.records.todo.tone
 import hunoia.luno.widget.R
 
 /** 行高：镜像内置 TodoListCell 的 `TodoRowH`。 */
 private val TodoRowH = 32.dp
+
+/** 组头行高：比待办行矮，只放组名 + 进度。 */
+private val TodoGroupHeaderH = 22.dp
 
 /** 待办行圆点直径：镜像内置 TodoCheckCircle 的 `circleSize`。 */
 private val TodoDotSize = 22.dp
@@ -114,14 +119,14 @@ class TodoWidget : GlanceAppWidget() {
             } else {
                 // 组合时取一次 now：排序与行内 isPast / 文案 / 色调共用同一时刻，避免同帧不一致。
                 val now = System.currentTimeMillis()
-                // 统一展示序：有提醒的按提醒时刻升序，无提醒排最后（与待办页 / 面板部件同一份排序）。
-                val pending = sortPending(loaded.todos.filter { !it.done }, now)
+                // 与待办页同一份卡投影：组卡出组头 + 子项，标题按卡数计数（一组 N 条算一张卡）。
+                val projection = todoWidgetProjection(loaded.todos, now)
 
                 TodoContent(
                     context = context,
-                    pending = pending,
+                    rows = projection.rows,
                     now = now,
-                    title = context.getString(R.string.widget_todo_title, pending.size),
+                    title = context.getString(R.string.widget_todo_title, projection.unitCount),
                     emptyText = context.getString(R.string.widget_todo_empty),
                 )
             }
@@ -132,7 +137,7 @@ class TodoWidget : GlanceAppWidget() {
 @Composable
 private fun TodoContent(
     context: Context,
-    pending: List<TodoItem>,
+    rows: List<TodoWidgetRow>,
     now: Long,
     title: String,
     emptyText: String,
@@ -201,7 +206,7 @@ private fun TodoContent(
                 )
             }
             Spacer(GlanceModifier.height(6.dp))
-            if (pending.isEmpty()) {
+            if (rows.isEmpty()) {
                 Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = emptyText,
@@ -211,22 +216,54 @@ private fun TodoContent(
             } else {
                 // 可滚动列表：超出可视高度的行由宿主 ListView 滚动可达，不截断不计数。
                 LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                    items(pending, itemId = { it.id.hashCode().toLong() }) { todo ->
-                        TodoRowContent(
-                            context = context,
-                            todo = todo,
-                            now = now,
-                            showReminderLabel = showReminderLabel,
-                            onSurface = onSurface,
-                            accent = accent,
-                            error = error,
-                            iconNeutral = iconNeutral,
-                        )
+                    items(rows, itemId = { it.key.hashCode().toLong() }) { row ->
+                        when (row) {
+                            is TodoWidgetRow.GroupHeader -> TodoGroupHeaderContent(
+                                context = context,
+                                unit = row.unit,
+                                onSurfaceVariant = onSurfaceVariant,
+                            )
+
+                            is TodoWidgetRow.Item -> TodoRowContent(
+                                context = context,
+                                todo = row.todo,
+                                now = now,
+                                showReminderLabel = showReminderLabel,
+                                onSurface = onSurface,
+                                accent = accent,
+                                error = error,
+                                iconNeutral = iconNeutral,
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun TodoGroupHeaderContent(
+    context: Context,
+    unit: TodoUnit,
+    onSurfaceVariant: ColorProvider,
+) {
+    val title = unit.title?.takeIf { it.isNotBlank() }
+        ?: context.getString(R.string.widget_todo_group_default_title)
+    val done = unit.todos.count { it.done }
+    Text(
+        text = context.getString(R.string.widget_todo_group_progress, title, done, unit.todos.size),
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .height(TodoGroupHeaderH)
+            .clickable(onClick = actionStartActivity(TodoExtras.openListIntent(context))),
+        style = TextStyle(
+            color = onSurfaceVariant,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+        ),
+        maxLines = 1,
+    )
 }
 
 @Composable

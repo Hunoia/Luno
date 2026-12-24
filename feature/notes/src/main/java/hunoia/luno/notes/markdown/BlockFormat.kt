@@ -69,7 +69,10 @@ internal object BlockFormat {
             0
         } else {
             val from = (if (rawEnd > rawStart) rawEnd - 1 else rawStart).coerceIn(0, text.length - 1)
-            text.indexOf('\n', from).let { if (it < 0) text.length else it }
+            val found = text.indexOf('\n', from).let { if (it < 0) text.length else it }
+            // 光标在尾随换行之后（text = "abc\n"、selection = 4）：start == 4 而 indexOf
+            // 找到的是那个换行本身（3），直接 substring(4, 3) 会越界。夹到 start 视为空行。
+            found.coerceAtLeast(start)
         }
 
         val rawLines = text.substring(start, end).split('\n')

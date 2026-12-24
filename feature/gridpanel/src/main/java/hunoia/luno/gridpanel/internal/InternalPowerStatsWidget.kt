@@ -79,12 +79,12 @@ import hunoia.luno.config.model.system.BatterySample
 import hunoia.luno.config.model.system.estimateScreenOnRemainingHours
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.domain.BatteryHistoryCenter
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.icon.LunoIcon
@@ -168,7 +168,8 @@ internal fun PowerStatsCell(
     // 从系统「使用情况访问」页回来要重查：授权提示不能一直挂着，也不能等 5 分钟 dump 轮询。
     val resumeTick = rememberResumeTick()
 
-    val status by ShizukuManager.statusFlow.collectAsState()
+    val shizuku = LocalFacades.current.shizuku
+    val status by shizuku.statusFlow.collectAsState(initial = shizuku.currentStatus())
     val privileged = status.isReady
     val dumpReader = remember { BatteryStatsReader() }
     val usageReader = remember { UsageStatsPowerReader(context.applicationContext) }
@@ -613,7 +614,7 @@ internal fun PowerStatsCell(
                         enabled = enabled,
                         accent = accent,
                         onCard = onCard,
-                        onRequestShizuku = { scope.launch { ShizukuManager.requestPermission() } },
+                        onRequestShizuku = { scope.launch { shizuku.requestPermission() } },
                         onOpenUsageAccess = usageSettings,
                     )
 

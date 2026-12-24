@@ -13,6 +13,7 @@ import hunoia.luno.config.model.records.planBalanceAdjustment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -26,8 +27,11 @@ import java.time.YearMonth
  */
 object LedgerCenter {
 
+    @Volatile
+    private var latest: LedgerConfig? = null
+
     /** 域投影：定义 + 条目（统计纯函数的输入形态）。 */
-    val config: Flow<LedgerConfig> = ConfigProvider.ledgerRepository.config
+    val config: Flow<LedgerConfig> = ConfigProvider.ledgerRepository.config.onEach { latest = it }
 
     /** 指定月份的条目窗口（流水页按月查询，不拉全量）。 */
     fun entriesOfMonth(month: YearMonth): Flow<List<LedgerEntry>> = ConfigProvider.ledgerRepository.entriesOfMonth(month)
@@ -54,8 +58,8 @@ object LedgerCenter {
         }
     }
 
-    /** 返回导航页那一帧的配置兜底：必须是真实值（Room 首查询前的种子态）。 */
-    fun latestLedgerConfig(): LedgerConfig = LedgerDefaults.seed()
+    /** 返回最近一次真实配置：避免返回导航页那一帧闪种子态（首次订阅前才回退种子）。 */
+    fun latestLedgerConfig(): LedgerConfig = latest ?: LedgerDefaults.seed()
 
     // ---------- 条目 ----------
 

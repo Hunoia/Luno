@@ -29,18 +29,23 @@ class PackageReplacedReceiver : BroadcastReceiver() {
     ) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Log.i(TAG, "package replaced: restoring services")
-        ServiceAutoStart.restore(context)
         // 包替换后 AlarmManager 里旧包闹钟被系统清空，重建记录提醒。
         RecordReminders.rescheduleAll(context)
         // 更新后立即快照（内容等价于更新前配置；真正的「安装前」平台不允许）。
-        // goAsync 保证入队完成前进程不被系统回收。
+        // goAsync 保证恢复服务与入队完成前进程不被系统回收。
         val scope = AppContext.applicationScope
         if (scope == null) {
-            Log.w(TAG, "package replaced: no application scope, skip auto backup")
+            Log.w(TAG, "package replaced: no application scope, restore synchronously")
+            ServiceAutoStart.restore(context)
             return
         }
         val pendingResult = goAsync()
         scope.launch(Dispatchers.IO) {
+            try {
+                ServiceAutoStart.restoreBlocking(context.applicationContext)
+            } catch (e: Exception) {
+                Log.w(TAG, "package replaced: restore services failed", e)
+            }
             try {
                 AutoBackupCenter.onPackageReplaced(context.applicationContext)
             } catch (e: Exception) {

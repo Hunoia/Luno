@@ -85,6 +85,19 @@ class SheetModelTest {
     }
 
     @Test
+    fun `collapsing to single stop resets detent so back closes`() {
+        val model = model()
+        model.open(SheetDetent.Large)
+        clock.advance(frames = 60)
+        assertEquals(SheetDetent.Large, model.detent)
+
+        // 内容变短 → 两段合一；detent 必须同步回 medium，否则 LunoSheet 的返回键判断会被 single 短路。
+        model.onCardMeasured(200f)
+        assertTrue(model.single)
+        assertEquals(SheetDetent.Medium, model.detent)
+    }
+
+    @Test
     fun `dragging takes presentation away from the entrance spring`() {
         val model = model()
         model.open(SheetDetent.Medium)

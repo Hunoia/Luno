@@ -8,6 +8,7 @@ import hunoia.luno.domain.ocr.OcrModelCenter
 import hunoia.luno.domain.recognition.RecognitionSettingsActions
 import hunoia.luno.domain.runtime.RuntimeActions
 import hunoia.luno.domain.system.ClipFloatUseCase
+import hunoia.luno.domain.system.ShizukuUseCases
 import hunoia.luno.domain.system.SystemUseCases
 import hunoia.luno.facade.ActionPickerFacade
 import hunoia.luno.facade.BackupFacade
@@ -20,6 +21,7 @@ import hunoia.luno.facade.LogFacade
 import hunoia.luno.facade.OcrModelFacade
 import hunoia.luno.facade.RecognitionSettingsFacade
 import hunoia.luno.facade.RuntimeFacade
+import hunoia.luno.facade.ShizukuFacade
 import hunoia.luno.facade.SystemFacade
 
 /**
@@ -36,6 +38,9 @@ object AppGraph : Facades {
 
     override val system: SystemFacade
         get() = systemOverride ?: SystemUseCases
+
+    override val shizuku: ShizukuFacade
+        get() = ShizukuUseCases
 
     override val runtime: RuntimeFacade
         get() = RuntimeActions

@@ -222,7 +222,7 @@ class A11yTextSnapshotReader(
         }
 
         val leaves = ArrayList<TextLeaf>()
-        if (textOnly) leafNodes.clear()
+        val leafNodes = ArrayList<AccessibilityNodeInfo?>()
         val images = if (textOnly) null else ArrayList<ImageLeaf>()
         val layoutRects = if (textOnly) null else ArrayList<SnapshotRect>()
         val visited = IntRef()
@@ -271,6 +271,7 @@ class A11yTextSnapshotReader(
             window.getBoundsInScreen(windowRect)
             val timedOut = walk(
                 node = root,
+                leafNodes = leafNodes,
                 depth = 0,
                 packageName = windowPackage,
                 windowId = window.id,
@@ -293,7 +294,7 @@ class A11yTextSnapshotReader(
         // 逐字坐标 pass：只为落点所在叶子补（长按取词最精确的路径），
         // 框选裁字在无字符坐标时走相交比例回退，仍然可用。
         if (!textOnly) {
-            fillCharBounds(leaves, downX, downY, deadline + CHAR_BUDGET_MS)
+            fillCharBounds(leaves, leafNodes, downX, downY, deadline + CHAR_BUDGET_MS)
         }
 
         // 布局兜底：按下点所在的可视节点 bounds（含容器），按面积升序去重。
@@ -437,7 +438,13 @@ class A11yTextSnapshotReader(
      * 按面积从小到大（更具体的叶子优先）最多 [MAX_CHAR_CANDIDATES] 个，
      * 超出 [deadline] 即停。
      */
-    private fun fillCharBounds(leaves: MutableList<TextLeaf>, x: Int, y: Int, deadline: Long) {
+    private fun fillCharBounds(
+        leaves: MutableList<TextLeaf>,
+        leafNodes: MutableList<AccessibilityNodeInfo?>,
+        x: Int,
+        y: Int,
+        deadline: Long,
+    ) {
         if (leafNodes.size != leaves.size) return
         val candidates = leaves.indices
             .filter { leaves[it].bounds.contains(x, y, tolerance = 8) }
@@ -466,12 +473,10 @@ class A11yTextSnapshotReader(
         val layer: Int,
     )
 
-    /** 与遍历同步填充：每个已收叶子对应的节点（供逐字坐标 pass 复用）。 */
-    private val leafNodes = ArrayList<AccessibilityNodeInfo?>()
-
     /** @return true = 超时/预算用尽，快照不完整。 */
     private fun walk(
         node: AccessibilityNodeInfo,
+        leafNodes: MutableList<AccessibilityNodeInfo?>,
         depth: Int,
         packageName: String,
         windowId: Int,
@@ -552,6 +557,7 @@ class A11yTextSnapshotReader(
             val child = runCatching { node.getChild(index) }.getOrNull() ?: continue
             val timedOut = walk(
                 node = child,
+                leafNodes = leafNodes,
                 depth = depth + 1,
                 packageName = packageName,
                 windowId = windowId,

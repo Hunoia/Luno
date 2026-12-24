@@ -162,7 +162,12 @@ private object LongSlideHoldStrategy : GestureStrategy {
         config: GestureConfig,
         session: GestureSession,
     ): GestureDecision {
-        if (session.distance() < config.thresholds.longSlideTriggerDistance) {
+        val band = holdBandFor(
+            session.distance(),
+            config.thresholds.slideTriggerDistance,
+            config.thresholds.longSlideTriggerDistance,
+        )
+        if (band != HoldBand.LongSlideHold) {
             session.longSlideHoldFirstReachedMs = null
             if (session.armedHoldType == GestureTriggerType.LongSlideHold) {
                 session.armedHoldType = null
@@ -174,24 +179,35 @@ private object LongSlideHoldStrategy : GestureStrategy {
             session.longSlideHoldFirstReachedMs = timeMs
             return GestureDecision.Noop
         }
-        if (session.directTriggered) return GestureDecision.Noop
-        if (timeMs - firstReached < config.thresholds.longSlideHoldDelayMs) {
-            return GestureDecision.Noop
-        }
-        if (!config.hasActionInDirection(GestureTriggerType.LongSlideHold, session.actionDirection)) {
-            return GestureDecision.Noop
-        }
-        if (config.holdFireOnRelease) {
-            // 抬手模式：到点只标就绪（供振动），点火推迟到 onUp。
-            session.armedHoldType = GestureTriggerType.LongSlideHold
-            session.holdArmed = true
-            return GestureDecision.Noop
-        }
-        session.directTriggered = true
-        return GestureDecision.Trigger(
-            triggerType = GestureTriggerType.LongSlideHold,
-            direction = session.triggerDirection,
-            actionDirection = session.actionDirection,
+        return evaluateHold(
+            timeMs = timeMs,
+            config = config,
+            session = session,
+            type = GestureTriggerType.LongSlideHold,
+            firstReachedMs = firstReached,
+            delayMs = config.thresholds.longSlideHoldDelayMs,
+        )
+    }
+
+    override fun onTick(
+        timeMs: Long,
+        config: GestureConfig,
+        session: GestureSession,
+    ): GestureDecision {
+        val band = holdBandFor(
+            session.distance(),
+            config.thresholds.slideTriggerDistance,
+            config.thresholds.longSlideTriggerDistance,
+        )
+        if (band != HoldBand.LongSlideHold) return GestureDecision.Noop
+        val firstReached = session.longSlideHoldFirstReachedMs ?: return GestureDecision.Noop
+        return evaluateHold(
+            timeMs = timeMs,
+            config = config,
+            session = session,
+            type = GestureTriggerType.LongSlideHold,
+            firstReachedMs = firstReached,
+            delayMs = config.thresholds.longSlideHoldDelayMs,
         )
     }
 
@@ -203,7 +219,7 @@ private object LongSlideHoldStrategy : GestureStrategy {
         timeMs = timeMs,
         config = config,
         session = session,
-        type = GestureTriggerType.LongSlideHold,
+        expectedBand = HoldBand.LongSlideHold,
         firstReachedMs = session.longSlideHoldFirstReachedMs,
         delayMs = config.thresholds.longSlideHoldDelayMs,
     )
@@ -216,10 +232,12 @@ private object SlideHoldStrategy : GestureStrategy {
         config: GestureConfig,
         session: GestureSession,
     ): GestureDecision {
-        val distance = session.distance()
-        val canTriggerSlide = distance >= config.thresholds.slideTriggerDistance
-        val canTriggerLong = distance >= config.thresholds.longSlideTriggerDistance
-        if (!canTriggerSlide || canTriggerLong) {
+        val band = holdBandFor(
+            session.distance(),
+            config.thresholds.slideTriggerDistance,
+            config.thresholds.longSlideTriggerDistance,
+        )
+        if (band != HoldBand.SlideHold) {
             session.slideHoldFirstReachedMs = null
             if (session.armedHoldType == GestureTriggerType.SlideHold) {
                 session.armedHoldType = null
@@ -231,23 +249,35 @@ private object SlideHoldStrategy : GestureStrategy {
             session.slideHoldFirstReachedMs = timeMs
             return GestureDecision.Noop
         }
-        if (session.directTriggered) return GestureDecision.Noop
-        if (timeMs - firstReached < config.thresholds.slideHoldDelayMs) {
-            return GestureDecision.Noop
-        }
-        if (!config.hasActionInDirection(GestureTriggerType.SlideHold, session.actionDirection)) {
-            return GestureDecision.Noop
-        }
-        if (config.holdFireOnRelease) {
-            session.armedHoldType = GestureTriggerType.SlideHold
-            session.holdArmed = true
-            return GestureDecision.Noop
-        }
-        session.directTriggered = true
-        return GestureDecision.Trigger(
-            triggerType = GestureTriggerType.SlideHold,
-            direction = session.triggerDirection,
-            actionDirection = session.actionDirection,
+        return evaluateHold(
+            timeMs = timeMs,
+            config = config,
+            session = session,
+            type = GestureTriggerType.SlideHold,
+            firstReachedMs = firstReached,
+            delayMs = config.thresholds.slideHoldDelayMs,
+        )
+    }
+
+    override fun onTick(
+        timeMs: Long,
+        config: GestureConfig,
+        session: GestureSession,
+    ): GestureDecision {
+        val band = holdBandFor(
+            session.distance(),
+            config.thresholds.slideTriggerDistance,
+            config.thresholds.longSlideTriggerDistance,
+        )
+        if (band != HoldBand.SlideHold) return GestureDecision.Noop
+        val firstReached = session.slideHoldFirstReachedMs ?: return GestureDecision.Noop
+        return evaluateHold(
+            timeMs = timeMs,
+            config = config,
+            session = session,
+            type = GestureTriggerType.SlideHold,
+            firstReachedMs = firstReached,
+            delayMs = config.thresholds.slideHoldDelayMs,
         )
     }
 
@@ -259,9 +289,37 @@ private object SlideHoldStrategy : GestureStrategy {
         timeMs = timeMs,
         config = config,
         session = session,
-        type = GestureTriggerType.SlideHold,
+        expectedBand = HoldBand.SlideHold,
         firstReachedMs = session.slideHoldFirstReachedMs,
         delayMs = config.thresholds.slideHoldDelayMs,
+    )
+}
+
+/** 到点后的停留判定：抬手模式只标就绪，否则直接触发（只触发一次）。 */
+private fun evaluateHold(
+    timeMs: Long,
+    config: GestureConfig,
+    session: GestureSession,
+    type: GestureTriggerType,
+    firstReachedMs: Long,
+    delayMs: Long,
+): GestureDecision {
+    if (session.directTriggered) return GestureDecision.Noop
+    if (timeMs - firstReachedMs < delayMs) return GestureDecision.Noop
+    if (!config.hasActionInDirection(type, session.actionDirection)) {
+        return GestureDecision.Noop
+    }
+    if (config.holdFireOnRelease) {
+        // 抬手模式：到点只标就绪（供振动），点火推迟到 onUp。
+        session.armedHoldType = type
+        session.holdArmed = true
+        return GestureDecision.Noop
+    }
+    session.directTriggered = true
+    return GestureDecision.Trigger(
+        triggerType = type,
+        direction = session.triggerDirection,
+        actionDirection = session.actionDirection,
     )
 }
 
@@ -276,14 +334,24 @@ private fun settleHoldOnRelease(
     timeMs: Long,
     config: GestureConfig,
     session: GestureSession,
-    type: GestureTriggerType,
+    expectedBand: HoldBand,
     firstReachedMs: Long?,
     delayMs: Long,
 ): GestureDecision {
     if (!config.holdFireOnRelease) return GestureDecision.Noop
     if (session.directTriggered) return GestureDecision.Noop
-    if (firstReachedMs == null) return GestureDecision.Noop
-    if (timeMs - firstReachedMs < delayMs) return GestureDecision.Noop
+    val band = holdBandFor(
+        session.distance(),
+        config.thresholds.slideTriggerDistance,
+        config.thresholds.longSlideTriggerDistance,
+    )
+    val type = settledHoldType(
+        nowMs = timeMs,
+        band = band,
+        expected = expectedBand,
+        firstReachedMs = firstReachedMs,
+        delayMs = delayMs,
+    ) ?: return GestureDecision.Noop
     if (!config.hasActionInDirection(type, session.actionDirection)) {
         return GestureDecision.Noop
     }

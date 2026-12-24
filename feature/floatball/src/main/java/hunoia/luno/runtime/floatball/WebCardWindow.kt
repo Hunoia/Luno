@@ -2,31 +2,25 @@ package hunoia.luno.runtime.floatball
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import hunoia.luno.bridge.ui.changeSnapshot
 import hunoia.luno.bridge.ui.imeBottomOrNull
-import hunoia.luno.bridge.ui.removeWindow
-import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
 import hunoia.luno.config.model.WebCardHeightRange
 import hunoia.luno.config.model.WebCardSettings
 import hunoia.luno.config.model.WebCardWidthRange
-import hunoia.luno.runtime.surface.SurfaceHandle
-import hunoia.luno.runtime.surface.SurfaceKind
 import hunoia.luno.ui.component.input.clearFocusForIme
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.theme.MotionFamily
-import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.motionMillis
 import kotlin.math.max
 import kotlin.math.min
@@ -47,9 +41,9 @@ import kotlin.math.roundToInt
  * 放不下才临时压缩高度，收起后恢复原 frame。
  */
 internal class WebCardWindow(
-    private val context: Context,
+    context: Context,
     private val host: Host,
-) : SurfaceHandle {
+) : TempFloatWindow<WebCardSettings>(context, WebCardSettings()) {
 
     interface Host {
         fun onClose()
@@ -58,19 +52,9 @@ internal class WebCardWindow(
     }
 
     override val surfaceId: String = SURFACE_ID
-    override val surfaceKind: SurfaceKind = SurfaceKind.TRANSIENT
 
-    private val wm: WindowManager = context.getSystemService(WindowManager::class.java)
-    private val density = context.resources.displayMetrics.density
     private val handler = Handler(Looper.getMainLooper())
 
-    private var root: FrameLayout? = null
-
-    /** 退场动画期间仍挂在系统上的旧窗口；新窗口进城前先摘掉，避免两层叠着淡出。 */
-    private var exitingRoot: FrameLayout? = null
-
-    private var settings: WebCardSettings = WebCardSettings()
-    private var attached = false
     private var hidden = false
 
     /** 软隐藏时内容侧据此暂停 WebView / 收键盘；窗口本身仍保留复用。 */
@@ -104,79 +88,81 @@ internal class WebCardWindow(
             if (!hidden && !moving && !resizing) applyImeGeometry()
         }
 
-    fun isShowing(): Boolean = attached
-
     @SuppressLint("RtlHardcoded")
-    private fun layoutParams(frame: WebCardFrame): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
-        type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        format = PixelFormat.TRANSLUCENT
-        // 可聚焦（WebView 输入要 IME）+ 卡外穿透：NOT_TOUCH_MODAL 允许可聚焦窗口的
-        // 窗口外触摸继续派发给底下的窗口。不设 NOT_FOCUSABLE。
-        flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        layoutInDisplayCutoutMode =
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        width = frame.width
-        height = frame.height
-        gravity = Gravity.LEFT or Gravity.TOP
-        alpha = 1f
-        x = frame.x
-        y = frame.y
+    override fun layoutParams(): WindowManager.LayoutParams {
+        val frame = restingFrame ?: frameForSettings()
+        return WindowManager.LayoutParams().apply {
+            type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            format = PixelFormat.TRANSLUCENT
+            // 可聚焦（WebView 输入要 IME）+ 卡外穿透：NOT_TOUCH_MODAL 允许可聚焦窗口的
+            // 窗口外触摸继续派发给底下的窗口。不设 NOT_FOCUSABLE。
+            flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            width = frame.width
+            height = frame.height
+            gravity = Gravity.LEFT or Gravity.TOP
+            alpha = 1f
+            x = frame.x
+            y = frame.y
+        }
     }
 
     /** 已挂窗则按新设置重摆；否则建窗。 */
-    fun show(url: String, newSettings: WebCardSettings) {
-        settings = newSettings.coerced()
-        urlState.value = url
-        if (attached) {
-            restingFrame = frameForSettings()
-            // 软隐藏（面板打开）期间再次触发搜索：更新目标并真正恢复可见。
-            if (hidden) restore() else applyImeGeometry()
-            return
-        }
-        exitingRoot?.let { context.removeWindow(it) }
-        exitingRoot = null
-        val resting = frameForSettings()
-        restingFrame = resting
-        // 与悬浮球 / 胶囊同构：FrameLayout 做窗口根、owner 挂根一处（见 createWindowRoot）。
-        // 服务进程没有 Activity：ComposeView 在 attach 时向上找这三个 owner，缺一即崩。
-        val (_, created) = FloatBallLifecycleOwner.createWindowRoot(context) {
-            SideGestureTheme {
-                LunoMenuHost {
-                    WebCardContent(
-                        url = urlState.value,
-                        hidden = hiddenState.value,
-                        onMoveStart = ::beginMove,
-                        onMoveBy = ::moveBy,
-                        onMoveEnd = ::finishMove,
-                        onResizeStart = ::beginResize,
-                        onResizeBy = ::resizeBy,
-                        onResizeCommit = ::commitResize,
-                        onClose = { close() },
-                    )
-                }
-            }
-        }
-        root = created
-        if (!wm.safeAddView(created, layoutParams(resting))) {
-            root = null
-            restingFrame = null
-            return
-        }
-        attached = true
+    fun show(
+        url: String,
+        newSettings: WebCardSettings,
+    ) {
+        showWindow(
+            newSettings = newSettings.coerced(),
+            onBeforeShow = { urlState.value = url },
+        )
+    }
+
+    override fun onWindowAlreadyShown() {
+        restingFrame = frameForSettings()
+        // 软隐藏（面板打开）期间再次触发搜索：更新目标并真正恢复可见。
+        if (hidden) restore() else applyImeGeometry()
+    }
+
+    override fun onBeforeAttach() {
+        restingFrame = frameForSettings()
+    }
+
+    override fun onRootAttached(v: FrameLayout) {
         hidden = false
         hiddenState.value = false
-        created.setOnApplyWindowInsetsListener { v, insets ->
+        v.setOnApplyWindowInsetsListener { view, insets ->
             // 系统栏 / 键盘变化：事件值参考系随窗口位置漂移，只当触发信号；
             // 合并一拍后按 currentWindowMetrics 的绝对值复测。
             scheduleRemeasure()
-            v.onApplyWindowInsets(insets)
+            view.onApplyWindowInsets(insets)
         }
-        created.requestApplyInsets()
-        created.post { playIntro(created) }
+        v.requestApplyInsets()
     }
 
-    fun onConfigurationChanged() {
+    override fun onWindowAddFailed() {
+        restingFrame = null
+    }
+
+    override fun onWindowReset() {
+        handler.removeCallbacks(remeasure)
+        moving = false
+        resizing = false
+        imeBottomPx = 0
+        restingFrame = null
+    }
+
+    override fun onDetached() {
+        handler.removeCallbacks(remeasure)
+    }
+
+    override fun onClosed() {
+        host.onClose()
+    }
+
+    override fun onConfigurationChanged() {
         if (!attached) return
         handler.removeCallbacks(remeasure)
         // 旋转 / 折叠会换掉屏幕坐标系：进行中的拖动 / 缩放立即作废，避免继续用旧屏尺寸的增量。
@@ -191,39 +177,21 @@ internal class WebCardWindow(
         applyImeGeometry()
     }
 
-    /**
-     * 关窗。退场按 `Floating` 家族播完再摘窗（时长取自档位，不写死常量，
-     * 慢档下窗口不会在动画中途被拆掉）。
-     */
-    fun close(animated: Boolean = true) {
-        val v = root
-        val wasAttached = attached
-        handler.removeCallbacks(remeasure)
-        moving = false
-        resizing = false
-        imeBottomPx = 0
-        restingFrame = null
-        root = null
-        attached = false
-        if (v != null) {
-            v.animate().cancel()
-            if (animated) {
-                v.pivotX = v.width / 2f
-                v.pivotY = v.height / 2f
-                v.animate().alpha(0f).scaleX(CLOSE_SCALE).scaleY(CLOSE_SCALE)
-                    .setInterpolator(DecelerateInterpolator())
-                    .setDuration(motionMillis(MotionFamily.Floating).toLong())
-                    .withEndAction {
-                        context.removeWindow(v)
-                        if (exitingRoot === v) exitingRoot = null
-                    }
-                    .start()
-                exitingRoot = v
-            } else {
-                context.removeWindow(v)
-            }
+    @Composable
+    override fun TempFloatCard() {
+        LunoMenuHost {
+            WebCardContent(
+                url = urlState.value,
+                hidden = hiddenState.value,
+                onMoveStart = ::beginMove,
+                onMoveBy = ::moveBy,
+                onMoveEnd = ::finishMove,
+                onResizeStart = ::beginResize,
+                onResizeBy = ::resizeBy,
+                onResizeCommit = ::commitResize,
+                onClose = { close() },
+            )
         }
-        if (wasAttached) host.onClose()
     }
 
     // ---- SurfaceHandle ----
@@ -284,19 +252,7 @@ internal class WebCardWindow(
         wm.safeUpdateViewLayout(v, lp)
     }
 
-    override fun detach() {
-        handler.removeCallbacks(remeasure)
-        if (attached) close(animated = false)
-        exitingRoot?.let {
-            context.removeWindow(it)
-            exitingRoot = null
-        }
-        restingFrame = null
-    }
-
     // ---- 几何 ----
-
-    private fun screenBounds(): Pair<Int, Int> = wm.currentWindowMetrics.bounds.let { it.width() to it.height() }
 
     private fun safeArea(): WebCardSafeArea {
         // 查询失败沿用上一次的值，不要静默清成 0，否则卡片会溜进状态栏。
@@ -306,16 +262,14 @@ internal class WebCardWindow(
         return cachedSafeArea
     }
 
-    private fun dp2px(dp: Float): Int = (dp * density).roundToInt()
-
     private fun frameForSettings(): WebCardFrame {
         val (screenW, screenH) = screenBounds()
         return WebCardGeometry.restore(
             screenWidth = screenW,
             screenHeight = screenH,
-            width = dp2px(settings.widthDp(landscape())),
-            height = dp2px(settings.heightDp(landscape())),
-            placement = settings.placement(landscape()),
+            width = dp2px(settings.widthDp(isLandscape)),
+            height = dp2px(settings.heightDp(isLandscape)),
+            placement = settings.placement(isLandscape),
             safeArea = safeArea(),
         )
     }
@@ -353,7 +307,10 @@ internal class WebCardWindow(
     // ---- 拖动 ----
 
     /** 卡片可用的底边：键盘弹出时压到键盘上方，否则到导航栏安全区为止。 */
-    private fun bottomLimit(screenHeight: Int, safeArea: WebCardSafeArea): Int {
+    private fun bottomLimit(
+        screenHeight: Int,
+        safeArea: WebCardSafeArea,
+    ): Int {
         val barsBottom = screenHeight - safeArea.bottom
         return if (imeBottomPx > 0) min(barsBottom, screenHeight - imeBottomPx) else barsBottom
     }
@@ -367,7 +324,10 @@ internal class WebCardWindow(
     }
 
     /** 顶栏拖柄移位：增量改写窗口本身，松手才落库。 */
-    private fun moveBy(dx: Float, dy: Float) {
+    private fun moveBy(
+        dx: Float,
+        dy: Float,
+    ) {
         if (!moving) beginMove()
         val v = root ?: return
         val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
@@ -415,7 +375,10 @@ internal class WebCardWindow(
     }
 
     /** 增量改写窗口尺寸——没有「从快照重算」这一步，跳变无从发生。 */
-    private fun resizeBy(dw: Float, dh: Float) {
+    private fun resizeBy(
+        dw: Float,
+        dh: Float,
+    ) {
         if (!resizing) beginResize()
         val v = root ?: return
         val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
@@ -455,7 +418,7 @@ internal class WebCardWindow(
         val heightPx = if (imeBottomPx > 0) resting?.height ?: lp.height else lp.height
         settings = settings
             .withSize(
-                landscape = landscape(),
+                landscape = isLandscape,
                 widthDp = widthPx / density,
                 heightDp = heightPx / density,
             )
@@ -474,15 +437,17 @@ internal class WebCardWindow(
     private fun persistSettings(frame: WebCardFrame) {
         val (screenW, screenH) = screenBounds()
         settings = settings.withPlacement(
-            landscape = landscape(),
+            landscape = isLandscape,
             placement = WebCardGeometry.placement(frame, screenW, screenH, safeArea()),
         )
         host.onSettingsChanged(settings)
     }
 
-    private fun landscape(): Boolean = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    override val introScale: Float = INTRO_SCALE
 
-    private fun playIntro(v: View) {
+    override val closeScale: Float = CLOSE_SCALE
+
+    override fun playIntro(v: FrameLayout) {
         if (hidden) {
             v.alpha = 0f
             return
@@ -490,13 +455,7 @@ internal class WebCardWindow(
         v.animate().cancel()
         v.pivotX = v.width / 2f
         v.pivotY = v.height / 2f
-        v.alpha = 0f
-        v.scaleX = INTRO_SCALE
-        v.scaleY = INTRO_SCALE
-        v.animate().alpha(1f).scaleX(1f).scaleY(1f)
-            .setInterpolator(DecelerateInterpolator())
-            .setDuration(motionMillis(MotionFamily.Floating).toLong())
-            .start()
+        super.playIntro(v)
     }
 
     private companion object {

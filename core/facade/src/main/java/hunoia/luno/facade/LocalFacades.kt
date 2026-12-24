@@ -11,5 +11,21 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * 用 `staticCompositionLocalOf`：值在进程内稳定，变化时整棵子树重建是可接受的代价。
  */
 val LocalFacades = staticCompositionLocalOf<Facades> {
-    error("LocalFacades 未注入：请在 root 用 CompositionLocalProvider 提供")
+    FacadeHost.current()
+}
+
+/**
+ * 进程级门面注入点：`App.onCreate` 安装 [AppGraph]，供没有组合上下文的代码以及
+ * `:service` 进程里的浮层组合（悬浮窗 / 面板，不在 MainActivity 的 provider 子树下）兜底。
+ */
+object FacadeHost {
+    @Volatile
+    private var installed: Facades? = null
+
+    fun install(facades: Facades) {
+        installed = facades
+    }
+
+    fun current(): Facades = installed
+        ?: error("LocalFacades 未注入：请在 root 用 CompositionLocalProvider 提供，或在 App.onCreate 安装 FacadeHost")
 }

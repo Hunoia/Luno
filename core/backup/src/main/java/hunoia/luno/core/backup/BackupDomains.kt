@@ -1,8 +1,10 @@
 package hunoia.luno.core.backup
 
+import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.config.model.data.BackupVersions
+
 /**
  * 单域描述符：一个备份域需要的全部语义。
  *
@@ -80,7 +82,9 @@ object BackupDomainRegistry {
         var allowed = backup
         val skipped = mutableListOf<RestoreSkip>()
         handlers.forEach { (domain, spec) ->
-            if (spec.isEmpty(allowed)) return@forEach
+            // 坏段已被 BackupCodec 剪掉：单段域剪完就是空域，但 unreadable 里记录了它，
+            // 必须继续报告跳过，不能当「空域」静默吞掉（§11.2 跳过必须告知）。
+            if (spec.isEmpty(allowed) && domain !in unreadable) return@forEach
             when {
                 formatTooNew || backup.schemaVersionOf(domain) > spec.schemaVersion -> {
                     skipped += RestoreSkip(domain, RestoreSkipReason.VersionTooNew)
@@ -116,10 +120,30 @@ object BackupDomainRegistry {
             val actual = spec.snapshot(restored)
             // 版本号只是备份文件元信息，恢复不写回配置；旧格式备份恢复后版本必然不同，
             // 不能把它当内容不一致。
-            spec.domain.takeIf {
-                expected.withoutVersionMetadata() != actual.withoutVersionMetadata()
-            }
+            // CLIPBOARD 的固定项按设计是「合并进本机历史」而不是覆盖：只要求备份里的固定
+            // 文本都出现在恢复结果中，不能拿 data class 全等（本机原有固定项/id 不同会误报）。
+            val matches =
+                if (spec.domain == BackupDomain.CLIPBOARD) {
+                    clipboardRestoredMatches(expected, actual)
+                } else {
+                    expected.withoutVersionMetadata() == actual.withoutVersionMetadata()
+                }
+            spec.domain.takeIf { !matches }
         }
+    }
+
+    private fun clipboardRestoredMatches(expected: Backup, actual: Backup): Boolean {
+        if (expected.clipboardSettings != actual.clipboardSettings) return false
+        val expectedPinned = expected.clipboardPinned.orEmpty()
+        val actualTexts =
+            actual.clipboardPinned
+                .orEmpty()
+                .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
+                .map { it.text.trim() }
+                .toSet()
+        return expectedPinned
+            .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
+            .all { it.text.trim() in actualTexts }
     }
 
     private fun ensureBuiltins() = BuiltinBackupDomains.ensure()

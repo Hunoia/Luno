@@ -29,7 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import hunoia.luno.floatball.R
-import hunoia.luno.runtime.floatball.CustomBallIcon
+import hunoia.luno.ui.component.CustomBallIcon
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 

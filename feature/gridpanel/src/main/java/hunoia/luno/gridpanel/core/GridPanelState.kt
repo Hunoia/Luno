@@ -423,17 +423,22 @@ class GridPanelState(
             clearResize()
             return
         }
+        val next = current.map {
+            if (it.id == id) it.copy(spanX = chosen.first, spanY = chosen.second) else it
+        }
+        // 先同步落盘，再做吸附动画：动画协程挂在组合 scope 上，关面板 / 切页会取消它，
+        // 不能把用户缩放结果压在动画完成之后才写。
+        commitPage(page, next)
         val from = raw
         val to = Offset(chosen.first.toFloat(), chosen.second.toFloat())
         scope.launch {
-            val anim = Animatable(from, Offset.VectorConverter)
-            // 动画结束后才落盘：提前写会让 lastWritten 的抑制规则在动画期间错乱。
-            anim.animateTo(to, tween(ResizeSettleMillis)) { resizeSpanF = value }
-            val next = current.map {
-                if (it.id == id) it.copy(spanX = chosen.first, spanY = chosen.second) else it
+            try {
+                val anim = Animatable(from, Offset.VectorConverter)
+                anim.animateTo(to, tween(ResizeSettleMillis)) { resizeSpanF = value }
+            } finally {
+                // 只有本次缩放仍在途时才清理，避免旧动画收尾误清新一次 resize。
+                if (resizingId == id) clearResize()
             }
-            commitPage(page, next)
-            clearResize()
         }
     }
 

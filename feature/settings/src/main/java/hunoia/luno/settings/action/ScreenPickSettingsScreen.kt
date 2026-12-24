@@ -157,7 +157,7 @@ fun ScreenPickSettingsScreen(
                             diagRunning = true
                             showDiagDialog = true
                             diag = null
-                            diag = runScreenPickDiagChecks(initialSettings, globalGesture)
+                            diag = runScreenPickDiagChecks(initialSettings, globalGesture, facades.shizuku)
                             diagRunning = false
                         }
                     },
@@ -220,9 +220,10 @@ private data class ScreenPickDiag(
 private suspend fun runScreenPickDiagChecks(
     initial: InitialSettings,
     global: GlobalGestureSettings,
+    shizuku: hunoia.luno.facade.ShizukuFacade,
 ): ScreenPickDiag {
-    hunoia.luno.shizuku.ShizukuManager.updateStatus()
-    val shizukuReady = hunoia.luno.shizuku.ShizukuManager.currentStatus().isReady
+    shizuku.updateStatus()
+    val shizukuReady = shizuku.currentStatus().isReady
     val zonesReady = global.zones.any { zone ->
         zone.enabled && zone.triggers.any { it.enabled && it.hasAnyAction }
     }

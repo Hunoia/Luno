@@ -3,14 +3,14 @@ package hunoia.luno.settings.notification
 import android.content.Context
 import hunoia.luno.bridge.system.NotificationAccess
 import hunoia.luno.bridge.system.PersistentNotificationShell
-import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.notification.HiddenNotificationTarget
 import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
 import hunoia.luno.config.model.notification.sameNotificationAs
 import hunoia.luno.config.model.notification.toTarget
 import hunoia.luno.config.model.notification.withTargetHidden
 import hunoia.luno.core.domain.PersistentNotificationEntry
-import hunoia.luno.shizuku.ShizukuManager
+import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.ShizukuFacade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,9 +28,12 @@ object PersistentNotificationHidingUseCase {
         val shizukuReady: Boolean = false,
     )
 
-    suspend fun load(context: Context): PageState {
+    suspend fun load(
+        context: Context,
+        shizuku: ShizukuFacade,
+    ): PageState {
         val settings = readSettings()
-        val shizukuReady = ShizukuManager.currentStatus().isReady
+        val shizukuReady = shizuku.currentStatus().isReady
         val active =
             if (shizukuReady) {
                 runCatching { PersistentNotificationShell.listPersistent() }
@@ -126,12 +129,12 @@ object PersistentNotificationHidingUseCase {
         }
     }
 
-    private suspend fun readSettings(): PersistentNotificationHidingSettings = ConfigProvider.getAdvancedSettings().persistentNotificationHiding
+    private suspend fun readSettings(): PersistentNotificationHidingSettings = TuneConfig.getAdvanced().persistentNotificationHiding
 
     private suspend fun update(
         transform: (PersistentNotificationHidingSettings) -> PersistentNotificationHidingSettings,
     ) {
-        ConfigProvider.updateAdvancedSettings { current ->
+        TuneConfig.updateAdvanced { current ->
             current.copy(persistentNotificationHiding = transform(current.persistentNotificationHiding))
         }
     }

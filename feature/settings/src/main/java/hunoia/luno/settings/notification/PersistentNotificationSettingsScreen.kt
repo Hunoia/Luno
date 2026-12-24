@@ -22,8 +22,8 @@ import hunoia.luno.config.model.notification.isTargetHidden
 import hunoia.luno.config.model.notification.toTarget
 import hunoia.luno.config.model.notification.withTargetHidden
 import hunoia.luno.core.LunoLog
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.icon.LunoIcons
@@ -42,13 +42,14 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val facades = LocalFacades.current
     val scope = rememberCoroutineScope()
     var loaded by remember { mutableStateOf(false) }
     var state by remember { mutableStateOf(PersistentNotificationHidingUseCase.PageState()) }
 
     suspend fun reload() {
         state = withContext(Dispatchers.IO) {
-            runCatching { PersistentNotificationHidingUseCase.load(context) }
+            runCatching { PersistentNotificationHidingUseCase.load(context, facades.shizuku) }
                 .getOrDefault(PersistentNotificationHidingUseCase.PageState())
         }
         loaded = true
@@ -113,7 +114,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                             icon = LunoIcons.OpenInNew,
                             onClick = {
                                 scope.launch {
-                                    runCatching { ShizukuManager.autoRequestPermissionIfNeeded() }
+                                    runCatching { facades.shizuku.autoRequestPermissionIfNeeded() }
                                 }
                             },
                         )

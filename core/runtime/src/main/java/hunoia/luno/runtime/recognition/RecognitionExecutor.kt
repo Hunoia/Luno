@@ -269,12 +269,15 @@ fun hunoia.luno.core.domain.StoredAction.fillRecognition(item: RecognizedItem): 
         put("{value}", item.value)
         put("{url}", item.urls.firstOrNull().orEmpty())
         put("{host}", item.urls.firstOrNull()?.let { LinkUrls.hostOf(it) }.orEmpty())
-        put("{rule}", item.ruleId)
+        // 与 resolveRecognitionTemplate 同一口径：{rule} 取规则名，空则回退 id。
+        put("{rule}", item.ruleName.ifBlank { item.ruleId })
         // 多捕获组：{1} 与 {value} 等价，{2}…{9} 取后续组；不存在的组保留原样。
         item.groups.forEachIndexed { index, group -> put("{${index + 1}}", group) }
     }
     return copy(params = params.fillRecognition(values) as JsonObject)
 }
+
+private val recognitionTokenPattern = Regex("""%[sq]|\{(?:value|url|host|rule|[1-9])\}""")
 
 private fun JsonElement.fillRecognition(values: Map<String, String>): JsonElement = when (this) {
     is JsonPrimitive -> if (isString) JsonPrimitive(replaceAll(content, values)) else this
@@ -282,11 +285,8 @@ private fun JsonElement.fillRecognition(values: Map<String, String>): JsonElemen
     is JsonArray -> JsonArray(map { it.fillRecognition(values) })
 }
 
-private fun replaceAll(text: String, values: Map<String, String>): String {
-    var out = text
-    values.forEach { (token, value) -> out = out.replace(token, value) }
-    return out
-}
+/** 单遍替换：值里出现 `{rule}` / `{2}` 等占位符时不会被后续替换二次展开。 */
+private fun replaceAll(text: String, values: Map<String, String>): String = recognitionTokenPattern.replace(text) { match -> values[match.value] ?: match.value }
 
 private fun urlEncode(value: String): String = runCatching { URLEncoder.encode(value, "UTF-8") }.getOrDefault(value)
 

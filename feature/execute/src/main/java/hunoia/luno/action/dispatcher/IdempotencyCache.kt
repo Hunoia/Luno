@@ -60,10 +60,10 @@ class IdempotencyCache(
     private fun pruneExpired() {
         if (settled.isEmpty()) return
         val now = clock()
-        val iterator = settled.entries.iterator()
-        while (iterator.hasNext()) {
-            if (now - iterator.next().value.settledAt >= windowMs) iterator.remove() else break
-        }
+        // 访问序 LRU 命中会把条目挪到队尾，过期时间不再按插入顺序单调；不能遇到首个
+        // 未过期条目就 break，否则被命中过的过期键会一直留着（窗口外重放仍返回旧结果）。
+        val expired = settled.entries.filter { now - it.value.settledAt >= windowMs }.map { it.key }
+        expired.forEach { settled.remove(it) }
     }
 
     companion object {

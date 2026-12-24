@@ -23,12 +23,6 @@ enum class TodoUrgency {
     NoReminder,
 }
 
-/** 一组未完成待办：同一紧迫度，保持原创建顺序。 */
-data class TodoGroup(
-    val urgency: TodoUrgency,
-    val todos: List<TodoItem>,
-)
-
 /**
  * [todo] 的紧迫度；既没有截止日也没有提醒恒为 [TodoUrgency.NoReminder]。
  *
@@ -65,35 +59,6 @@ fun TodoItem.urgency(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): To
 fun todoDisplayComparator(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Comparator<TodoItem> = compareBy<TodoItem> { it.urgency(nowMillis, zone).ordinal }
     .thenBy { it.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE }
 
-/** 未完成列表按 [todoDisplayComparator] 排序（部件用：不分组，直接给有序平铺列表）。 */
-fun sortPending(
-    todos: List<TodoItem>,
-    nowMillis: Long,
-    zone: ZoneId = ZoneId.systemDefault(),
-): List<TodoItem> = todos.sortedWith(todoDisplayComparator(nowMillis, zone))
-
-/**
- * 未完成按紧迫度分组，组序固定为 [TodoUrgency] 声明序（已过期 → 无提醒）；
- * 空组不保留，组内按 [todoDisplayComparator] 排序（有提醒的按时间升序，无提醒保持创建顺序）。
- */
-fun groupPending(
-    todos: List<TodoItem>,
-    nowMillis: Long,
-    zone: ZoneId = ZoneId.systemDefault(),
-): List<TodoGroup> {
-    // 先按紧迫度分桶：每个待办只判一次 urgency（原实现每个分组各扫一遍、同一待办重复判 4 次）。
-    val buckets = HashMap<TodoUrgency, MutableList<TodoItem>>()
-    todos.forEach { todo ->
-        buckets.getOrPut(todo.urgency(nowMillis, zone)) { mutableListOf() } += todo
-    }
-    return TodoUrgency.entries.mapNotNull { urgency ->
-        buckets[urgency]
-            ?.sortedWith(todoDisplayComparator(nowMillis, zone))
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { TodoGroup(urgency, it) }
-    }
-}
-
 /**
  * 列表里的一张「卡」：普通单条待办（[runId] = null）或一张待办组卡（同 [runId] 的子项聚合）。
  *
@@ -124,6 +89,51 @@ data class TodoUnitGroup(
 )
 
 /**
+ * 部件行投影：组卡先出一行组头（标题 + 进度），再逐行出未完成子项；普通待办直接成行。
+ * [unitCount] 是卡数（组卡算一张），供部件标题计数，避免一组 N 条被显示成 N 条无关待办。
+ */
+sealed interface TodoWidgetRow {
+    val key: String
+
+    data class GroupHeader(val unit: TodoUnit) : TodoWidgetRow {
+        override val key: String get() = "header:${unit.key}"
+    }
+
+    data class Item(
+        val todo: TodoItem,
+        val groupRunId: String? = null,
+    ) : TodoWidgetRow {
+        override val key: String get() = if (groupRunId != null) "group:$groupRunId:${todo.id}" else "todo:${todo.id}"
+    }
+}
+
+data class TodoWidgetProjection(
+    val rows: List<TodoWidgetRow>,
+    val unitCount: Int,
+)
+
+fun todoWidgetProjection(
+    todos: List<TodoItem>,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): TodoWidgetProjection {
+    val groups = groupPendingUnits(todos, nowMillis, zone)
+    val rows = groups.flatMap { group ->
+        group.units.flatMap { unit ->
+            if (unit.isGroup) {
+                buildList<TodoWidgetRow> {
+                    add(TodoWidgetRow.GroupHeader(unit))
+                    unit.pendingTodos.forEach { add(TodoWidgetRow.Item(it, unit.runId)) }
+                }
+            } else {
+                listOf<TodoWidgetRow>(TodoWidgetRow.Item(unit.todos.first()))
+            }
+        }
+    }
+    return TodoWidgetProjection(rows, groups.sumOf { it.units.size })
+}
+
+/**
  * 列表投影：未完成卡按紧迫度分组（组序同 [TodoUrgency]）。
  *
  * - 同 [TodoItem.groupRunId] 的子项聚成一张组卡；只要卡里还有未完成子项就是未完成卡，
@@ -137,13 +147,15 @@ fun groupPendingUnits(
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<TodoUnitGroup> {
     val comparator = todoDisplayComparator(nowMillis, zone)
-    data class Entry(val unit: TodoUnit, val urgency: TodoUrgency, val sortMillis: Long)
+    data class Entry(val unit: TodoUnit, val urgency: TodoUrgency, val sortMillis: Long, val order: Int)
 
     val entries = mutableListOf<Entry>()
     todos
-        .filter { it.groupRunId != null }
-        .groupBy { it.groupRunId!! }
-        .forEach { (runId, items) ->
+        .withIndex()
+        .filter { it.value.groupRunId != null }
+        .groupBy({ it.value.groupRunId!! }, { it })
+        .forEach { (runId, indexed) ->
+            val items = indexed.map { it.value }
             val pending = items.filterNot { it.done }
             if (pending.isEmpty()) return@forEach
             val sortedPending = pending.sortedWith(comparator)
@@ -158,15 +170,19 @@ fun groupPendingUnits(
                 ),
                 urgency = representative.urgency(nowMillis, zone),
                 sortMillis = representative.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE,
+                order = indexed.minOf { it.index },
             )
         }
     todos
-        .filter { it.groupRunId == null && !it.done }
-        .forEach { todo ->
+        .withIndex()
+        .filter { it.value.groupRunId == null && !it.value.done }
+        .forEach { indexed ->
+            val todo = indexed.value
             entries += Entry(
                 unit = TodoUnit(key = "solo:${todo.id}", todos = listOf(todo)),
                 urgency = todo.urgency(nowMillis, zone),
                 sortMillis = todo.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE,
+                order = indexed.index,
             )
         }
     return TodoUrgency.entries.mapNotNull { urgency ->
@@ -176,7 +192,8 @@ fun groupPendingUnits(
         } else {
             TodoUnitGroup(
                 urgency = urgency,
-                units = bucket.sortedBy { it.sortMillis }.map { it.unit },
+                // 同提醒时刻 / 都无提醒时按原列表顺序排，组卡不会因为先入队而全部跑到普通条目前。
+                units = bucket.sortedWith(compareBy<Entry> { it.sortMillis }.thenBy { it.order }).map { it.unit },
             )
         }
     }

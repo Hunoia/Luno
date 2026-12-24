@@ -167,6 +167,21 @@ class TodoGroupTemplateTest {
     }
 
     @Test
+    fun `generated group uses injected run id`() {
+        val cfg = TodoConfig(
+            groupTemplates = listOf(
+                template(
+                    items = listOf(item("a")),
+                    repeat = TodoRepeat(TodoRepeatKind.DAILY),
+                    last = today - 1,
+                ),
+            ),
+        )
+        val generated = cfg.generateDueGroups(today, now) { "run-fixed" }
+        assertEquals(listOf("run-fixed"), generated.todos.map { it.groupRunId })
+    }
+
+    @Test
     fun `missed cycles generate only latest once with D0 today`() {
         val cfg = TodoConfig(
             groupTemplates = listOf(
@@ -282,5 +297,22 @@ class TodoGroupTemplateTest {
         assertEquals("新名", renamed.groupTemplates.single().name)
         assertEquals("旧名", renamed.todos.first().groupTitle)
         assertNotNull(renamed.groupTemplateById("g1"))
+    }
+
+    @Test
+    fun `completing a group child ignores repeat and never spawns into the card`() {
+        val cfg = TodoConfig().addTodoGroup(template(), runId = "run1", nowMillis = now, baseDay = today)
+        val withRepeat =
+            cfg.copy(
+                todos =
+                cfg.todos.mapIndexed { index, todo ->
+                    if (index == 0) todo.copy(repeat = TodoRepeat(TodoRepeatKind.DAILY)) else todo
+                },
+            )
+        val first = withRepeat.todos.first()
+        val done = withRepeat.toggleTodo(first.id, true, completedAt = now)
+        assertEquals(2, done.todos.size)
+        assertTrue(done.todos.first().done)
+        assertNull(done.todos.first().nextOccurrenceId)
     }
 }

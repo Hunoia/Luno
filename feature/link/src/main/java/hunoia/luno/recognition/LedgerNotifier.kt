@@ -311,25 +311,32 @@ class LedgerConfirmReceiver : BroadcastReceiver() {
         val notificationId = intent.getIntExtra(LedgerNotifier.EXTRA_NOTIFICATION_ID, -1)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val entry = runCatching { JsonSerializer.decodeFromString<LedgerEntry>(entryJson) }.getOrNull()
-            val result = if (entry == null) {
-                LedgerWriteResult.Failure("ledger entry decode failed")
-            } else {
-                LedgerWritePorts.current.record(entry, "confirm:${entry.id}")
-            }
-            withContext(Dispatchers.Main) {
-                when (result) {
-                    is LedgerWriteResult.Success -> {
-                        if (notificationId >= 0) {
-                            runCatching { LunoNotifier.get(context.applicationContext).cancel(notificationId) }
-                        }
-                    }
-
-                    is LedgerWriteResult.Failure ->
-                        LedgerNotifier.postFailure(context, entry, ledgerFailureText(context, result.reason))
+            try {
+                val entry = runCatching { JsonSerializer.decodeFromString<LedgerEntry>(entryJson) }.getOrNull()
+                val result = if (entry == null) {
+                    LedgerWriteResult.Failure("ledger entry decode failed")
+                } else {
+                    LedgerWritePorts.current.record(entry, "confirm:${entry.id}")
                 }
+                withContext(Dispatchers.Main) {
+                    when (result) {
+                        is LedgerWriteResult.Success -> {
+                            if (notificationId >= 0) {
+                                runCatching { LunoNotifier.get(context.applicationContext).cancel(notificationId) }
+                            }
+                        }
+
+                        is LedgerWriteResult.Failure ->
+                            LedgerNotifier.postFailure(context, entry, ledgerFailureText(context, result.reason))
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                hunoia.luno.core.LunoLog.w("LunoLedger", "ledger confirm receiver failed: ${e.message}")
+            } finally {
+                pending.finish()
             }
-            pending.finish()
         }
     }
 }
@@ -342,13 +349,20 @@ class LedgerUndoReceiver : BroadcastReceiver() {
         val notificationId = intent.getIntExtra(LedgerNotifier.EXTRA_NOTIFICATION_ID, -1)
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val ok = LedgerWritePorts.current.undo(entryId)
-            withContext(Dispatchers.Main) {
-                if (ok && notificationId >= 0) {
-                    runCatching { LunoNotifier.get(context.applicationContext).cancel(notificationId) }
+            try {
+                val ok = LedgerWritePorts.current.undo(entryId)
+                withContext(Dispatchers.Main) {
+                    if (ok && notificationId >= 0) {
+                        runCatching { LunoNotifier.get(context.applicationContext).cancel(notificationId) }
+                    }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                hunoia.luno.core.LunoLog.w("LunoLedger", "ledger undo receiver failed: ${e.message}")
+            } finally {
+                pending.finish()
             }
-            pending.finish()
         }
     }
 }

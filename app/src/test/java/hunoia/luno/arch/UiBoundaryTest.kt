@@ -209,6 +209,38 @@ class UiBoundaryTest {
     }
 
     @Test
+    fun `feature ui does not reach into storage service or shizuku`() {
+        // app/ui 之外，feature 里的页面 / ViewModel 同样只读 domain 门面：
+        // 不直接 import ConfigProvider / config store/repository / service / ShizukuManager。
+        // 运行时实现包（`.../runtime/` 下的浮层 / 窗口组合）不属于页面层，不在此范围。
+        val featureUiFiles =
+            productionFiles.filter { file ->
+                val path = file.repoPath()
+                path.startsWith("feature/") &&
+                    "/src/main/java/" in path &&
+                    "/runtime/" !in path &&
+                    (file.text.contains("@Composable") || file.text.contains("UdfViewModel"))
+            }
+        assertTrue("缺少 feature UI 文件，扫描范围可能失效", featureUiFiles.isNotEmpty())
+        val featureForbidden =
+            listOf(
+                "hunoia.luno.config.ConfigProvider",
+                "hunoia.luno.config.store",
+                "hunoia.luno.config.repository",
+                "hunoia.luno.service",
+                "hunoia.luno.shizuku.ShizukuManager",
+            )
+        val problems =
+            featureUiFiles.flatMap { file ->
+                file.imports
+                    .map { it.name }
+                    .filter { name -> featureForbidden.any { matchesImport(name, it) } }
+                    .map { name -> "${file.repoPath()} 引用了 $name（页面走 domain 门面）" }
+            }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
     fun `ui design 不依赖持久化层`() {
         // :ui:design 只依赖 common / domain / bridge。持久化层的类型不许渗进组件库——按「类型声明在哪个模块」判定，
         // 而不是按包前缀：`hunoia.luno.config.model` 同时横跨 :core:domain 与 :core:data，按前缀会漏。

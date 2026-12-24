@@ -226,6 +226,9 @@ internal class SheetModel(
 
     private fun applyStops() {
         stretchExtent = if (single) 0f else caps.stretch
+        // 短内容收成单段后不存在 large 停靠点：detent 必须同步回 medium，否则返回键
+        // 判断 detent == Large → settleToDetent(Medium) 会被 single 短路吞掉。
+        if (single) detent = SheetDetent.Medium
         val next = listOf(caps.medium, if (single) caps.medium else caps.large)
         if (next == stops) return
         stops = next

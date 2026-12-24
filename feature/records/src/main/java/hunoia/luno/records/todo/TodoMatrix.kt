@@ -180,7 +180,7 @@ private fun QuadrantTile(
 /**
  * 选中象限后的筛选头：`× 马上做 · 3` + 排序提示，点一下清除筛选回到未筛选的矩阵。
  *
- * 列表按紧迫度排序（数据来自 `groupPending` 的扁平序），提示一句让用户知道「为什么这几条在前」。
+ * 列表按紧迫度排序（数据来自 `groupPendingUnits` 的扁平序），提示一句让用户知道「为什么这几条在前」。
  */
 @Composable
 internal fun QuadrantFilterHeader(

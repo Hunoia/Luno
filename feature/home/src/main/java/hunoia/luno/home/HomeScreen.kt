@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -349,26 +350,36 @@ fun HomeScreen(
 
     // 越界指示的目标页：两个方向各算一次，没配 / 就是当前页时返回 null（该方向不接管）。
     // 标题在组合期先解析成字符串（hintOf 在滚动手势里调用，不能读 Composable 资源）。
+    // spec 稳定复用（只随是否接管切换重建），当前 tab / 设置 / 回调走 rememberUpdatedState，
+    // 否则每次重组新建实例会让 LunoPage 的指示器状态与页面 env 被重置。
     val tabLabels = MainTab.entries.associateWith { stringResource(it.contentDescriptionRes) }
-    val overscrollSpec = if (mainTab !in OverscrollScope) {
-        null
-    } else {
-        OverscrollOpenSpec(
-            hintOf = { edge ->
-                decideOverscroll(
-                    current = mainTab,
-                    edge = edge,
-                    settings = advancedSettings.overscrollPage,
-                    nav = origins.overscroll?.let(::OverscrollNav),
-                )?.let { decision ->
-                    OverscrollHint(
-                        icon = decision.target.icon,
-                        label = tabLabels.getValue(decision.target),
-                    )
-                }
-            },
-            onOpen = { edge -> applyOverscroll(edge) },
-        )
+    val inOverscrollScope = mainTab in OverscrollScope
+    val currentTab by rememberUpdatedState(mainTab)
+    val currentOverscrollSettings by rememberUpdatedState(advancedSettings.overscrollPage)
+    val currentOverscrollNav by rememberUpdatedState(origins.overscroll?.let(::OverscrollNav))
+    val currentTabLabels by rememberUpdatedState(tabLabels)
+    val currentApplyOverscroll by rememberUpdatedState(::applyOverscroll)
+    val overscrollSpec = remember(inOverscrollScope) {
+        if (!inOverscrollScope) {
+            null
+        } else {
+            OverscrollOpenSpec(
+                hintOf = { edge ->
+                    decideOverscroll(
+                        current = currentTab,
+                        edge = edge,
+                        settings = currentOverscrollSettings,
+                        nav = currentOverscrollNav,
+                    )?.let { decision ->
+                        OverscrollHint(
+                            icon = decision.target.icon,
+                            label = currentTabLabels.getValue(decision.target),
+                        )
+                    }
+                },
+                onOpen = { edge -> currentApplyOverscroll(edge) },
+            )
+        }
     }
 
     DisposableEffect(Unit) {
@@ -524,7 +535,7 @@ fun HomeScreen(
                     ColorPickerBottomSheet(
                         onDismissRequest = { colorPickerTarget = null },
                         onCopyColor = { hex ->
-                            hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                            hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                         },
                         onColorSelected = { selection ->
                             val colorSpec = selection.toColorSpec(scheme)

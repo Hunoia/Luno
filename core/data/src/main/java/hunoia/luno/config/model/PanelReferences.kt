@@ -39,7 +39,7 @@ object PanelReferences {
         buttons.flatMap { it.actionList() }.forEach(::tally)
         subGestures.flatMap { it.actionList() }.forEach(::tally)
         globalGesture.zones.flatMap { zone -> zone.triggers.flatMap { it.storedActions } }.forEach(::tally)
-        tally(action.floatBall.tapAction)
+        action.floatBall.actionSlots().forEach(::tally)
         return total
     }
 }

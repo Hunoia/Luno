@@ -2,11 +2,10 @@ package hunoia.luno.ui.component.sheet
 
 import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -274,14 +273,16 @@ private fun BoxScope.SheetScrim(
     presentation: () -> Float,
     onClose: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = presentation().coerceIn(0f, 1f) }
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = DialogScrimAlpha))
             // 卡外按下：只关闭，不穿透到下层（Dialog 窗口 + 遮罩）。
-            .clickable(interactionSource = interaction, indication = null) { onClose() },
+            // 用 pointerInput 而非 clickable：遮罩是纯视觉点击区，不在语义树里留下无标签可点节点。
+            .pointerInput(onClose) {
+                detectTapGestures { onClose() }
+            },
     )
 }
 

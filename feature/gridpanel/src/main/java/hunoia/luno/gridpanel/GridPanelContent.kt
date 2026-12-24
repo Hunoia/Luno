@@ -260,6 +260,43 @@ fun GridPanelRoot(
         editState.value = false
     }
 
+    // ---- 面板会话状态（必须在 panel == null 分支之前声明）----
+    // 配置重读时 panel 可能闪一帧 null；若这些 remember 声明在提前 return 之后，
+    // 那一帧会把拖拽 / 缩放预览 / 本地项 / 底栏冻结 / GridPanelState 全部丢弃。
+    val initialOrientation = panel?.orientation(landscape)
+    var localGeometry by remember(panelId, landscape) {
+        mutableStateOf(initialOrientation?.geometry ?: GridPanelGeometry.default(landscape))
+    }
+    var pinchColumns by remember(panelId, landscape) { mutableStateOf<Int?>(null) }
+    var panelResizeCorner by remember(panelId, landscape) {
+        mutableStateOf<ResizeCorner?>(null)
+    }
+    var panelResizePosition by remember(panelId, landscape) {
+        mutableStateOf<Offset?>(null)
+    }
+    var panelResizeStartGeometry by remember(panelId, landscape) {
+        mutableStateOf<GridPanelGeometry?>(null)
+    }
+    var panelResizeStartPosition by remember(panelId, landscape) {
+        mutableStateOf(Offset.Zero)
+    }
+    var panelResizeStartSize by remember(panelId, landscape) {
+        mutableStateOf<Offset?>(null)
+    }
+    var dockSession by remember { mutableStateOf<PanelDockSession?>(null) }
+    var localItems by remember(panelId, landscape) {
+        mutableStateOf(initialOrientation?.items.orEmpty())
+    }
+    var lastWritten by remember(panelId, landscape) {
+        mutableStateOf(initialOrientation?.items.orEmpty())
+    }
+    val stateRef = remember(panelId, landscape) { arrayOfNulls<GridPanelState>(1) }
+    val dockAnchor = remember(panelId) { PanelDockAnchor() }
+    var suppressItemTapUntil by remember { mutableLongStateOf(0L) }
+    val dockBounds = remember { mutableStateOf<Rect?>(null) }
+    var cardBounds by remember { mutableStateOf<Rect?>(null) }
+    val currentPanelId by rememberUpdatedState(panelId)
+
     if (panel == null) {
         // 执行层已拦空面板；能到这里只有「打开后面板被删」的极端路径。给个落点不静默。
         Box(
@@ -281,7 +318,6 @@ fun GridPanelRoot(
     // 横竖屏分别取几何：尺寸拖拽期间用本地预览，松手才落盘。
     val orientation = panel.orientation(landscape)
     val serverGeometry = orientation.geometry
-    var localGeometry by remember(panelId, landscape) { mutableStateOf(serverGeometry) }
     LaunchedEffect(serverGeometry) { localGeometry = serverGeometry }
     val geo = localGeometry
     val baseColumns = geo.columnCount.coerceIn(
@@ -289,35 +325,15 @@ fun GridPanelRoot(
         GridPanelDefaults.MaxColumnCount,
     )
     // 双指调列数：手势期间只改本地预览（列数 + 非破坏性重排），松手才落盘。
-    var pinchColumns by remember(panelId, landscape) { mutableStateOf<Int?>(null) }
     val columns = (pinchColumns ?: baseColumns).coerceIn(
         GridPanelDefaults.MinColumnCount,
         GridPanelDefaults.MaxColumnCount,
     )
     // ---- 整块面板缩放：手势期间只改本地预览，松手一次性写当前朝向几何 ----
-    // 状态必须声明在 cardFraction 之前：缩放期间宽度要读这里切到本地预览。
-    var panelResizeCorner by remember(panelId, landscape) {
-        mutableStateOf<ResizeCorner?>(null)
-    }
-    var panelResizePosition by remember(panelId, landscape) {
-        mutableStateOf<Offset?>(null)
-    }
-    var panelResizeStartGeometry by remember(panelId, landscape) {
-        mutableStateOf<GridPanelGeometry?>(null)
-    }
-    var panelResizeStartPosition by remember(panelId, landscape) {
-        mutableStateOf(Offset.Zero)
-    }
-    // 起手尺寸取实际渲染尺寸（高度会被可见行数量化），不能从比例反推：
-    // 否则第一次拖动时手柄与手指之间会跳一行。
-    var panelResizeStartSize by remember(panelId, landscape) {
-        mutableStateOf<Offset?>(null)
-    }
+    // 状态声明已上提到 panel == null 分支之前（见「面板会话状态」）。
     val minWidthFraction = GridPanelDefaults.MinCardWidthFraction
 
     // 底栏在打开面板时冻结（位置 / 外观 / 卡片宽度），之后切换面板不重算。
-    // 状态必须声明在 cardFraction 之前：冻结后的面板宽度要反过来参与几何计算。
-    var dockSession by remember { mutableStateOf<PanelDockSession?>(null) }
     // 底栏一关闭（总开关关 / 成员不足）就丢掉冻结值：重新开启时重新按当前面板定位。
     LaunchedEffect(dockEntries.isEmpty()) {
         if (dockEntries.isEmpty()) dockSession = null
@@ -348,8 +364,6 @@ fun GridPanelRoot(
     // 项列表的本地真身：拖拽要连续多次落位，DataStore 回流有延迟，直接渲染
     // panel.items 会在快速拖动时被旧快照回跳。回流同步只认「与 lastWritten
     // 不同」的变更（自己写出去的回声不覆盖本地）。
-    var localItems by remember(panelId, landscape) { mutableStateOf(orientation.items) }
-    var lastWritten by remember(panelId, landscape) { mutableStateOf(orientation.items) }
     LaunchedEffect(orientation.items) {
         if (orientation.items != lastWritten) {
             localItems = orientation.items
@@ -366,7 +380,7 @@ fun GridPanelRoot(
         scope.launch {
             runCatching {
                 hunoia.luno.gridpanel.domain.GridPanelCenter.updateActionSettings { settings ->
-                    val latest = settings.actionGridPanels.panelById(panel.id)
+                    val latest = settings.actionGridPanels.panelById(panelId)
                         ?: return@updateActionSettings settings
                     settings.copy(
                         actionGridPanels = settings.actionGridPanels.withPanel(
@@ -524,7 +538,6 @@ fun GridPanelRoot(
     val metricsState = rememberUpdatedState(metrics)
     // state 在 metricsForPage 之后创建；用 ref 打破循环，拖拽过程中的行数要按
     // state.resolved 计算，否则项被推到当前行数以下时 planReorder 会因越界返回 null。
-    val stateRef = remember { arrayOfNulls<GridPanelState>(1) }
     val metricsForPage: (Int) -> GridMetrics = { page ->
         val m = metricsState.value
         val pageItemsNow = stateRef[0]?.renderItems(page)
@@ -550,7 +563,6 @@ fun GridPanelRoot(
     // 用 snapshotFlow 收卡片上报，而不是在组合里读锚点：卡片的几何是在它自己的
     // SideEffect 里写的，父层读到的第一帧必然是 0，而「父层的 SideEffect 写在可跳过的
     // if 组里」时重组不会再登记它 —— 表现就是正常态永远冻不住、进编辑态后突然出现。
-    val dockAnchor = remember(panel.id) { PanelDockAnchor() }
     // 冻结逻辑包在 lambda 里再 rememberUpdatedState：协程里要读的是「当前」的
     // 锚点 / 面板 / 间距，而不是启动那一刻的快照（切换面板后会变）。
     val freezeDock = rememberUpdatedState {
@@ -583,7 +595,7 @@ fun GridPanelRoot(
     // panelResizeCorner 状态实例，切面板 / 转屏后 remember 换了新实例，旧协程
     // 还在观察已丢弃的旧状态 —— 表现就是「切换过底栏后拖宽度底栏不跟」。
     // 重启本身安全：冻结值已存在且不在拖手柄时，freezeDock 是空操作。
-    LaunchedEffect(dockEntries.isEmpty(), panel.id, landscape) {
+    LaunchedEffect(dockEntries.isEmpty(), panelId, landscape) {
         if (dockEntries.isEmpty()) return@LaunchedEffect
         snapshotFlow {
             DockFreezeInput(
@@ -671,7 +683,7 @@ fun GridPanelRoot(
     // 那时格子会永远空白，所以要把这项收掉。
     // key 必须带朝向：监听闭包持有当前朝向的 localItems 与 updatePanel，
     // 转屏后 remember(panelId, landscape) 换了新状态，旧监听不能再去改上一朝向。
-    DisposableEffect(panel.id, landscape) {
+    DisposableEffect(panelId, landscape) {
         val listener = WidgetGoneListener { goneId ->
             val left = localItems.filterNot {
                 (it.kind as? GridPanelItem.Kind.AppWidget)?.appWidgetId == goneId
@@ -724,20 +736,18 @@ fun GridPanelRoot(
         closeWithAnim()
     }
 
-    val state = remember(panel.id) {
-        GridPanelState(
-            metricsProvider = { page -> metricsForPage(page) },
-            pageItemsProvider = { page -> renderItemsState.value.filter { it.pageIndex == page } },
-            onHaptic = { view.hapticMove() },
-            commitPage = { page, items -> commitPageItems(page, items) },
-            moveItemToPage = { item, fromPage, dotIndex, isVirtual ->
-                moveItemToPage(item, fromPage, dotIndex, isVirtual)
-            },
-            scope = scope,
-        )
-    }
-    // 供 metricsForPage 读取拖拽中的 resolved 布局（仅读，不参与 state 构造）。
-    stateRef[0] = state
+    // 会话状态已上提到 panel == null 之前：配置重读闪 null 时 state 不重建，
+    // 拖拽 / 缩放 / 编辑态不丢。首次进入非空面板时才构造。
+    val state = stateRef[0] ?: GridPanelState(
+        metricsProvider = { page -> metricsForPage(page) },
+        pageItemsProvider = { page -> renderItemsState.value.filter { it.pageIndex == page } },
+        onHaptic = { view.hapticMove() },
+        commitPage = { page, items -> commitPageItems(page, items) },
+        moveItemToPage = { item, fromPage, dotIndex, isVirtual ->
+            moveItemToPage(item, fromPage, dotIndex, isVirtual)
+        },
+        scope = scope,
+    ).also { stateRef[0] = it }
 
     // 返回键优先级：拖拽中 → 取消拖拽；缩放中 → 取消缩放；编辑态 → 退编辑；否则交给浮窗。
     // 注册必须放在 state 之后（处理器要能读到当前拖拽/缩放状态），并且以 state 为 key：
@@ -771,8 +781,8 @@ fun GridPanelRoot(
         }
     }
 
-    // 同样与组合同寿：旧闭包写入也不该丢（它只决定退出编辑后多短窗口内忽略点按）。
-    var suppressItemTapUntil by remember { mutableLongStateOf(0L) }
+    // suppressItemTapUntil / dockBounds / cardBounds 已上提到 panel == null 之前，
+    // 保证配置重读闪 null 时手势守卫状态不丢。
 
     // 拖拽幽灵提供在更外层（见 GridPanelOverlay）：拖拽时这里只负责把卡片本体淡出，
     // 让下面的应用露出来；窗口不摘，手势才接得上。
@@ -783,13 +793,10 @@ fun GridPanelRoot(
     // 由下面的 cardBounds 显式排除 —— 只靠消费链不够，按住⋮不动时没有任何事件被消费，
     // 根层的长按计时照样会到点。
     // 底栏是唯一例外：它是卡的兄弟、不在卡内，必须显式按矩形排除，否则点胶囊等于点空白。
-    val dockBounds = remember { mutableStateOf<Rect?>(null) }
     // 卡片在窗口里的矩形：卡内空白点击不关面板。部件里的图表、摘要、滚动区尾部都没有手势，
     // 以前会被根层当成「点空白」直接关掉（单功能面板整张都是内容，等于一点就没）。
     // 编辑态不参与排除：点空白仍然退出编辑，否则用户会被困在编辑态里。
-    var cardBounds by remember { mutableStateOf<Rect?>(null) }
-    // 面板 id 也走 rememberUpdatedState：手势节点只装一次，日志要打当前面板而不是首帧那块。
-    val currentPanelId by rememberUpdatedState(panel.id)
+    // currentPanelId 走 rememberUpdatedState：手势节点只装一次，日志要打当前面板而不是首帧那块。
 
     // 点按 / 长按的动作必须在**每次重组**时刷新：手势节点只装一次，动作走这里取当前值。
     // 注意：分支判断必须**现读** `editState.value`，不能用组合期的 `editMode` 快照。

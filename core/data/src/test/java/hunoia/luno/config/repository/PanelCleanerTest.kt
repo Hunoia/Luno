@@ -190,9 +190,18 @@ class PanelCleanerTest {
 
         val ball =
             PanelCleaner.clean(
-                ActionSettings(floatBall = FloatBallSettings(tapAction = actionPanelRef("target"))),
+                ActionSettings(
+                    floatBall =
+                    FloatBallSettings(
+                        tapAction = actionPanelRef("target"),
+                        longPressAction = actionPanelRef("target"),
+                        dropAction = actionPanelRef("target"),
+                    ),
+                ),
                 "target",
             )
         assertNull(ball.floatBall.tapAction)
+        assertNull(ball.floatBall.longPressAction)
+        assertNull(ball.floatBall.dropAction)
     }
 }

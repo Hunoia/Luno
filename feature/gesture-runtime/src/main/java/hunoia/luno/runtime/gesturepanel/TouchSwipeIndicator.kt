@@ -1,7 +1,5 @@
 package hunoia.luno.runtime.gesturepanel
 
-import android.view.WindowInsets
-import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -25,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.bridge.ui.systemBarsSafeArea
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.FluidIndicator
 import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset
@@ -48,19 +48,13 @@ private fun rememberSafeInsets(): IndicatorSafeInsets {
     val screenW = DensityProvider.screenWidthPx
     val screenH = DensityProvider.screenHeightPx
     return remember(context, screenW, screenH) {
-        val insets = runCatching {
-            context.getSystemService(WindowManager::class.java)
-                ?.currentWindowMetrics
-                ?.windowInsets
-                ?.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                )
-        }.getOrNull()
+        // 安全区统一走 :core:bridge（与悬浮球 / 面板同一份口径）：左右贴物理边，只避让上下系统栏。
+        val safe = context.windowManager().systemBarsSafeArea()
         IndicatorSafeInsets(
-            left = (insets?.left ?: 0).toFloat(),
-            top = (insets?.top ?: 0).toFloat(),
-            right = (insets?.right ?: 0).toFloat(),
-            bottom = (insets?.bottom ?: 0).toFloat(),
+            left = 0f,
+            top = safe.top.toFloat(),
+            right = 0f,
+            bottom = safe.bottom.toFloat(),
         )
     }
 }

@@ -14,35 +14,9 @@ fun QuickSearchIndex.ensureContacts() {
     if (contactsLoaded) return
     contactsLoaded = true
     if (!hasContactsPermission()) return
-    val list = mutableListOf<ContactRow>()
-    runCatching {
-        val uri = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
-        val projection = arrayOf(
-            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-            android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
-        )
-        context.contentResolver.query(
-            uri,
-            projection,
-            null,
-            null,
-            "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC",
-        )?.use { cursor ->
-            val nameIdx = cursor.getColumnIndex(
-                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-            )
-            val numIdx = cursor.getColumnIndex(
-                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
-            )
-            while (cursor.moveToNext() && list.size < 2000) {
-                val name = cursor.getString(nameIdx)?.trim().orEmpty()
-                val number = cursor.getString(numIdx)?.trim().orEmpty()
-                if (name.isNotEmpty() && number.isNotEmpty()) {
-                    list.add(ContactRow(name, number))
-                }
-            }
-        }
-    }
+    val list = runCatching { hunoia.luno.bridge.system.QuickSearchStore.queryContacts(context) }
+        .getOrDefault(emptyList())
+        .map { ContactRow(it.name, it.number) }
     contacts = list.distinctBy { it.name to it.number }
     for (c in contacts) {
         AppSearch.buildIndex(c.name)
@@ -106,29 +80,9 @@ fun QuickSearchIndex.ensureMedia(
     val videoOk = loadGallery && hasMediaPermission(android.Manifest.permission.READ_MEDIA_VIDEO)
     if (audioOk && !audioTried) {
         audioTried = true
-        val list = mutableListOf<AudioTrackRow>()
-        runCatching {
-            val uri = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-            val projection = arrayOf(
-                android.provider.MediaStore.Audio.Media._ID,
-                android.provider.MediaStore.Audio.Media.TITLE,
-                android.provider.MediaStore.Audio.Media.ARTIST,
-            )
-            val sort = "${android.provider.MediaStore.Audio.Media.TITLE} ASC"
-            context.contentResolver.query(uri, projection, null, null, sort)?.use { c ->
-                val idIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media._ID)
-                val titleIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media.TITLE)
-                val artistIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media.ARTIST)
-                while (c.moveToNext() && list.size < 3000) {
-                    val title = c.getString(titleIdx)?.trim().orEmpty()
-                    if (title.isEmpty()) continue
-                    val id = c.getLong(idIdx)
-                    val artist = c.getString(artistIdx)?.trim().orEmpty()
-                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
-                    list.add(AudioTrackRow(title, artist, contentUri))
-                }
-            }
-        }
+        val list = runCatching { hunoia.luno.bridge.system.QuickSearchStore.queryAudio(context) }
+            .getOrDefault(emptyList())
+            .map { AudioTrackRow(it.title, it.artist, it.contentUri) }
         tracks = list.distinctBy { it.title to it.artist }
         for (t in tracks) {
             AppSearch.buildIndex(t.title)
@@ -137,75 +91,20 @@ fun QuickSearchIndex.ensureMedia(
     }
     if ((imageOk || videoOk) && !galleryTried) {
         galleryTried = true
-        val list = mutableListOf<MediaFileRow>()
-        runCatching {
-            val uri = android.provider.MediaStore.Files.getContentUri("external")
-            val projection = arrayOf(
-                android.provider.MediaStore.Files.FileColumns._ID,
-                android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
-                android.provider.MediaStore.Files.FileColumns.MIME_TYPE,
-                android.provider.MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
-                android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED,
-            )
-            // 图库只取图片/视频（音频归音乐，文档归 DocFile，三方互斥不重复）。
-            val sel = StringBuilder("(")
-            if (imageOk) sel.append("${android.provider.MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'image/%'")
-            if (imageOk && videoOk) sel.append(" OR ")
-            if (videoOk) sel.append("${android.provider.MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'video/%'")
-            sel.append(")")
-            val sort = "${android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
-            context.contentResolver.query(uri, projection, sel.toString(), null, sort)?.use { c ->
-                val idIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns._ID)
-                val nameIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME)
-                val mimeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.MIME_TYPE)
-                val bucketIdx = c.getColumnIndex(android.provider.MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
-                val modIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED)
-                while (c.moveToNext() && list.size < 5000) {
-                    val name = c.getString(nameIdx)?.trim().orEmpty()
-                    if (name.isEmpty()) continue
-                    val id = c.getLong(idIdx)
-                    val mime = c.getString(mimeIdx).orEmpty()
-                    val bucket = c.getString(bucketIdx)?.trim().orEmpty()
-                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
-                    list.add(MediaFileRow(name, bucket, contentUri, mime, c.getLong(modIdx)))
-                }
-            }
+        // 图库只取图片/视频（音频归音乐，文档归 DocFile，三方互斥不重复）。
+        val list = runCatching {
+            hunoia.luno.bridge.system.QuickSearchStore.queryGallery(context, image = imageOk, video = videoOk)
+        }.getOrDefault(emptyList()).map {
+            MediaFileRow(it.name, it.bucket, it.contentUri, it.mime, it.modifiedAtMs)
         }
         mediaFiles = list.distinctBy { it.uri }
         for (f in mediaFiles) AppSearch.buildIndex(f.name)
     }
     if (loadDocs && hasAllFilesAccess() && !docsTried) {
         docsTried = true
-        val list = mutableListOf<DocFileRow>()
-        runCatching {
-            val uri = android.provider.MediaStore.Files.getContentUri("external")
-            val projection = arrayOf(
-                android.provider.MediaStore.Files.FileColumns._ID,
-                android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
-                android.provider.MediaStore.Files.FileColumns.MIME_TYPE,
-                android.provider.MediaStore.Files.FileColumns.SIZE,
-                android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED,
-            )
-            val mt = android.provider.MediaStore.Files.FileColumns.MIME_TYPE
-            val sel = "($mt NOT LIKE 'image/%' AND $mt NOT LIKE 'video/%' AND $mt NOT LIKE 'audio/%')"
-            val sort = "${android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
-            context.contentResolver.query(uri, projection, sel, null, sort)?.use { c ->
-                val idIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns._ID)
-                val nameIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME)
-                val mimeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.MIME_TYPE)
-                val sizeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.SIZE)
-                val modIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED)
-                while (c.moveToNext() && list.size < 5000) {
-                    val name = c.getString(nameIdx)?.trim().orEmpty()
-                    if (name.isEmpty()) continue
-                    val id = c.getLong(idIdx)
-                    val mime = c.getString(mimeIdx).orEmpty()
-                    val sizeText = formatSize(c.getLong(sizeIdx))
-                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
-                    list.add(DocFileRow(name, sizeText, contentUri, mime, c.getLong(modIdx)))
-                }
-            }
-        }
+        val list = runCatching { hunoia.luno.bridge.system.QuickSearchStore.queryDocs(context) }
+            .getOrDefault(emptyList())
+            .map { DocFileRow(it.name, formatSize(it.sizeBytes), it.contentUri, it.mime, it.modifiedAtMs) }
         docs = list.distinctBy { it.uri }
         for (d in docs) AppSearch.buildIndex(d.name)
     }
@@ -287,37 +186,9 @@ fun QuickSearchIndex.ensureSms() {
     if (smsTried) return
     smsTried = true
     if (!hasMediaPermission(android.Manifest.permission.READ_SMS)) return
-    val list = mutableListOf<SmsRow>()
-    runCatching {
-        val uri = android.provider.Telephony.Sms.Inbox.CONTENT_URI
-        val proj = arrayOf(
-            android.provider.Telephony.Sms.ADDRESS,
-            android.provider.Telephony.Sms.BODY,
-            android.provider.Telephony.Sms.DATE,
-        )
-        context.contentResolver.query(
-            uri,
-            proj,
-            null,
-            null,
-            "${android.provider.Telephony.Sms.DATE} DESC",
-        )?.use { c ->
-            val aIdx = c.getColumnIndex(android.provider.Telephony.Sms.ADDRESS)
-            val bIdx = c.getColumnIndex(android.provider.Telephony.Sms.BODY)
-            val dIdx = c.getColumnIndex(android.provider.Telephony.Sms.DATE)
-            while (c.moveToNext() && list.size < 500) {
-                val body = c.getString(bIdx)?.trim().orEmpty()
-                if (body.isEmpty()) continue
-                list.add(
-                    SmsRow(
-                        c.getString(aIdx)?.trim().orEmpty(),
-                        body,
-                        formatTime(c.getLong(dIdx)),
-                    ),
-                )
-            }
-        }
-    }
+    val list = runCatching { hunoia.luno.bridge.system.QuickSearchStore.querySms(context) }
+        .getOrDefault(emptyList())
+        .map { SmsRow(it.address, it.body, formatTime(it.dateMillis)) }
     smsList = list
     for (m in smsList) {
         AppSearch.buildIndex(m.address)
@@ -330,47 +201,26 @@ fun QuickSearchIndex.ensureCalls() {
     if (callsTried) return
     callsTried = true
     if (!hasMediaPermission(android.Manifest.permission.READ_CALL_LOG)) return
-    val list = mutableListOf<CallRow>()
-    runCatching {
-        val uri = android.provider.CallLog.Calls.CONTENT_URI
-        val proj = arrayOf(
-            android.provider.CallLog.Calls.CACHED_NAME,
-            android.provider.CallLog.Calls.NUMBER,
-            android.provider.CallLog.Calls.TYPE,
-            android.provider.CallLog.Calls.DATE,
-        )
-        context.contentResolver.query(
-            uri,
-            proj,
-            null,
-            null,
-            "${android.provider.CallLog.Calls.DATE} DESC",
-        )?.use { c ->
-            val nIdx = c.getColumnIndex(android.provider.CallLog.Calls.CACHED_NAME)
-            val numIdx = c.getColumnIndex(android.provider.CallLog.Calls.NUMBER)
-            val tIdx = c.getColumnIndex(android.provider.CallLog.Calls.TYPE)
-            val dIdx = c.getColumnIndex(android.provider.CallLog.Calls.DATE)
-            while (c.moveToNext() && list.size < 200) {
-                val number = c.getString(numIdx)?.trim().orEmpty()
-                if (number.isEmpty()) continue
-                val typeText = when (c.getInt(tIdx)) {
-                    android.provider.CallLog.Calls.INCOMING_TYPE -> "呼入"
-                    android.provider.CallLog.Calls.OUTGOING_TYPE -> "呼出"
-                    android.provider.CallLog.Calls.MISSED_TYPE -> "未接"
-                    android.provider.CallLog.Calls.REJECTED_TYPE -> "拒接"
-                    else -> ""
-                }
-                list.add(
-                    CallRow(
-                        c.getString(nIdx)?.trim().orEmpty(),
-                        number,
-                        typeText,
-                        formatTime(c.getLong(dIdx)),
-                    ),
-                )
+    val list = runCatching { hunoia.luno.bridge.system.QuickSearchStore.queryCalls(context) }
+        .getOrDefault(emptyList())
+        .map { call ->
+            val typeText = when (call.type) {
+                hunoia.luno.bridge.system.QuickSearchStore.CallType.Incoming ->
+                    context.getString(hunoia.luno.search.R.string.quick_search_call_incoming)
+
+                hunoia.luno.bridge.system.QuickSearchStore.CallType.Outgoing ->
+                    context.getString(hunoia.luno.search.R.string.quick_search_call_outgoing)
+
+                hunoia.luno.bridge.system.QuickSearchStore.CallType.Missed ->
+                    context.getString(hunoia.luno.search.R.string.quick_search_call_missed)
+
+                hunoia.luno.bridge.system.QuickSearchStore.CallType.Rejected ->
+                    context.getString(hunoia.luno.search.R.string.quick_search_call_rejected)
+
+                hunoia.luno.bridge.system.QuickSearchStore.CallType.Unknown -> ""
             }
+            CallRow(call.name, call.number, typeText, formatTime(call.dateMillis))
         }
-    }
     callList = list
     for (c in callList) {
         AppSearch.buildIndex(c.name)
@@ -380,9 +230,11 @@ fun QuickSearchIndex.ensureCalls() {
 
 /** 通话/日历行的时间格式化：不缓存静态 formatter（Locale 变化后要跟着变）。 */
 private fun QuickSearchIndex.formatTime(millis: Long): String = runCatching {
+    val locale = java.util.Locale.getDefault()
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd HH:mm")
     java.time.Instant.ofEpochMilli(millis)
         .atZone(java.time.ZoneId.systemDefault())
-        .format(java.time.format.DateTimeFormatter.ofPattern("M月d日 HH:mm", java.util.Locale.getDefault()))
+        .format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
 }.getOrDefault("")
 
 /**

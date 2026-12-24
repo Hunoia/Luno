@@ -1,5 +1,6 @@
 package hunoia.luno.settings.notification
 
+import android.content.res.Resources
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.core.domain.IslandShareSpec
@@ -36,22 +37,22 @@ internal data class TestAction(
  */
 internal data class NotificationTestPayload(
     val kind: NotificationKind = NotificationKind.REMINDER,
-    val title: String = "记录提醒",
-    val text: String = "今天的目标进度 1/3",
-    val capsule: String = "1/3 · 提醒",
+    val title: String = "",
+    val text: String = "",
+    val capsule: String = "",
     val bigText: String = "",
-    val placeholders: List<TestPlaceholder> = defaultPlaceholders(),
+    val placeholders: List<TestPlaceholder> = emptyList(),
     val ongoing: Boolean = true,
     val progressEnabled: Boolean = false,
     val progressCount: Int = 1,
     val progressTarget: Int = 3,
-    val actions: List<TestAction> = defaultActions(),
+    val actions: List<TestAction> = emptyList(),
     val timeoutSeconds: Int = 60,
     val silent: Boolean = false,
     val shareEnabled: Boolean = false,
-    val shareTitle: String = "记录提醒",
-    val shareContent: String = "今天的目标进度 1/3",
-    val shareText: String = "记录提醒：今天的目标进度 1/3",
+    val shareTitle: String = "",
+    val shareContent: String = "",
+    val shareText: String = "",
 ) {
     val placeholderMap: Map<String, String>
         get() = placeholders
@@ -59,55 +60,78 @@ internal data class NotificationTestPayload(
             .associate { it.key.trim() to it.value }
 
     companion object {
-        fun defaultPlaceholders(): List<TestPlaceholder> = listOf(
-            TestPlaceholder("name", "记录提醒"),
+        fun defaultPlaceholders(res: Resources? = null): List<TestPlaceholder> = listOf(
+            TestPlaceholder("name", res?.getString(hunoia.luno.settings.R.string.notification_trial_default_title).orEmpty()),
             TestPlaceholder("count", "1"),
             TestPlaceholder("target", "3"),
             TestPlaceholder("streak", "5"),
             TestPlaceholder("value", "A-1234"),
-            TestPlaceholder("rule", "取餐码"),
+            TestPlaceholder("rule", res?.getString(hunoia.luno.settings.R.string.notification_trial_placeholder_rule).orEmpty()),
             TestPlaceholder("host", "example.com"),
         )
 
-        fun defaultActions(): List<TestAction> = listOf(
-            TestAction("完成", TestActionBehavior.Dismiss),
-            TestAction("稍后", TestActionBehavior.Collapse),
+        fun defaultActions(res: Resources? = null): List<TestAction> = listOf(
+            TestAction(
+                res?.getString(hunoia.luno.settings.R.string.notification_trial_action_done).orEmpty(),
+                TestActionBehavior.Dismiss,
+            ),
+            TestAction(
+                res?.getString(hunoia.luno.settings.R.string.notification_trial_action_later).orEmpty(),
+                TestActionBehavior.Collapse,
+            ),
         )
 
+        private fun localizedDefaults(res: Resources?): NotificationTestPayload {
+            val title = res?.getString(hunoia.luno.settings.R.string.notification_trial_default_title).orEmpty()
+            val text = res?.getString(hunoia.luno.settings.R.string.notification_trial_default_text).orEmpty()
+            return NotificationTestPayload(
+                title = title,
+                text = text,
+                capsule = res?.getString(hunoia.luno.settings.R.string.notification_trial_default_capsule).orEmpty(),
+                placeholders = defaultPlaceholders(res),
+                actions = defaultActions(res),
+                shareTitle = title,
+                shareContent = text,
+                shareText = res?.getString(hunoia.luno.settings.R.string.notification_trial_default_share_text).orEmpty(),
+            )
+        }
+
         /** 各形态对应的默认示例参数：让预览 / 试发一眼看出当前形态的效果。 */
-        fun forForm(form: IslandFormId): NotificationTestPayload = when (form) {
-            IslandFormId.Info -> NotificationTestPayload(
-                title = "取餐码 A-1234",
-                text = "品牌门店 · 一楼取餐台",
-                capsule = "A-1234",
-                actions = emptyList(),
-            )
+        fun forForm(form: IslandFormId, res: Resources? = null): NotificationTestPayload {
+            val base = localizedDefaults(res)
+            val pickupTitle = res?.getString(hunoia.luno.settings.R.string.notification_trial_sample_pickup_title).orEmpty()
+            val pickupText = res?.getString(hunoia.luno.settings.R.string.notification_trial_sample_pickup_text).orEmpty()
+            return when (form) {
+                IslandFormId.Info -> base.copy(
+                    title = pickupTitle,
+                    text = pickupText,
+                    capsule = "A-1234",
+                    actions = emptyList(),
+                )
 
-            IslandFormId.Action -> NotificationTestPayload(
-                title = "记录提醒",
-                text = "今天的目标进度 1/3",
-                capsule = "1/3 · 提醒",
-                actions = defaultActions(),
-            )
+                IslandFormId.Action -> base
 
-            IslandFormId.HintAction -> NotificationTestPayload(
-                title = "取餐码 A-1234",
-                text = "品牌门店 · 一楼取餐台",
-                capsule = "A-1234",
-                actions = listOf(TestAction("已完成", TestActionBehavior.Dismiss)),
-            )
+                IslandFormId.HintAction -> base.copy(
+                    title = pickupTitle,
+                    text = pickupText,
+                    capsule = "A-1234",
+                    actions = listOf(
+                        TestAction(
+                            res?.getString(hunoia.luno.settings.R.string.notification_trial_action_done_short).orEmpty(),
+                            TestActionBehavior.Dismiss,
+                        ),
+                    ),
+                )
 
-            IslandFormId.Progress -> NotificationTestPayload(
-                title = "记录提醒",
-                text = "今天的目标进度 1/3",
-                capsule = "1/3 · 提醒",
-                progressEnabled = true,
-                progressCount = 1,
-                progressTarget = 3,
-                actions = emptyList(),
-            )
+                IslandFormId.Progress -> base.copy(
+                    progressEnabled = true,
+                    progressCount = 1,
+                    progressTarget = 3,
+                    actions = emptyList(),
+                )
 
-            IslandFormId.Custom -> NotificationTestPayload()
+                IslandFormId.Custom -> base
+            }
         }
     }
 }
@@ -176,11 +200,11 @@ internal object NotificationTestCaller {
     )
 }
 
-/** 试发结果的中文标签（UI 直接展示）。 */
-internal fun NotificationPostResult.trialResultLabel(): String = when (this) {
-    NotificationPostResult.ISLAND -> "超级岛"
-    NotificationPostResult.LIVE -> "实时活动"
-    NotificationPostResult.STANDARD -> "标准通知"
-    NotificationPostResult.TOAST -> "Toast"
-    NotificationPostResult.SKIPPED -> "未发送（无权限 / 已关闭 / 构造失败）"
+/** 试发结果标签（走字符串资源，按当前语言展示）。 */
+internal fun NotificationPostResult.trialResultLabel(res: Resources): String = when (this) {
+    NotificationPostResult.ISLAND -> res.getString(hunoia.luno.settings.R.string.notification_trial_result_island)
+    NotificationPostResult.LIVE -> res.getString(hunoia.luno.settings.R.string.notification_trial_result_live)
+    NotificationPostResult.STANDARD -> res.getString(hunoia.luno.settings.R.string.notification_trial_result_standard)
+    NotificationPostResult.TOAST -> res.getString(hunoia.luno.settings.R.string.notification_trial_result_toast)
+    NotificationPostResult.SKIPPED -> res.getString(hunoia.luno.settings.R.string.notification_trial_result_skipped)
 }

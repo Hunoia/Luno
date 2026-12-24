@@ -65,11 +65,11 @@ import hunoia.luno.bridge.system.ProcessStatsSampler
 import hunoia.luno.bridge.system.SystemStatsReader
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch
-import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
@@ -141,7 +141,8 @@ internal fun SysMonitorCell(
     val accentCpu = MaterialTheme.colorScheme.tertiary
     val scope = rememberCoroutineScope()
 
-    val status by ShizukuManager.statusFlow.collectAsState()
+    val shizuku = LocalFacades.current.shizuku
+    val status by shizuku.statusFlow.collectAsState(initial = shizuku.currentStatus())
     val privileged = status.isReady
     val reader = remember { SystemStatsReader(context.applicationContext) }
     val sampler = remember { ProcessStatsSampler(context.applicationContext) }
@@ -405,7 +406,7 @@ internal fun SysMonitorCell(
                     enabled = enabled,
                     accent = accentMem,
                     onCard = onCard,
-                    onClick = { scope.launch { ShizukuManager.requestPermission() } },
+                    onClick = { scope.launch { shizuku.requestPermission() } },
                 )
             }
 

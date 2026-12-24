@@ -238,6 +238,15 @@ class ActionExecutionTest {
     }
 
     @Test
+    fun `missing required text parameter is rejected before executing`() = runBlocking {
+        val executor = FakeExecutor(setOf("shell.custom"))
+        val resolver = resolver(registry(listOf(executor)))
+        val result = resolver.resolveFromLibrary(stored("shell.custom"), executorContext())
+        assertEquals(ActionFailure.InvalidParameter, (result as ActionResult.Failed).reason)
+        assertTrue(executor.executed.isEmpty())
+    }
+
+    @Test
     fun `params without templates pass through untouched`() = runBlocking {
         val executor = FakeExecutor(setOf("shell.custom"))
         val resolver = resolver(registry(listOf(executor)))

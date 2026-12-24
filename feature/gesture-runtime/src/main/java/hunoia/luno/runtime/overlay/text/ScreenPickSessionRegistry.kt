@@ -14,7 +14,12 @@ object ScreenPickSessionRegistry {
     private const val MaxEntries = 4
 
     private val entries = object : LinkedHashMap<String, ScreenPreCapture>(MaxEntries, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScreenPreCapture>?): Boolean = size > MaxEntries
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScreenPreCapture>?): Boolean {
+            if (size <= MaxEntries) return false
+            // 淘汰也要丢弃未消费的预捕获（回收截屏 bitmap），不能直接扔出表。
+            eldest?.value?.let { recycle(it) }
+            return true
+        }
     }
 
     @Synchronized

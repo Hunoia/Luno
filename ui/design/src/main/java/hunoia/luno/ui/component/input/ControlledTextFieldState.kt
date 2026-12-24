@@ -8,7 +8,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.text.TextRange
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * 受控字符串 → [TextFieldState] 的桥。
@@ -44,22 +46,33 @@ fun rememberControlledTextFieldState(
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     val latestConsumed by rememberUpdatedState(onInsertRequestConsumed)
     val latestEditConsumed by rememberUpdatedState(onTextEditCommandConsumed)
+    fun syncExternalValue(target: String) {
+        val current = state.text.toString()
+        if (current == target) return
+        // 只做大小写 / 等长归一化时保住光标位置，否则（过滤掉字符）放到末尾，与旧的
+        // value 重载口径一致：文本被外部改写时光标不会停在中间。
+        val keepCaret = current.length == target.length
+        val caret = state.selection.start
+        state.setTextAndPlaceCursorAtEnd(target)
+        if (keepCaret) {
+            state.edit { selection = TextRange(caret.coerceIn(0, target.length)) }
+        }
+    }
     LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }.collect { text ->
-            if (text != latestValue) latestOnValueChange(text)
+        snapshotFlow { state.text.toString() }.collectLatest { text ->
+            if (text != latestValue) {
+                latestOnValueChange(text)
+                // 父级拒绝 onValueChange 时 value 不变，LaunchedEffect(state, value) 不会重跑：
+                // 等两帧让父级重组完成后仍与受控值不一致，就把输入框回落到受控值。
+                withFrameNanos { }
+                withFrameNanos { }
+                val controlled = latestValue
+                if (state.text.toString() != controlled) syncExternalValue(controlled)
+            }
         }
     }
     LaunchedEffect(state, value) {
-        val current = state.text.toString()
-        if (current == value) return@LaunchedEffect
-        // 只做大小写 / 等长归一化时保住光标位置，否则（过滤掉字符）放到末尾，与旧的
-        // value 重载口径一致：文本被外部改写时光标不会停在中间。
-        val keepCaret = current.length == value.length
-        val caret = state.selection.start
-        state.setTextAndPlaceCursorAtEnd(value)
-        if (keepCaret) {
-            state.edit { selection = TextRange(caret.coerceIn(0, value.length)) }
-        }
+        syncExternalValue(value)
     }
     LaunchedEffect(insertRequest, insertWrapsSelection) {
         if (insertRequest.isNullOrEmpty()) return@LaunchedEffect

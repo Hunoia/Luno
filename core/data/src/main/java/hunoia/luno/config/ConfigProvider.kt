@@ -61,6 +61,7 @@ object ConfigProvider {
     private val quickAppLauncherCache = SettingsFlowCache { QuickAppLauncherSettings() }
     private val globalGestureCache = SettingsFlowCache { GlobalGestureSettings() }
     private val todoCache = SettingsFlowCache { TodoConfig() }
+    private val autoBackupCache = SettingsFlowCache { AutoBackupSettings() }
 
     fun latestInitialSettings(): InitialSettings = initialCache.latest()
 
@@ -83,6 +84,8 @@ object ConfigProvider {
     fun latestGlobalGestureSettings(): GlobalGestureSettings = globalGestureCache.latest()
 
     fun latestTodoConfig(): TodoConfig = todoCache.latest()
+
+    fun latestAutoBackupSettings(): AutoBackupSettings = autoBackupCache.latest()
 
     val initialSettings: Flow<InitialSettings> = initialCache.observe(stores.initialSettings)
     val advancedSettings: Flow<AdvancedSettings> = advancedCache.observe(stores.advancedSettings.map { it.withValidHomeNavigation() })
@@ -113,7 +116,7 @@ object ConfigProvider {
     val clipboardSettings: Flow<ClipboardSettings> = stores.clipboardSettings
 
     /** 定时自动备份状态：设备本地派生数据，不进备份、不被 resetAll 清掉。 */
-    val autoBackup: Flow<AutoBackupSettings> = stores.autoBackup
+    val autoBackup: Flow<AutoBackupSettings> = autoBackupCache.observe(stores.autoBackup)
 
     /** 应用冻结：一键名单（不含系统禁用状态）。 */
     val appControlSettings: Flow<AppControlSettings> = stores.appControlSettings
@@ -154,7 +157,7 @@ object ConfigProvider {
         .first()
         .coerced()
 
-    suspend fun getAutoBackup(): AutoBackupSettings = stores._autoBackup.data.first().coerced()
+    suspend fun getAutoBackup(): AutoBackupSettings = stores._autoBackup.data.first().coerced().also(autoBackupCache::publish)
 
     suspend fun getDynamicShortcutRefs(): DynamicShortcutRefs = stores._dynamicShortcutRefs.data.first()
 
@@ -173,7 +176,7 @@ object ConfigProvider {
     }
 
     /** 写回后返回收敛过的新值：执行时刻 / 保留份数越界不会落盘。 */
-    suspend fun updateAutoBackup(transform: suspend (AutoBackupSettings) -> AutoBackupSettings): AutoBackupSettings = stores._autoBackup.updateData { transform(it).coerced() }
+    suspend fun updateAutoBackup(transform: suspend (AutoBackupSettings) -> AutoBackupSettings): AutoBackupSettings = stores._autoBackup.updateData { transform(it).coerced() }.also(autoBackupCache::publish)
 
     suspend fun updateInitialSettings(transform: suspend (InitialSettings) -> InitialSettings) {
         stores._initialSettings.updateData(transform)

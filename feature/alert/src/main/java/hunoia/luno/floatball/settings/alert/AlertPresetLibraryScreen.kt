@@ -23,6 +23,7 @@ import hunoia.luno.config.model.alert.AlertLayerCategory
 import hunoia.luno.config.model.alert.AlertLibraryExport
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.readBytesLimited
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -117,8 +118,7 @@ fun AlertPresetLibraryScreen(
             val decoded = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.use { stream ->
-                        val bytes = stream.readBytes()
-                        if (bytes.size > AlertLibraryImportMaxBytes) error("file too large")
+                        val bytes = stream.readBytesLimited(AlertLibraryImportMaxBytes)
                         JsonSerializer.globalJson.decodeFromString<AlertLibraryExport>(
                             bytes.toString(Charsets.UTF_8),
                         )

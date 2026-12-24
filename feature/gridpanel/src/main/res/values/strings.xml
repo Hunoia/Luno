@@ -274,4 +274,6 @@
         <item quantity="one">%1$d 个面板</item>
         <item quantity="other">%1$d 个面板</item>
     </plurals>
+    <string name="grid_panel_todo_group_default_title">未命名分组</string>
+    <string name="grid_panel_todo_group_progress">%1$s · %2$d/%3$d</string>
 </resources>

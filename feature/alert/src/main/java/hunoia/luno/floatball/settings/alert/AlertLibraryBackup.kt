@@ -33,12 +33,15 @@ internal fun AlertLibrary.mergeImport(export: AlertLibraryExport): AlertLibrary?
     val paletteIdMap = HashMap<String, String>()
     val paletteNames = palettes.map { it.name }.toMutableList()
     val newPalettes = palettes.toMutableList()
+    val seenPaletteIds = palettes.mapTo(mutableSetOf()) { it.id }
     export.palettes.forEach { incoming ->
-        val id = if (palettes.any { it.id == incoming.id }) {
+        // 同时对本机已有 id 与本次导入内已出现的 id 查重，避免导入文件内重复 id 留下两份。
+        val id = if (incoming.id in seenPaletteIds) {
             "custom_${UUID.randomUUID()}".also { newId -> paletteIdMap[incoming.id] = newId }
         } else {
             incoming.id
         }
+        seenPaletteIds += id
         newPalettes += incoming.copy(id = id, name = uniquePresetName(incoming.name, paletteNames))
         paletteNames += newPalettes.last().name
     }

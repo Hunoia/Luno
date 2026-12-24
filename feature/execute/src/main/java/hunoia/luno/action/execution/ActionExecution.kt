@@ -101,11 +101,12 @@ class ActionResolver(
         }
     }
 
-    /** 必填文本参数为空直接判为参数无效。 */
+    /** 必填文本参数缺失、非字符串或为空直接判为参数无效。 */
     private fun hasBlankRequiredText(
         definition: hunoia.luno.core.domain.ActionMetadata?,
         params: JsonObject,
     ): Boolean = definition?.requiredTextKeys.orEmpty().any { key ->
-        (params[key] as? JsonPrimitive)?.contentOrNull?.isBlank() == true
+        val primitive = params[key] as? JsonPrimitive
+        primitive == null || primitive.contentOrNull.isNullOrBlank()
     }
 }

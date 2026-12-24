@@ -114,6 +114,8 @@ object AccessibilityRecovery {
         hasWriteSecureSettings: Boolean,
     ): RecoveryAction {
         if (!masterSwitchOn || !hasWriteSecureSettings) return RecoveryAction.None
+        // 实例明确在线时绝不动：recentCrash 可能来自另一个进程或早已恢复，重绑会打断正常使用。
+        if (tokenPresent && instanceOnline == true) return RecoveryAction.None
         if (recentCrash) return RecoveryAction.ForceRebind
         if (!tokenPresent) return RecoveryAction.Reattach
         return if (instanceOnline == false) RecoveryAction.ForceRebind else RecoveryAction.None

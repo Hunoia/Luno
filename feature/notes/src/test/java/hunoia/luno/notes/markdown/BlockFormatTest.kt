@@ -66,6 +66,13 @@ class BlockFormatTest {
     }
 
     @Test
+    fun `caret at end of text with trailing newline formats empty last line without crashing`() {
+        val result = BlockFormat.toggle("abc\n", TextRange(4), BlockStyle.Heading)
+        val applied = "abc\n".replaceRange(result.start, result.end, result.replacement)
+        assertEquals("abc\n## ", applied)
+    }
+
+    @Test
     fun `caret inside the removed prefix clamps to the line start`() {
         assertEquals("hello" to TextRange(0), edit("## hello", TextRange(1), BlockStyle.Heading))
     }

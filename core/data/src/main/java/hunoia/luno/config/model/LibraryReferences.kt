@@ -41,7 +41,7 @@ object LibraryReferences {
         buttons.flatMap { it.actionList() }.forEach(::tally)
         subGestures.flatMap { it.actionList() }.forEach(::tally)
         globalGesture.zones.flatMap { zone -> zone.triggers.flatMap { it.storedActions } }.forEach(::tally)
-        tally(action.floatBall.tapAction)
+        action.floatBall.actionSlots().forEach(::tally)
         action.floatBall.actionAlert.bindings.keys
             .filter { it.startsWith("entry:") }
             .map { it.removePrefix("entry:") }

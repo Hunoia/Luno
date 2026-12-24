@@ -95,6 +95,21 @@ class LibraryReferencesTest {
     }
 
     @Test
+    fun `counts float ball tap long press and drop slots`() {
+        val settings =
+            ActionSettings(
+                floatBall =
+                FloatBallSettings(
+                    tapAction = libraryRef("L"),
+                    longPressAction = libraryRef("L"),
+                    dropAction = libraryRef("L"),
+                ),
+            )
+        val counts = LibraryReferences.count(settings, emptyList(), emptyList(), GlobalGestureSettings())
+        assertEquals(3, counts["L"])
+    }
+
+    @Test
     fun `ignores refs to other entries`() {
         val settings =
             ActionSettings(

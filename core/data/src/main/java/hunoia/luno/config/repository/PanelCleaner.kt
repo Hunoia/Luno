@@ -72,6 +72,8 @@ object PanelCleaner {
             floatBall =
             settings.floatBall.copy(
                 tapAction = settings.floatBall.tapAction.cleanOne(shouldRemove),
+                longPressAction = settings.floatBall.longPressAction.cleanOne(shouldRemove),
+                dropAction = settings.floatBall.dropAction.cleanOne(shouldRemove),
             ),
         )
     }

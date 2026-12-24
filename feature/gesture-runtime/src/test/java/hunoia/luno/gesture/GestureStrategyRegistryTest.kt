@@ -115,6 +115,37 @@ class GestureStrategyRegistryTest {
     }
 
     @Test
+    fun `slide hold fires on tick without another move`() {
+        // 手指静止时可能不再派发 MOVE：按截止时刻推进也要能直接点火。
+        val cfg = config()
+        val recognizer = GestureRecognizer()
+        recognizer.onDown(0L, Offset.Zero, cfg)
+        recognizer.onMove(10L, Offset(150f, 0f), cfg)
+        assertEquals(210L, recognizer.nextDeadlineMs(cfg))
+        assertEquals(
+            GestureTriggerType.SlideHold,
+            trigger(recognizer.checkTime(210L, cfg)).triggerType,
+        )
+        assertNull(recognizer.nextDeadlineMs(cfg))
+    }
+
+    @Test
+    fun `release mode hold arms on tick and clears the deadline`() {
+        val cfg = config(holdFireOnRelease = true)
+        val recognizer = GestureRecognizer()
+        recognizer.onDown(0L, Offset.Zero, cfg)
+        recognizer.onMove(10L, Offset(150f, 0f), cfg)
+        assertEquals(210L, recognizer.nextDeadlineMs(cfg))
+        assertEquals(GestureDecision.Noop, recognizer.checkTime(210L, cfg))
+        assertEquals(GestureTriggerType.SlideHold, recognizer.armedHoldType)
+        assertNull(recognizer.nextDeadlineMs(cfg))
+        assertEquals(
+            GestureTriggerType.SlideHold,
+            trigger(recognizer.onUp(250L, cfg)).triggerType,
+        )
+    }
+
+    @Test
     fun `release mode arms on move but only fires on up`() {
         val cfg = config(holdFireOnRelease = true)
         val recognizer = GestureRecognizer().apply {

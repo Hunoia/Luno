@@ -69,6 +69,20 @@ class RestoreInspectionTest {
     }
 
     @Test
+    fun `inspect lists an unreadable single-section domain as not restorable`() {
+        ensure()
+        val backup = Backup(backupFormatVersion = BackupVersions.FORMAT, initialSettings = InitialSettings())
+        val inspection =
+            BackupOperator.inspectDecoded(
+                DecodedBackup(backup, unreadableDomains = setOf(BackupDomain.NOTES)),
+            )
+        assertNull(inspection.failure)
+        val notes = inspection.domains.first { it.domain == BackupDomain.NOTES }
+        assertFalse(notes.restorable)
+        assertEquals(RestoreSkipReason.Unreadable, notes.skipReason)
+    }
+
+    @Test
     fun `inspect reports empty backup as failure`() {
         ensure()
         val inspection =

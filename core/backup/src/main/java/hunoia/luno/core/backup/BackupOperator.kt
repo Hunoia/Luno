@@ -24,7 +24,7 @@ object BackupOperator {
     /**
      * 手动备份 / 单域导出与定时自动备份共用 [backupDir] 下的固定临时文件名，
      * 同时跑会互踩（zip 写到一半被另一个调用 `deleteRecursively`）。
-     * 三者都在主进程执行，进程内互斥即可；`restore` / `importDomain` 用的是另一个目录，不参与。
+     * `restore` / `importDomain` 也共用固定的 `restoreDir`，所以同样纳入这把进程内互斥锁。
      */
     private val operationMutex = Mutex()
 
@@ -326,7 +326,10 @@ object BackupOperator {
         val present =
             BackupDomain.entries.filter { domain ->
                 BackupDomainRegistry.contains(domain) &&
-                    !BackupDomainRegistry.spec(domain).isEmpty(decoded.backup)
+                    (
+                        !BackupDomainRegistry.spec(domain).isEmpty(decoded.backup) ||
+                            domain in decoded.unreadableDomains
+                        )
             }
         if (present.isEmpty()) {
             return RestoreInspection(
@@ -356,7 +359,7 @@ object BackupOperator {
         context: Context,
         restoreFrom: Uri,
         domains: Set<BackupDomain>? = null,
-    ): RestoreOutcome {
+    ): RestoreOutcome = operationMutex.withLock {
         try {
             val restoreDirFile = File(restoreDir).also { it.mkdirs() }
             val restoreFile =
@@ -492,7 +495,7 @@ object BackupOperator {
         context: Context,
         domain: hunoia.luno.config.model.data.BackupDomain,
         restoreFrom: Uri,
-    ) {
+    ) = operationMutex.withLock {
         BuiltinBackupDomains.ensure()
         val limit = BackupDomainRegistry.maxExportBytes(domain)
         val restoreDirFile = File(restoreDir).also { it.mkdirs() }

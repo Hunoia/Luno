@@ -408,6 +408,7 @@ class ImageAnnotateActivity : ComponentActivity() {
     override fun onDestroy() {
         // 不在 onDestroy 里 recycle 底图：窗口拆除与最后一帧绘制存在竞争，
         // 回收已显示位图会提升 "trying to use a recycled bitmap" 崩溃风险；交给 GC。
+        discardPendingReplace()
         settingsJob?.cancel()
         settingsJob = null
         // 防抖窗口内退出不丢偏好：立即补一次落盘。

@@ -65,7 +65,7 @@ class TrendStatsTest {
 
     @Test
     fun `seven day baseline is relative to today`() {
-        // 今天 1/20；基线取 1/13 及之前最后一条 = 1/12。
+        // 今天 1/20；基线取 7 天前（1/13）及之前最后一条 = 1/13。
         val stats = entryFieldStats(
             listOf(
                 sample(1, 80.0),

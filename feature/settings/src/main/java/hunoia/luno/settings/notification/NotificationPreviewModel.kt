@@ -55,6 +55,8 @@ internal object NotificationPreviewModelFactory {
     fun build(
         style: NotificationStyle,
         payload: NotificationTestPayload,
+        dismissActionLabel: String = "",
+        collapseActionLabel: String = "",
     ): NotificationPreviewModel {
         val placeholders = payload.placeholderMap
         val title = NotificationTemplate.render(style.titleTemplate, payload.title, placeholders)
@@ -103,7 +105,7 @@ internal object NotificationPreviewModelFactory {
                     NotificationActionSource.PRESET_FIRST -> null
                     NotificationActionSource.PRESET_SECOND -> null
                 }
-                val fallbackTitle = source?.title ?: presetActionTitle(style, slot.source)
+                val fallbackTitle = source?.title ?: presetActionTitle(style, slot.source, dismissActionLabel, collapseActionLabel)
                 val actionTitle = NotificationTemplate.render(slot.titleTemplate, fallbackTitle, placeholders)
                 if (actionTitle.isBlank()) return@forEach
                 val presetIcon = when (slot.source) {
@@ -179,7 +181,12 @@ internal object NotificationPreviewModelFactory {
         )
     }
 
-    private fun presetActionTitle(style: NotificationStyle, source: NotificationActionSource): String {
+    private fun presetActionTitle(
+        style: NotificationStyle,
+        source: NotificationActionSource,
+        dismissActionLabel: String,
+        collapseActionLabel: String,
+    ): String {
         val index = when (source) {
             NotificationActionSource.PRESET_FIRST -> 0
             NotificationActionSource.PRESET_SECOND -> 1
@@ -188,8 +195,8 @@ internal object NotificationPreviewModelFactory {
         val preset = style.presetActions().getOrNull(index) ?: return ""
         return preset.title.ifBlank {
             when (preset.kind) {
-                PresetActionKind.DISMISS -> "关闭通知"
-                PresetActionKind.COLLAPSE -> "收起岛"
+                PresetActionKind.DISMISS -> dismissActionLabel
+                PresetActionKind.COLLAPSE -> collapseActionLabel
             }
         }
     }

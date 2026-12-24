@@ -90,6 +90,8 @@ class GlobalGestureRuntime(
         var armedAt: Long = 0L,
         var expired: Boolean = false,
         var fired: Boolean = false,
+        /** 首次进入 hold 判定带的时刻；带内抖动不重算，离开带才清空。 */
+        var holdFirstReachedAt: Long? = null,
     )
 
     private companion object {
@@ -274,8 +276,12 @@ class GlobalGestureRuntime(
             (lastPoint.x - anchor.x).toDouble(),
             (lastPoint.y - anchor.y).toDouble(),
         ).toFloat()
-        if (distance < thresholdDp * density()) return
-        val deadline = time + trigger.holdTriggerDelayMs
+        if (distance < thresholdDp * density()) {
+            candidate.holdFirstReachedAt = null
+            return
+        }
+        val first = candidate.holdFirstReachedAt ?: time.also { candidate.holdFirstReachedAt = it }
+        val deadline = first + trigger.holdTriggerDelayMs
         if (deadline < holdDeadline) holdDeadline = deadline
     }
 
@@ -423,7 +429,12 @@ class GlobalGestureRuntime(
     private fun deadlineOf(candidate: Candidate, time: Long): Long? {
         val trigger = candidate.trigger
         if (!trigger.kind.isArmedDrag) return null
-        if (!candidate.armed) return downAt + trigger.longPressDelayMs
+        if (!candidate.armed) {
+            // 长按已被拖动取消后不再有「等待就绪」期限：否则 downAt + delay 永远是过去值，
+            // scheduleTick 会以 1ms 间隔空转到抬手。
+            if (candidate.recognizer.isLongPressCanceled) return null
+            return downAt + trigger.longPressDelayMs
+        }
         if (trigger.fireOnHold) return null
         return if (trigger.dragStartTimeoutMs > 0) candidate.armedAt + trigger.dragStartTimeoutMs else null
     }

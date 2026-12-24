@@ -42,8 +42,8 @@ class OverlayWindowLogLevelGateTest {
             "core/bridge/src/main/java/hunoia/luno/bridge/ui/WindowManager.kt",
         )
 
-    /** WindowManager 上的原始调用：`wm.` / `windowManager().` 接收者，或直接调 updateViewLayout / removeViewImmediate。 */
-    private val rawWindowCall = Regex("""(?:\bwm|\.windowManager\(\))\.(?:addView|updateViewLayout|removeViewImmediate)\s*\(|\.(?:updateViewLayout|removeViewImmediate)\s*\(""")
+    /** WindowManager 上的原始调用：`wm.` / `windowManager().` 接收者，或直接调 updateViewLayout / removeView。 */
+    private val rawWindowCall = Regex("""(?:\bwm|\.windowManager\(\))\.(?:addView|updateViewLayout|removeView(?:Immediate)?)\s*\(|\.(?:updateViewLayout|removeView(?:Immediate)?)\s*\(""")
 
     @Test
     fun `挂窗改布局摘窗只经收口函数`() {

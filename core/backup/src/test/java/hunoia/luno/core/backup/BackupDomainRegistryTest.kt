@@ -1,5 +1,7 @@
 package hunoia.luno.core.backup
 
+import hunoia.luno.config.model.ClipKind
+import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
@@ -123,6 +125,76 @@ class BackupDomainRegistryTest {
         assertEquals(
             listOf(RestoreSkip(BackupDomain.GESTURE, RestoreSkipReason.Unreadable)),
             plan.skipped,
+        )
+    }
+
+    @Test
+    fun `plan reports a single-section unreadable domain even after pruning emptied it`() {
+        ensureBuiltins()
+
+        // NOTES 是单段域：坏段被剪掉后 notesConfig == null，但必须报告 Unreadable，
+        // 否则用户会以为恢复完整而笔记数据实际没回来。
+        val plan =
+            BackupDomainRegistry.plan(
+                Backup(backupFormatVersion = BackupVersions.FORMAT),
+                unreadable = setOf(BackupDomain.NOTES),
+            )
+        assertTrue(plan.isEmpty)
+        assertEquals(
+            listOf(RestoreSkip(BackupDomain.NOTES, RestoreSkipReason.Unreadable)),
+            plan.skipped,
+        )
+    }
+
+    @Test
+    fun `restore verification accepts clipboard pinned merged with local entries`() {
+        ensureBuiltins()
+
+        val backup =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                clipboardSchemaVersion = BackupVersions.CLIPBOARD,
+                clipboardPinned =
+                listOf(
+                    ClipboardEntry(id = "backup-id", kind = ClipKind.TEXT, text = "备份固定项", pinned = true, time = 1),
+                ),
+            )
+        val restored =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                clipboardSchemaVersion = BackupVersions.CLIPBOARD,
+                clipboardPinned =
+                listOf(
+                    ClipboardEntry(id = "local-id", kind = ClipKind.TEXT, text = "本机原有固定项", pinned = true, time = 2),
+                    ClipboardEntry(id = "backup-id", kind = ClipKind.TEXT, text = "备份固定项", pinned = true, time = 1),
+                ),
+            )
+        assertEquals(
+            emptyList<BackupDomain>(),
+            BackupDomainRegistry.mismatchedAfterRestore(backup, restored),
+        )
+    }
+
+    @Test
+    fun `restore verification still reports a missing clipboard pinned entry`() {
+        ensureBuiltins()
+
+        val backup =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                clipboardSchemaVersion = BackupVersions.CLIPBOARD,
+                clipboardPinned =
+                listOf(ClipboardEntry(id = "b1", kind = ClipKind.TEXT, text = "备份固定项", pinned = true)),
+            )
+        val restored =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                clipboardSchemaVersion = BackupVersions.CLIPBOARD,
+                clipboardPinned = listOf(ClipboardEntry(id = "l1", kind = ClipKind.TEXT, text = "本机固定项", pinned = true)),
+            )
+        assertEquals(
+            listOf(BackupDomain.CLIPBOARD),
+            BackupDomainRegistry.mismatchedAfterRestore(backup, restored),
         )
     }
 

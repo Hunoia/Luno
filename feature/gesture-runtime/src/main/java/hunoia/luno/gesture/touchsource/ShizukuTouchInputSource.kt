@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gesture.BuildConfig
+import hunoia.luno.gesture.R
 import hunoia.luno.gesture.touch.GetEventDevice
 import hunoia.luno.gesture.touch.GetEventParser
 import hunoia.luno.gesture.touch.TouchAction
@@ -99,26 +100,32 @@ class ShizukuTouchInputSource(
         var attempt = 0
         if (BuildConfig.DEBUG) Log.i(LOG_TAG, "touch source monitor start")
         while (scope.isActive) {
-            _status.value = ShizukuTouchStatus(ShizukuTouchStatus.State.WAITING_SHIZUKU, "等待 Shizuku 授权")
+            _status.value = ShizukuTouchStatus(
+                ShizukuTouchStatus.State.WAITING_SHIZUKU,
+                context.getString(R.string.shizuku_touch_waiting_permission),
+            )
             if (!awaitShizuku()) {
                 val backoff = backoffMs(attempt++)
                 if (BuildConfig.DEBUG) Log.w(LOG_TAG, "touch source waiting shizuku, retry in ${backoff}ms")
                 _status.value = ShizukuTouchStatus(
                     ShizukuTouchStatus.State.WAITING_SHIZUKU,
-                    "Shizuku 未运行或未授权，${backoff / 1000}s 后重试",
+                    context.getString(R.string.shizuku_touch_waiting_retry, backoff / 1000),
                 )
                 delay(backoff)
                 continue
             }
 
-            _status.value = ShizukuTouchStatus(ShizukuTouchStatus.State.SCANNING, "扫描触摸设备")
+            _status.value = ShizukuTouchStatus(
+                ShizukuTouchStatus.State.SCANNING,
+                context.getString(R.string.shizuku_touch_scanning),
+            )
             val device = scanTouchDevice()
             if (device == null) {
                 val backoff = backoffMs(attempt++)
                 if (BuildConfig.DEBUG) Log.w(LOG_TAG, "touch source scan failed, retry in ${backoff}ms")
                 _status.value = ShizukuTouchStatus(
                     ShizukuTouchStatus.State.ERROR,
-                    "未找到触摸屏设备（检查 getevent 权限），${backoff / 1000}s 后重试",
+                    context.getString(R.string.shizuku_touch_not_found, backoff / 1000),
                 )
                 delay(backoff)
                 continue
@@ -130,7 +137,7 @@ class ShizukuTouchInputSource(
             }
             _status.value = ShizukuTouchStatus(
                 state = ShizukuTouchStatus.State.STREAMING,
-                detail = "监听中：仅用于识别区全屏手势，不拦截触摸",
+                detail = context.getString(R.string.shizuku_touch_streaming),
                 deviceName = device.name.ifBlank { device.path },
             )
 
@@ -148,7 +155,7 @@ class ShizukuTouchInputSource(
                 if (BuildConfig.DEBUG) Log.w(LOG_TAG, "touch source open failed: ${opened.reason}")
                 _status.value = ShizukuTouchStatus(
                     ShizukuTouchStatus.State.ERROR,
-                    "打开 ${device.path} 失败：${opened.reason}",
+                    context.getString(R.string.shizuku_touch_open_failed, device.path, opened.reason),
                 )
                 return
             }
@@ -166,14 +173,17 @@ class ShizukuTouchInputSource(
                 .collect { frame -> dispatch(frame) }
             _status.value = ShizukuTouchStatus(
                 ShizukuTouchStatus.State.ERROR,
-                "事件流已结束：${stream.stderrText.ifBlank { "无 stderr" }}",
+                context.getString(
+                    R.string.shizuku_touch_stream_ended,
+                    stream.stderrText.ifBlank { context.getString(R.string.shizuku_touch_no_stderr) },
+                ),
             )
         } catch (t: CancellationException) {
             throw t
         } catch (t: Throwable) {
             _status.value = ShizukuTouchStatus(
                 ShizukuTouchStatus.State.ERROR,
-                "读取事件失败：${t.message ?: t.javaClass.simpleName}",
+                context.getString(R.string.shizuku_touch_read_failed, t.message ?: t.javaClass.simpleName),
             )
         }
     }

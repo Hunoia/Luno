@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,9 +21,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.config.model.records.TodoDefaultReminderMinuteOfDay
 import hunoia.luno.config.model.records.TodoGroupMaxItems
 import hunoia.luno.config.model.records.TodoGroupMaxOffsetDays
 import hunoia.luno.config.model.records.TodoGroupMaxTemplates
@@ -34,23 +41,29 @@ import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 
 @Stable
 private class TodoGroupsUiState {
     var draft by mutableStateOf<TodoGroupTemplate?>(null)
+    var original by mutableStateOf<TodoGroupTemplate?>(null)
     var editingItemId by mutableStateOf<String?>(null)
     var editingItemDraft by mutableStateOf<TodoGroupTemplateItem?>(null)
     var confirmDeleteId by mutableStateOf<String?>(null)
@@ -67,6 +80,8 @@ private class TodoGroupsUiState {
 }
 
 private const val NEW_ITEM_ID = "__new__"
+
+private val GroupItemDialogMinHeight = 240.dp
 
 /**
  * 待办组管理页（待办设置 → 待办组）：列表 + 就地编辑。
@@ -88,9 +103,14 @@ fun TodoGroupsScreen(onBack: () -> Unit) {
             templates = config.groupTemplates,
             onBack = onBack,
             onNew = {
-                ui.draft = TodoGroupTemplate(createdAt = System.currentTimeMillis())
+                val created = TodoGroupTemplate(createdAt = System.currentTimeMillis())
+                ui.original = created
+                ui.draft = created
             },
-            onEdit = { ui.draft = it },
+            onEdit = {
+                ui.original = it
+                ui.draft = it
+            },
             onMove = { id, delta -> scope.launch { TodoCenter.moveGroupTemplate(id, delta) } },
         )
     } else {
@@ -102,6 +122,7 @@ fun TodoGroupsScreen(onBack: () -> Unit) {
             draft = draft,
             existing = existing,
             canSave = canSave,
+            dirty = draft != ui.original,
             onBack = { ui.draft = null },
             onDraftChange = { ui.draft = it },
             onEditItem = { ui.editItem(it) },
@@ -241,6 +262,7 @@ private fun GroupEditorPage(
     draft: TodoGroupTemplate,
     existing: Boolean,
     canSave: Boolean,
+    dirty: Boolean,
     onBack: () -> Unit,
     onDraftChange: (TodoGroupTemplate) -> Unit,
     onEditItem: (TodoGroupTemplateItem?) -> Unit,
@@ -249,15 +271,19 @@ private fun GroupEditorPage(
     dialogs: @Composable () -> Unit,
 ) {
     val todayDayOfMonth = remember { LocalDate.now(ZoneId.systemDefault()).dayOfMonth }
+    val editGuard = rememberEditPageGuard(dirty = dirty, onBack = onBack)
     LunoPage(
         title = stringResource(if (existing) R.string.todo_group_editor_title else R.string.todo_group_new),
-        onBack = onBack,
+        onBack = editGuard.guardedBack,
         actions = {
             PressTextButton(onClick = onSave, enabled = canSave) {
                 Text(stringResource(R.string.todo_save))
             }
         },
-        dialogs = dialogs,
+        dialogs = {
+            dialogs()
+            EditDiscardDialog(editGuard)
+        },
     ) {
         list {
             block(key = "group-name") {
@@ -395,6 +421,34 @@ private fun TodoRelativeReminder.minute(): Int = normalized().minuteOfDay % 60
  * 单条子项编辑弹窗：文字、优先级、相对截止（第 N 天）、相对提醒（第 N 天 HH:mm）。
  * 不嵌套二级弹层（只有这一个）；上移 / 下移 / 删除入口也在这里，保存后才写回草稿。
  */
+private data class GroupItemDraft(
+    val text: String = "",
+    val priority: TodoPriority = TodoPriority.Low,
+    val dueOffsetText: String = "",
+    val reminderDayText: String = "",
+    val reminderTimeText: String = defaultReminderTimeText(),
+) {
+    companion object {
+        fun from(item: TodoGroupTemplateItem): GroupItemDraft = GroupItemDraft(
+            text = item.text,
+            priority = item.priority,
+            dueOffsetText = item.dueOffsetDays?.toString().orEmpty(),
+            reminderDayText = item.reminder?.offsetDays?.toString().orEmpty(),
+            reminderTimeText = item.reminder?.let {
+                val safe = it.normalized()
+                String.format(Locale.ROOT, "%02d:%02d", safe.hour(), safe.minute())
+            } ?: defaultReminderTimeText(),
+        )
+    }
+}
+
+private fun defaultReminderTimeText(): String = String.format(
+    Locale.ROOT,
+    "%02d:%02d",
+    TodoDefaultReminderMinuteOfDay / 60,
+    TodoDefaultReminderMinuteOfDay % 60,
+)
+
 @Composable
 private fun TodoGroupItemDialog(
     item: TodoGroupTemplateItem,
@@ -406,67 +460,78 @@ private fun TodoGroupItemDialog(
     onMove: (Int) -> Unit,
     onDelete: () -> Unit,
 ) {
-    var text by remember(item.id) { mutableStateOf(item.text) }
-    var priority by remember(item.id) { mutableStateOf(item.priority) }
-    var dueOffsetText by remember(item.id) { mutableStateOf(item.dueOffsetDays?.toString().orEmpty()) }
-    var reminderDayText by remember(item.id) { mutableStateOf(item.reminder?.offsetDays?.toString().orEmpty()) }
-    var reminderTimeText by remember(item.id) {
-        mutableStateOf(
-            item.reminder?.let {
-                val safe = it.normalized()
-                "%02d:%02d".format(safe.hour(), safe.minute())
-            } ?: "09:00",
-        )
-    }
-    val trimmed = text.trim()
-    val validDue = dueOffsetText.isBlank() || dueOffsetText.trim().toIntOrNull()?.let { it in 0..TodoGroupMaxOffsetDays } == true
-    val validReminder = reminderDayText.isBlank() ||
-        reminderDayText.trim().toIntOrNull()?.let { it in 0..TodoGroupMaxOffsetDays } == true
-    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+    var draft by remember(item.id) { mutableStateOf(GroupItemDraft.from(item)) }
+    val trimmed = draft.text.trim()
+    val validDue = draft.dueOffsetText.isBlank() ||
+        draft.dueOffsetText.trim().toIntOrNull()?.let { it in 0..TodoGroupMaxOffsetDays } == true
+    val validReminder = draft.reminderDayText.isBlank() ||
+        draft.reminderDayText.trim().toIntOrNull()?.let { it in 0..TodoGroupMaxOffsetDays } == true
+    val parsedMinute = parseReminderMinuteOrNull(draft.reminderTimeText)
+    val validTime = draft.reminderDayText.isBlank() || parsedMinute != null
+    val focusRequester = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val maxCardHeight =
+        (LocalConfiguration.current.screenHeightDp.dp - PageGutter * 2)
+            .coerceAtLeast(GroupItemDialogMinHeight)
+    AnchoredDialog(
+        onDismiss = onDismiss,
+        imeAutoShow = true,
+        cardModifier = Modifier
+            .heightIn(max = maxCardHeight)
+            .verticalScroll(scroll),
+    ) { dismiss ->
         Text(
             text = stringResource(if (isNew) R.string.todo_group_item_add else R.string.todo_group_item_edit),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        FocusWhenWindowReady(focusRequester)
         LunoDialogField(
-            value = text,
-            onValueChange = { text = it },
+            value = draft.text,
+            onValueChange = { draft = draft.copy(text = it) },
             label = stringResource(R.string.todo_group_item_text_label),
             placeholder = stringResource(R.string.todo_text_hint),
+            focusRequester = focusRequester,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
             PressFilterChip(
-                selected = priority == TodoPriority.Low,
-                onClick = { priority = TodoPriority.Low },
+                selected = draft.priority == TodoPriority.Low,
+                onClick = { draft = draft.copy(priority = TodoPriority.Low) },
                 label = { Text(stringResource(R.string.todo_priority_low)) },
             )
             PressFilterChip(
-                selected = priority == TodoPriority.High,
-                onClick = { priority = TodoPriority.High },
+                selected = draft.priority == TodoPriority.High,
+                onClick = { draft = draft.copy(priority = TodoPriority.High) },
                 label = { Text(stringResource(R.string.todo_priority_high)) },
             )
         }
         LunoDialogField(
-            value = dueOffsetText,
-            onValueChange = { dueOffsetText = it.filter(Char::isDigit).take(3) },
+            value = draft.dueOffsetText,
+            onValueChange = { draft = draft.copy(dueOffsetText = it.filter(Char::isDigit).take(3)) },
             label = stringResource(R.string.todo_group_item_due_label),
             placeholder = stringResource(R.string.todo_group_offset_hint),
+            isError = !validDue,
+            focusRequester = focusRequester,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         LunoDialogField(
-            value = reminderDayText,
-            onValueChange = { reminderDayText = it.filter(Char::isDigit).take(3) },
+            value = draft.reminderDayText,
+            onValueChange = { draft = draft.copy(reminderDayText = it.filter(Char::isDigit).take(3)) },
             label = stringResource(R.string.todo_group_item_reminder_day_label),
             placeholder = stringResource(R.string.todo_group_offset_hint),
+            isError = !validReminder,
+            focusRequester = focusRequester,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
-        if (reminderDayText.isNotBlank()) {
+        if (draft.reminderDayText.isNotBlank()) {
             LunoDialogField(
-                value = reminderTimeText,
-                onValueChange = { reminderTimeText = it.take(5) },
+                value = draft.reminderTimeText,
+                onValueChange = { draft = draft.copy(reminderTimeText = it.take(5)) },
                 label = stringResource(R.string.todo_group_item_reminder_time_label),
-                placeholder = "09:00",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                placeholder = defaultReminderTimeText(),
+                isError = !validTime,
+                focusRequester = focusRequester,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             )
         }
         if (!isNew) {
@@ -493,33 +558,33 @@ private fun TodoGroupItemDialog(
         SheetActionButtons(
             onDismiss = dismiss,
             onConfirm = {
-                val reminder = reminderDayText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()?.let { day ->
+                val reminder = draft.reminderDayText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()?.let { day ->
                     TodoRelativeReminder(
                         offsetDays = day.coerceIn(0, TodoGroupMaxOffsetDays),
-                        minuteOfDay = parseReminderMinute(reminderTimeText),
+                        minuteOfDay = parseReminderMinuteOrNull(draft.reminderTimeText) ?: TodoDefaultReminderMinuteOfDay,
                     )
                 }
                 onSave(
                     item.copy(
                         text = trimmed,
-                        priority = priority,
-                        dueOffsetDays = dueOffsetText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull(),
+                        priority = draft.priority,
+                        dueOffsetDays = draft.dueOffsetText.trim().takeIf { it.isNotEmpty() }?.toIntOrNull(),
                         reminder = reminder,
                     ),
                 )
                 dismiss()
             },
             confirmLabel = stringResource(R.string.todo_save),
-            confirmEnabled = trimmed.isNotEmpty() && validDue && validReminder,
+            confirmEnabled = trimmed.isNotEmpty() && validDue && validReminder && validTime,
         )
     }
 }
 
-private fun parseReminderMinute(raw: String): Int {
+private fun parseReminderMinuteOrNull(raw: String): Int? {
     val parts = raw.trim().split(":")
-    if (parts.size != 2) return hunoia.luno.config.model.records.TodoDefaultReminderMinuteOfDay
-    val hour = parts[0].toIntOrNull() ?: return hunoia.luno.config.model.records.TodoDefaultReminderMinuteOfDay
-    val minute = parts[1].toIntOrNull() ?: return hunoia.luno.config.model.records.TodoDefaultReminderMinuteOfDay
-    if (hour !in 0..23 || minute !in 0..59) return hunoia.luno.config.model.records.TodoDefaultReminderMinuteOfDay
+    if (parts.size != 2) return null
+    val hour = parts[0].toIntOrNull() ?: return null
+    val minute = parts[1].toIntOrNull() ?: return null
+    if (hour !in 0..23 || minute !in 0..59) return null
     return hour * 60 + minute
 }

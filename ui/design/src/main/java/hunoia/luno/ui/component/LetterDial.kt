@@ -48,6 +48,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import hunoia.luno.ui.theme.LetterDialApexRise
@@ -254,6 +259,18 @@ fun LetterDial(
                 .fillMaxWidth()
                 .height(gestureHeight)
                 .onSizeChanged { dialWidthPx = it.width }
+                // 自绘拨盘手势层补等效语义：读屏播报当前字母，并可经 setProgress 逐格跳转。
+                .semantics {
+                    contentDescription = entries[stripPos.roundToInt().coerceIn(0, entries.lastIndex)].label
+                    progressBarRangeInfo = ProgressBarRangeInfo(
+                        current = stripPos.coerceIn(0f, entries.lastIndex.toFloat()),
+                        range = 0f..entries.lastIndex.toFloat(),
+                    )
+                    setProgress { target ->
+                        commitPosition(target.coerceIn(0f, entries.lastIndex.toFloat()).roundToInt().toFloat())
+                        true
+                    }
+                }
                 .pointerInput(entries) {
                     awaitEachGesture {
                         val wPx = size.width.toFloat()

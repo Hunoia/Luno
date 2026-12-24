@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -149,6 +150,47 @@ fun LunoTextSlider(
     }
 }
 
+/**
+ * 滑杆共享状态管线：量程 / 档数变化重建 [rememberSliderState]，外部受控值在非拖动时回写，
+ * 拖动期间跳过回写（外部可能松手才落盘）。[LunoSlider] 与颜色滑块共用这一份实现。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberLunoSliderState(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    interactionSource: MutableInteractionSource,
+    onSyncedValue: ((Float) -> Unit)? = null,
+): SliderState {
+    val coerced = value.coerceIn(valueRange.start, valueRange.endInclusive)
+    val sliderState = key(valueRange, steps) {
+        rememberSliderState(
+            value = coerced,
+            steps = steps,
+            trackRange = valueRange,
+        )
+    }
+    var isDragging by remember { mutableStateOf(false) }
+    val latestSynced by rememberUpdatedState(onSyncedValue)
+    LaunchedEffect(coerced) {
+        if (!isDragging) {
+            sliderState.value = coerced
+            latestSynced?.invoke(coerced)
+        }
+    }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Start -> isDragging = true
+                is DragInteraction.Stop -> isDragging = false
+                is PressInteraction.Release, is PressInteraction.Cancel -> isDragging = false
+            }
+        }
+    }
+    return sliderState
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LunoSlider(
@@ -164,37 +206,18 @@ fun LunoSlider(
     val coercedValue = value.coerceIn(valueRange.start, valueRange.endInclusive)
     val interactionSource = remember { MutableInteractionSource() }
     val stepCount = steps ?: 0
-    // M3 1.5.0 起 stateless Slider 已弃用：拖动中的值由 SliderState 持有。外部 value 在
-    // onValueChangeFinished 之前不变（松手才落盘），两者靠下面的 LaunchedEffect 对齐。
-    // SliderState 只在首次组合时读 steps / trackRange，量程换了必须重建，否则拖动仍按旧范围约束。
-    val sliderState = key(valueRange, stepCount) {
-        rememberSliderState(
-            value = coercedValue,
-            steps = stepCount,
-            trackRange = valueRange,
-        )
-    }
-    var isDragging by remember { mutableStateOf(false) }
     val safeOnValueChange by rememberUpdatedState(onValueChange)
     val safeOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val safeOnLiveValueChange by rememberUpdatedState(onLiveValueChange)
-
-    LaunchedEffect(coercedValue) {
-        if (!isDragging) {
-            sliderState.value = coercedValue
-            safeOnLiveValueChange?.invoke(coercedValue)
-        }
-    }
-
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is DragInteraction.Start -> isDragging = true
-                is DragInteraction.Stop -> isDragging = false
-                is PressInteraction.Release, is PressInteraction.Cancel -> isDragging = false
-            }
-        }
-    }
+    // M3 1.5.0 起 stateless Slider 已弃用：拖动中的值由 SliderState 持有。外部 value 在
+    // onValueChangeFinished 之前不变（松手才落盘），两者靠共享 helper 里的 LaunchedEffect 对齐。
+    val sliderState = rememberLunoSliderState(
+        value = coercedValue,
+        valueRange = valueRange,
+        steps = stepCount,
+        interactionSource = interactionSource,
+        onSyncedValue = { safeOnLiveValueChange?.invoke(it) },
+    )
 
     Box(modifier = modifier) {
         Slider(
@@ -290,7 +313,7 @@ internal fun Modifier.horizontalSliderDrag(
     }
 }
 
-private fun snapToRange(
+internal fun snapToRange(
     raw: Float,
     range: ClosedFloatingPointRange<Float>,
     steps: Int,

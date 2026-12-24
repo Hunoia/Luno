@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +48,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
@@ -98,16 +98,20 @@ fun TodoEditDialog(
     // true = 宿主是透明 Activity（部件入口），弹层直接铺在 Activity 窗口里，不再套 Compose Dialog。
     inlineHost: Boolean = false,
 ) {
-    val config by TodoCenter.todoConfig.collectAsState(initial = TodoCenter.latestTodoConfig())
+    val config by TodoCenter.todoConfig.collectAsStateWithLifecycle(initialValue = TodoCenter.latestTodoConfig())
     val existing = todoId?.let { config.todoById(it) }
     var textValue by rememberSaveable(todoId, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(""))
     }
-    // 数据流到达后回填：首帧 config 尚未加载（existing=null），直接初始化会得到空串。
+    var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.Low) }
+    var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
+    // 数据流到达后回填：首帧 config 尚未加载（existing=null），直接初始化会得到空串 / 默认优先级 / 空截止日。
     var filled by rememberSaveable(todoId) { mutableStateOf(false) }
     LaunchedEffect(existing?.id) {
         if (!filled && existing != null) {
             textValue = TextFieldValue(existing.text, selection = TextRange(existing.text.length))
+            priority = existing.priority
+            dueDay = existing.dueDay
             filled = true
         }
     }
@@ -134,8 +138,6 @@ fun TodoEditDialog(
     }
     val repeat = decodeTodoRepeat(repeatState.raw)
     val todayDayOfMonth = remember { LocalDate.now(ZoneId.systemDefault()).dayOfMonth }
-    var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.Low) }
-    var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
     var dueDraft by rememberSaveable(todoId) { mutableStateOf<Long?>(null) }
     var dueExpanded by rememberSaveable(todoId) { mutableStateOf(false) }
 

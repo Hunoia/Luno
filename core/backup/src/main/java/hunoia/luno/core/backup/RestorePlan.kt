@@ -19,8 +19,8 @@ data class RestoreSkip(
 /**
  * 一次恢复的可行性结论：[allowed] 是真正会写盘的子集，[skipped] 是被跳过的域。
  *
- * 版本闸仍按域（版本号声明在域上，是唯一可信的语义判据）；段级解码失败则已在
- * [BackupCodec] 里降级为空段，不会升级成「丢一个域」。
+ * 版本闸按域（版本号声明在域上）；段级解码失败会在 [BackupCodec] 记入
+ * `unreadableDomains`，单段域同样升级成 [RestoreSkipReason.Unreadable] 整域跳过并告知用户。
  */
 data class RestorePlan(
     val allowed: Backup,

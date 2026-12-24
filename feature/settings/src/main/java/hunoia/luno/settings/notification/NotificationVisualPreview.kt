@@ -77,7 +77,12 @@ internal fun NotificationVisualPreview(
     onSelectForm: (IslandFormId) -> Unit,
     onSelectMode: (NotificationMode) -> Unit,
 ) {
-    val model = NotificationPreviewModelFactory.build(style, payload)
+    val model = NotificationPreviewModelFactory.build(
+        style = style,
+        payload = payload,
+        dismissActionLabel = stringResource(R.string.notification_preset_action_dismiss),
+        collapseActionLabel = stringResource(R.string.notification_preset_action_collapse_island),
+    )
     val menuState = rememberLunoMenuState()
     val formTitle = stringResource(
         IslandFormTemplates.all.firstOrNull { it.id == formId }?.titleRes
@@ -737,7 +742,7 @@ private fun ActionChip(
         action.buttonStyle == NotificationActionButtonStyle.FILLED_ACCENT ||
         action.buttonStyle == NotificationActionButtonStyle.FILLED_CUSTOM
     val background = when (action.buttonStyle) {
-        NotificationActionButtonStyle.FILLED_SYSTEM -> Color(0xFF3D7EFF)
+        NotificationActionButtonStyle.FILLED_SYSTEM -> MaterialTheme.colorScheme.primary
 
         NotificationActionButtonStyle.FILLED_ACCENT -> accent
 
@@ -748,7 +753,7 @@ private fun ActionChip(
     }
     val textColor = when {
         action.textColor != null -> Color(action.textColor)
-        filled -> Color.White
+        filled -> MaterialTheme.colorScheme.onPrimary
         action.buttonStyle == NotificationActionButtonStyle.TEXT_COLOR -> accent
         else -> MaterialTheme.colorScheme.onSurface
     }

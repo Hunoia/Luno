@@ -110,6 +110,20 @@ class IdempotencyCacheTest {
     }
 
     @Test
+    fun `LRU hit on an older entry does not hide its expiry`() = runBlocking {
+        val cache = cache(windowMs = 1_000)
+        run(cache, "k1")
+        now += 500
+        run(cache, "k2")
+        now += 100
+        run(cache, "k1") // 命中 k1 → 访问序移到队尾，settledAt 仍是 1000
+        now += 500 // k1 已过期（1100ms），k2 仍在窗口内（600ms）
+
+        run(cache, "k1")
+        assertEquals("过期键必须重新执行，不能被未过期的队头挡住清理", 3, executions)
+    }
+
+    @Test
     fun `条目上限按 LRU 淘汰`() = runBlocking {
         val cache = cache(maxEntries = 2)
         run(cache, "k1")

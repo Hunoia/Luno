@@ -49,8 +49,9 @@ class ScreenPreCapture internal constructor() {
 
     internal fun completeText(value: TextSnapshot?) {
         if (textDeferred.isCompleted) return
-        textValue = value
-        textDeferred.complete(value)
+        val accepted = if (discarded) null else value
+        textValue = accepted
+        textDeferred.complete(accepted)
     }
 
     internal fun completeCapture(value: PickCapture?) {
@@ -61,14 +62,18 @@ class ScreenPreCapture internal constructor() {
         captureDeferred.complete(accepted)
     }
 
-    suspend fun awaitText(timeoutMs: Long): TextSnapshot? = textValue ?: withTimeoutOrNull(timeoutMs) { textDeferred.await() }
+    suspend fun awaitText(timeoutMs: Long): TextSnapshot? = if (discarded) null else textValue ?: withTimeoutOrNull(timeoutMs) { textDeferred.await() }
 
-    suspend fun awaitCapture(timeoutMs: Long): PickCapture? = captureValue ?: withTimeoutOrNull(timeoutMs) { captureDeferred.await() }
+    suspend fun awaitCapture(timeoutMs: Long): PickCapture? = if (discarded) null else captureValue ?: withTimeoutOrNull(timeoutMs) { captureDeferred.await() }
 
     /** 注册表丢弃未消费的预捕获：位图可能还在异步路上，到了直接回收。 */
     fun discard() {
         discarded = true
         captureValue?.recycleBitmap()
+        // 已完成的 deferred 仍持有旧值：清掉快照并让 await* 见 discarded 直接返回 null，
+        // 避免消费方拿到已回收的 bitmap。
+        captureValue = null
+        textValue = null
     }
 
     private fun PickCapture.recycleBitmap() {

@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.BallCustomIcon
 import hunoia.luno.floatball.R
-import hunoia.luno.runtime.floatball.CustomBallIcon
+import hunoia.luno.ui.component.CustomBallIcon
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.MarkColorSize
