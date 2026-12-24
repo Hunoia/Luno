@@ -1,6 +1,7 @@
 package hunoia.luno.config.model.records
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -65,6 +66,50 @@ class EntryAggregateTest {
         )
         assertEquals(7.0, entry.dayValueOf(events, today)!!, 1e-9)
         assertEquals(listOf(today to 7.0), entry.dailyTotalsOf(events))
+    }
+
+    @Test
+    fun `日账本与今天值同走 dailyAggregate 口径`() {
+        fun targetEntry(aggregate: EntryDailyAggregate, target: Double = 2000.0, direction: EntryGoalDirection = EntryGoalDirection.HIGHER_IS_BETTER) = Entry(
+            id = "e",
+            name = "喝水",
+            form = EntryForm.COUNT,
+            target = EntryTarget.TARGET,
+            dailyTarget = target,
+            dailyAggregate = aggregate,
+            goalDirection = direction,
+        )
+
+        val last = targetEntry(EntryDailyAggregate.Last)
+        val lastConfig = EntryConfig(
+            entries = listOf(last),
+            events = listOf(event(today, 100L, 500.0), event(today, 200L, 500.0)),
+        )
+        assertEquals(500.0, lastConfig.dayLedger(last).countOf(today, 2000.0), 1e-9)
+        assertTrue(lastConfig.dayLedger(last).checks.isEmpty())
+
+        val mean = targetEntry(EntryDailyAggregate.Mean)
+        val meanConfig = EntryConfig(
+            entries = listOf(mean),
+            events = listOf(event(today, 100L, 500.0), event(today, 200L, 1500.0)),
+        )
+        assertEquals(1000.0, meanConfig.dayLedger(mean).countOf(today, 2000.0), 1e-9)
+
+        val sum = targetEntry(EntryDailyAggregate.Sum)
+        val sumConfig = EntryConfig(
+            entries = listOf(sum),
+            events = listOf(event(today, 100L, 1000.0), event(today, 200L, 1000.0)),
+        )
+        assertTrue(today in sumConfig.dayLedger(sum).checks)
+
+        // 越低越好 + 默认末值：同一天两次体重只取末值判定，不能把 62.5 + 62.0 求和后误判超限。
+        val weight = targetEntry(EntryDailyAggregate.Last, target = 65.0, direction = EntryGoalDirection.LOWER_IS_BETTER)
+        val weightConfig = EntryConfig(
+            entries = listOf(weight),
+            events = listOf(event(today, 100L, 62.5), event(today, 200L, 62.0)),
+        )
+        assertTrue(today in weightConfig.dayLedger(weight).checks)
+        assertTrue(weightConfig.dayLedger(weight).counts.isEmpty())
     }
 
     @Test

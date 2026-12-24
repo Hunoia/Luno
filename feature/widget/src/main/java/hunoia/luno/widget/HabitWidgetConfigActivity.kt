@@ -119,7 +119,7 @@ private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(8.dp))
-                    val candidates = config.entries.filter { it.hasCalendarSemantics }
+                    val candidates = config.entries.filter { it.hasCalendarSemantics && !it.archived }
                     if (candidates.isEmpty()) {
                         Text(
                             text = empty,

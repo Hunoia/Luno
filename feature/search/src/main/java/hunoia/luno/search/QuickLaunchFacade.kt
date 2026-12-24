@@ -19,7 +19,6 @@ import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
 import hunoia.luno.quickaccess.query.catalog.LauncherEnvironment
 import hunoia.luno.quickaccess.query.catalog.LauncherIconQuery
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
-import hunoia.luno.search.AppListRepository
 import hunoia.luno.search.query.ActivityOption
 import hunoia.luno.search.query.LauncherAppOption
 import hunoia.luno.search.query.OpenAppOrUrlQuery

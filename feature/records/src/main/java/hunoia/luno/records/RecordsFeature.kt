@@ -15,6 +15,7 @@ import hunoia.luno.notes.NoteEditScreen
 import hunoia.luno.notes.NotesArchiveScreen
 import hunoia.luno.records.ledger.LedgerAccountDetailScreen
 import hunoia.luno.records.ledger.LedgerCategoriesScreen
+import hunoia.luno.records.ledger.LedgerRulesScreen
 import hunoia.luno.records.ledger.LedgerStatsScreen
 import hunoia.luno.records.record.EntryBatchRecordScreen
 import hunoia.luno.records.record.EntryDetailScreen
@@ -135,6 +136,9 @@ object RecordsFeature : PageContributor, NavContributor {
         }
         myComposable<LedgerCategories> {
             LedgerCategoriesScreen(onBack = { navController.popBackStack() })
+        }
+        myComposable<LedgerRules> {
+            LedgerRulesScreen(onBack = { navController.popBackStack() })
         }
     }
 }

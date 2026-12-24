@@ -35,10 +35,11 @@ fun EntryPickerDialog(
     entries: List<Entry>,
     onSelect: (Entry) -> Unit,
     onDismiss: () -> Unit,
+    titleRes: Int = R.string.entry_pick_title,
 ) {
     AnchoredDialog(onDismiss = onDismiss) { dismiss ->
         Text(
-            text = stringResource(R.string.entry_pick_title),
+            text = stringResource(titleRes),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )

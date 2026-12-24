@@ -69,7 +69,6 @@ class SideGestureService :
     private var speechReceiverRegistered = false
     private val disabledPackageEnabler by lazy {
         DisabledPackageEnabler(
-            context = this,
             scopeProvider = { coroutineScope },
             log = { message ->
                 hunoia.luno.core.LunoLog

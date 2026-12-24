@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.net.toUri
-import hunoia.luno.bridge.system.AccessibilitySettings
 
 @Suppress("UNCHECKED_CAST")
 fun Context.isAccessibilitySettingsOn(clazz: Class<*>): Boolean = AccessibilitySettings.isEnabled(this, clazz as Class<out AccessibilityService>)

@@ -262,8 +262,6 @@ internal class IslandPublisher(
     private fun appIconRes(): Int = appContext.applicationInfo.icon.takeIf { it != 0 }
         ?: android.R.drawable.sym_def_app_icon
 
-    private fun escapeHtml(value: String): String = islandEscapeHtml(value)
-
     private fun colorToHtml(color: Int): String = islandColorHtml(color)
 
     internal sealed interface Result {

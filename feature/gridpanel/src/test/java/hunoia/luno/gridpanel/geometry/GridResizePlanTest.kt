@@ -1,7 +1,6 @@
 package hunoia.luno.gridpanel.geometry
 
 import hunoia.luno.config.model.GridPanelItem
-import hunoia.luno.gridpanel.geometry.planGridResize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

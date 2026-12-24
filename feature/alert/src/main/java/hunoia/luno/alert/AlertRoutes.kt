@@ -63,11 +63,6 @@ data class FloatBallAlertLayerAdd(
     val presetId: String,
 )
 
-/** 到达提示·动效独立黑名单（不复用通知胶囊黑名单）。 */
-@Keep
-@Serializable
-data object FloatBallAlertBlocklist
-
 /** 到达提示·调色板管理页（内置只读 / 自定义可编辑）。 */
 @Keep
 @Serializable

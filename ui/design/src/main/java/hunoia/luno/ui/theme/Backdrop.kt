@@ -33,7 +33,6 @@ import hunoia.luno.config.model.appearance.LayerColorSetting
 import hunoia.luno.config.model.appearance.LayerColorsSetting
 import hunoia.luno.config.model.appearance.ShadowStrength
 import hunoia.luno.config.model.appearance.layerColorsFor
-import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
 
@@ -383,7 +382,3 @@ fun Color.shiftTone(offset: Int): Color {
 fun menuItemPressedColor(): Color = MaterialTheme.colorScheme.onSurface.copy(
     alpha = if (isSystemInDarkTheme()) 0.25f else 0.40f,
 )
-
-@Composable
-@ReadOnlyComposable
-fun hazeSurfaceColor(alpha: Float = TopBarHazeAlpha): Color = raisedSurfaceColor().copy(alpha = alpha)

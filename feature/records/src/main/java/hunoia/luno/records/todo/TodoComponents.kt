@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.TodoRepeat
+import hunoia.luno.config.model.records.TodoRepeatKind
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
 import hunoia.luno.ui.component.pressClickable
@@ -232,9 +235,10 @@ internal fun TodoMetaLine(
     reminder: TodoReminder?,
     nowMillis: Long,
     today: Long,
+    repeat: TodoRepeat? = null,
 ) {
     val showPriority = priority == TodoPriority.Low
-    if (dueDay == null && !showPriority && reminder == null) return
+    if (dueDay == null && !showPriority && reminder == null && repeat == null) return
     val scheme = MaterialTheme.colorScheme
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
@@ -265,6 +269,35 @@ internal fun TodoMetaLine(
             )
         }
         reminder?.let { item -> TodoMetaReminder(reminder = item, nowMillis = nowMillis) }
+        repeat?.let { rule ->
+            TodoMetaChip(
+                text = todoRepeatLabel(rule),
+                container = trackSurfaceColor(),
+                content = scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** 待办重复摘要（编辑页入口与列表 meta 共用）。 */
+@Composable
+internal fun todoRepeatLabel(repeat: TodoRepeat): String {
+    val rule = repeat.normalized()
+    return when (rule.kind) {
+        TodoRepeatKind.DAILY -> stringResource(R.string.todo_repeat_daily)
+
+        TodoRepeatKind.WEEKDAYS -> stringResource(R.string.todo_repeat_weekdays)
+
+        TodoRepeatKind.WEEKLY -> {
+            val labels = stringArrayResource(R.array.habit_weekdays)
+            val days = rule.weekdays.sorted().joinToString(", ") { day ->
+                labels.getOrElse(day - 1) { day.toString() }
+            }
+            stringResource(R.string.todo_repeat_weekly) + " " + days
+        }
+
+        TodoRepeatKind.MONTHLY -> stringResource(R.string.todo_repeat_monthly) + " " +
+            stringResource(R.string.todo_repeat_monthly_day, rule.dayOfMonth ?: 1)
     }
 }
 

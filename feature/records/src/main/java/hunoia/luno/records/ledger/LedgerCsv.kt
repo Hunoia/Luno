@@ -287,14 +287,14 @@ private fun formatCsvAmount(minor: Long): String {
     }
 }
 
-private fun escapeCsv(value: String): String {
+internal fun escapeCsv(value: String): String {
     val needsQuote = value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }
     if (!needsQuote) return value
     return "\"" + value.replace("\"", "\"\"") + "\""
 }
 
 /** 逐字符解析 CSV，支持引号、转义引号、字段内换行、CRLF / LF。 */
-private fun parseCsvRecords(text: String): List<List<String>> {
+internal fun parseCsvRecords(text: String): List<List<String>> {
     val records = mutableListOf<List<String>>()
     var row = mutableListOf<String>()
     val field = StringBuilder()

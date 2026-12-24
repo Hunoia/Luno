@@ -53,7 +53,6 @@ fun QuickLaunchPanelCell(
 
     val enabler = remember {
         DisabledPackageEnabler(
-            context = context,
             scopeProvider = { AppContext.applicationScope!! },
             log = { message -> hunoia.luno.core.LunoLog.i(TAG, message) },
         )

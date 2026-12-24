@@ -35,10 +35,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.canCheck
 import hunoia.luno.config.model.records.currentStreakOf
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.hasCalendarSemantics
+import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
@@ -76,12 +78,12 @@ internal fun EntryHeatmapCell(
     onReconfigure: (() -> Unit)? = null,
 ) {
     val config by EntryCenter.config.collectAsState(initial = EntryCenter.latestConfig())
-    val habit = config.entryById(parseEntryWidgetParams(params)?.entryId.orEmpty())?.takeIf { it.hasCalendarSemantics }
+    val habit = config.entryById(parseEntryWidgetParams(params)?.entryId.orEmpty())?.takeIf { it.hasCalendarSemantics && !it.archived }
     val onCard = gridPanelOnCardColor
     if (habit == null) {
         EmptyEntryWidgetCell(
             modifier = modifier,
-            configHasEntries = config.entries.any { it.hasCalendarSemantics },
+            configHasEntries = config.entries.any { it.hasCalendarSemantics && !it.archived },
             enabled = enabled,
             onReconfigure = onReconfigure,
         )
@@ -91,12 +93,21 @@ internal fun EntryHeatmapCell(
     val ledger = config.dayLedger(habit)
     val checks = ledger.checks
     val counts = ledger.counts
-    val target = habit.safeDailyTarget.toInt().coerceAtLeast(1)
+    val target = habit.safeDailyTarget
     val streak = config.currentStreakOf(habit, today)
     val habitColor = habit.colorSpec.toColor()
     val context = LocalContext.current
     val closePanel = LocalGridPanelClose.current
-    val canCheckToday = canCheck(checks, today, habit.interval, today)
+    val canCheckToday = canCheck(
+        checks,
+        today,
+        habit.interval,
+        today,
+        habit.frequencyKind,
+        habit.timesPerWeek,
+        habit.weekdays,
+        ledger.skips,
+    )
     var pending by remember { mutableStateOf(false) }
     val progress = rememberConfirmProgress(
         key = true.takeIf { pending },
@@ -107,8 +118,13 @@ internal fun EntryHeatmapCell(
         if (!enabled) pending = false
     }
     val scope = rememberCoroutineScope()
+    val canAutoRecord = habit.recordAction != EntryRecordAction.OpenRecord
     val confirmHint = stringResource(
-        if (canCheckToday) R.string.grid_panel_habit_confirm_hint else R.string.grid_panel_habit_edit_hint,
+        when {
+            !canAutoRecord -> R.string.grid_panel_trend_record_hint
+            canCheckToday -> R.string.grid_panel_habit_confirm_hint
+            else -> R.string.grid_panel_habit_edit_hint
+        },
     )
 
     BoxWithConstraints(
@@ -151,7 +167,16 @@ internal fun EntryHeatmapCell(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = pluralStringResource(R.plurals.grid_panel_habit_title, streak.toInt(), habit.name, streak),
+                    text = pluralStringResource(
+                        if (habit.frequencyKind == hunoia.luno.config.model.records.EntryFrequencyKind.WEEKLY) {
+                            R.plurals.grid_panel_habit_title_weeks
+                        } else {
+                            R.plurals.grid_panel_habit_title
+                        },
+                        streak.toInt(),
+                        habit.name,
+                        streak,
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = onCard,
                     fontSize = (contentW.value * 0.11f).coerceIn(10f, 14f).sp,
@@ -171,6 +196,14 @@ internal fun EntryHeatmapCell(
                                 when {
                                     !canCheckToday -> {
                                         context.startActivity(EntryExtras.detailIntent(context, habit.id))
+                                        closePanel()
+                                    }
+
+                                    !canAutoRecord -> {
+                                        // 直接录入的计数项：不能自动写值，打开录入弹层（与记一笔同口径）。
+                                        context.startActivity(
+                                            EntryExtras.detailIntent(context, habit.id, openRecord = true),
+                                        )
                                         closePanel()
                                     }
 

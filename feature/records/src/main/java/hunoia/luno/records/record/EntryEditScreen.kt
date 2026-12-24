@@ -2,7 +2,10 @@ package hunoia.luno.records.record
 
 import android.os.Bundle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -21,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
@@ -28,10 +32,12 @@ import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryDailyAggregate
 import hunoia.luno.config.model.records.EntryDefaultSnoozeMinutes
 import hunoia.luno.config.model.records.EntryField
 import hunoia.luno.config.model.records.EntryFieldKind
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryFrequencyKind
 import hunoia.luno.config.model.records.EntryGoalDirection
 import hunoia.luno.config.model.records.EntryInputMode
 import hunoia.luno.config.model.records.EntryMaxDailyTarget
@@ -41,10 +47,12 @@ import hunoia.luno.config.model.records.EntryMaxMeasuredFields
 import hunoia.luno.config.model.records.EntryMaxReminders
 import hunoia.luno.config.model.records.EntryMaxSnoozeMinutes
 import hunoia.luno.config.model.records.EntryMaxSteps
+import hunoia.luno.config.model.records.EntryMaxValue
 import hunoia.luno.config.model.records.EntryMinSnoozeMinutes
 import hunoia.luno.config.model.records.EntryReminderTime
 import hunoia.luno.config.model.records.EntryStep
 import hunoia.luno.config.model.records.EntryTarget
+import hunoia.luno.config.model.records.entryTemplates
 import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.config.model.records.normalizeReminderTimes
 import hunoia.luno.core.domain.JsonSerializer
@@ -56,6 +64,7 @@ import hunoia.luno.records.ui.SnoozeDurationDialog
 import hunoia.luno.records.ui.snoozeDurationLabel
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
@@ -71,6 +80,7 @@ import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.MarkColorSize
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -116,6 +126,13 @@ fun EntryEditScreen(
     )
     val shownForm = state.form?.let { EntryForm.valueOf(it) } ?: baseEntry?.form ?: EntryForm.CHECK
     val shownInterval = state.interval ?: baseEntry?.interval ?: 1
+    val shownFrequencyKind = state.frequencyKind?.let { EntryFrequencyKind.valueOf(it) }
+        ?: baseEntry?.frequencyKind ?: EntryFrequencyKind.INTERVAL
+    val shownTimesPerWeek = state.timesPerWeek ?: baseEntry?.timesPerWeek ?: 3
+    val shownWeekdays = (state.weekdays ?: baseEntry?.weekdays?.toList() ?: listOf(1))
+        .filter { it in 1..7 }
+        .toSet()
+        .ifEmpty { setOf(1) }
     // 录入方式由步长档位派生：null = 未改（沿用原记录项），空 = 直接录入，非空 = 步进。
     val shownInputMode = state.steps?.let {
         if (it.isEmpty()) EntryInputMode.Direct else EntryInputMode.Step
@@ -125,10 +142,13 @@ fun EntryEditScreen(
     val shownDailyTarget = state.dailyTarget?.toInt()
         ?: baseEntry?.dailyTarget?.toInt()?.coerceAtLeast(1)
         ?: 1
+    // 计数数量目标的 Double 值（打卡仍用上面的整数 shownDailyTarget 走滑杆 / 每日 N 次）。
+    val shownDailyTargetValue = state.dailyTarget ?: baseEntry?.dailyTarget?.coerceAtLeast(1e-9) ?: 1.0
     val shownSteps = state.steps
         ?: baseEntry?.safeSteps?.map { it.step }?.ifEmpty { null }
         ?: listOf(1.0)
     val shownUnit = state.unit ?: baseEntry?.unit.orEmpty()
+    val countTargetSummary = formatTargetInput(shownDailyTargetValue) + shownUnit
     val shownAllowNegative = state.allowNegative ?: baseEntry?.allowNegative ?: true
     val shownTags = state.tags ?: baseEntry?.tags ?: emptyList()
     val shownReminderEnabled = state.reminderEnabled ?: baseEntry?.reminderEnabled ?: false
@@ -137,6 +157,7 @@ fun EntryEditScreen(
     val shownDirection = state.direction?.let { EntryGoalDirection.valueOf(it) }
         ?: baseEntry?.goalDirection ?: EntryGoalDirection.NEUTRAL
     val shownDecimals = state.decimals ?: baseEntry?.decimals ?: 1
+    val shownArchived = state.archived ?: baseEntry?.archived ?: false
     var editingField by remember { mutableStateOf<EntryField?>(null) }
     var showFields by remember { mutableStateOf(false) }
     val currentFields: List<EntryField> = state.fields
@@ -166,9 +187,22 @@ fun EntryEditScreen(
             form = form,
             target = target,
             interval = (state.interval ?: seed.interval).coerceIn(1, 30),
+            frequencyKind = state.frequencyKind?.let { EntryFrequencyKind.valueOf(it) } ?: seed.frequencyKind,
+            timesPerWeek = (state.timesPerWeek ?: seed.timesPerWeek).coerceIn(1, 7),
+            weekdays = (state.weekdays?.takeIf { it.isNotEmpty() } ?: seed.weekdays.toList())
+                .filter { it in 1..7 }
+                .toSet(),
             dailyTarget = when (target) {
-                EntryTarget.TARGET -> dailyTarget.coerceIn(1.0, EntryMaxDailyTarget.toDouble())
+                // 打卡「每日 N 次」是次数（≤20）；计数的 TARGET 是数值目标（≤EntryMaxValue，可带小数）。
+                EntryTarget.TARGET ->
+                    if (form == EntryForm.CHECK) {
+                        dailyTarget.coerceIn(1.0, EntryMaxDailyTarget.toDouble())
+                    } else {
+                        dailyTarget.coerceIn(1e-9, EntryMaxValue)
+                    }
+
                 EntryTarget.DONE -> 1.0
+
                 EntryTarget.LOG_ONLY -> 0.0
             },
             steps = if (form == EntryForm.COUNT && inputMode == EntryInputMode.Step) {
@@ -200,6 +234,8 @@ fun EntryEditScreen(
             },
             snoozeMinutes = (state.snoozeMinutes ?: seed.snoozeMinutes)
                 .coerceIn(EntryMinSnoozeMinutes, EntryMaxSnoozeMinutes),
+            archived = state.archived ?: seed.archived,
+            dailyAggregate = state.dailyAggregate?.let { EntryDailyAggregate.valueOf(it) } ?: seed.dailyAggregate,
         ).normalized()
     }
 
@@ -322,15 +358,16 @@ fun EntryEditScreen(
                 HabitTimePickerDialog(
                     initialHour = initial.hour,
                     initialMinute = initial.minute,
+                    initialWeekdays = initial.weekdays,
                     onDismiss = { state.dialog = null },
-                    onConfirm = { hour, minute ->
+                    onConfirm = { hour, minute, weekdays ->
                         val index = dialog.reminderIndex
                         val updated = if (index != null && index in shownReminders.indices) {
                             shownReminders.toMutableList().also {
-                                it[index] = EntryReminderTime(hour, minute)
+                                it[index] = EntryReminderTime(hour, minute, weekdays)
                             }
                         } else {
-                            shownReminders + EntryReminderTime(hour, minute)
+                            shownReminders + EntryReminderTime(hour, minute, weekdays)
                         }
                         state.reminders = normalizeReminderTimes(updated)
                         state.dialog = null
@@ -408,6 +445,63 @@ fun EntryEditScreen(
                     onDismiss = { state.dialog = null },
                 )
             }
+            if (dialog == EntryEditDialog.Weekdays) {
+                EntryWeekdaysDialog(
+                    initial = shownWeekdays,
+                    onDismiss = { state.dialog = null },
+                    onConfirm = { selected ->
+                        state.frequencyKind = EntryFrequencyKind.WEEKDAYS.name
+                        state.weekdays = selected.sorted()
+                        state.dialog = null
+                    },
+                )
+            }
+            if (dialog == EntryEditDialog.Template) {
+                EntryPickerDialog(
+                    entries = entryTemplates.map { template ->
+                        template.entry.copy(name = stringResource(templateNameRes(template.key)))
+                    },
+                    titleRes = R.string.entry_template_pick_title,
+                    onSelect = { picked ->
+                        state.name = picked.name
+                        state.form = picked.form.name
+                        state.targetMode = picked.target.name
+                        state.dailyTarget = picked.dailyTarget
+                        state.steps = if (picked.form == EntryForm.COUNT) picked.safeSteps.map { it.step } else emptyList()
+                        state.stepIndex = 0
+                        state.unit = picked.unit
+                        state.decimals = picked.decimals
+                        state.direction = picked.goalDirection.name
+                        state.allowNegative = picked.allowNegative
+                        state.interval = picked.interval
+                        state.frequencyKind = picked.frequencyKind.name
+                        state.timesPerWeek = picked.timesPerWeek
+                        state.weekdays = picked.weekdays.toList().ifEmpty { listOf(1) }
+                        state.dailyAggregate = picked.dailyAggregate.name
+                        state.dialog = null
+                    },
+                    onDismiss = { state.dialog = null },
+                )
+            }
+            if (dialog == EntryEditDialog.CountTarget) {
+                EntryTextInputDialog(
+                    title = stringResource(R.string.entry_target_value),
+                    label = stringResource(R.string.entry_target_value),
+                    placeholder = "8",
+                    initial = formatTargetInput(state.dailyTarget ?: shownDailyTargetValue),
+                    validate = { raw ->
+                        val value = parsePositiveTarget(raw)
+                        if (value == null) {
+                            showToast(R.string.entry_target_invalid)
+                            null
+                        } else {
+                            state.dailyTarget = value
+                            formatTargetInput(value)
+                        }
+                    },
+                    onDismiss = { state.dialog = null },
+                )
+            }
         },
         sheets = {
             if (state.dialog == EntryEditDialog.Color) {
@@ -429,6 +523,15 @@ fun EntryEditScreen(
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
+            if (isNew) {
+                section {
+                    row(
+                        title = stringResource(R.string.entry_template),
+                        subtitle = stringResource(R.string.entry_template_desc),
+                        onClick = { state.dialog = EntryEditDialog.Template },
+                    )
+                }
+            }
             section(title = stringResource(R.string.entry_form)) {
                 EntryForm.entries.forEach { form ->
                     selectableRow(
@@ -454,6 +557,17 @@ fun EntryEditScreen(
                                 state.stepIndex = 0
                             }
                         },
+                    )
+                }
+            }
+            if (baseEntry != null) {
+                section {
+                    row(
+                        title = stringResource(
+                            if (shownArchived) R.string.entry_unarchive else R.string.entry_archive,
+                        ),
+                        subtitle = stringResource(R.string.entry_archive_desc),
+                        onClick = { state.archived = !shownArchived },
                     )
                 }
             }
@@ -562,14 +676,10 @@ fun EntryEditScreen(
                         },
                     )
                     if (shownTargetMode == EntryTarget.TARGET) {
-                        sliderRow(
-                            value = shownDailyTarget.toFloat(),
-                            onValueChange = {
-                                state.dailyTarget = it.roundToInt().coerceIn(1, EntryMaxDailyTarget).toDouble()
-                            },
-                            text = pluralStringResource(R.plurals.habit_daily_target_summary, shownDailyTarget, shownDailyTarget),
-                            valueRange = 1f..EntryMaxDailyTarget.toFloat(),
-                            steps = EntryMaxDailyTarget - 2,
+                        row(
+                            title = stringResource(R.string.entry_target_value),
+                            subtitle = countTargetSummary,
+                            onClick = { state.dialog = EntryEditDialog.CountTarget },
                         )
                     }
                 }
@@ -618,14 +728,10 @@ fun EntryEditScreen(
                         },
                     )
                     if (shownTargetMode == EntryTarget.TARGET) {
-                        sliderRow(
-                            value = shownDailyTarget.toFloat(),
-                            onValueChange = {
-                                state.dailyTarget = it.roundToInt().coerceIn(1, EntryMaxDailyTarget).toDouble()
-                            },
-                            text = pluralStringResource(R.plurals.habit_daily_target_summary, shownDailyTarget, shownDailyTarget),
-                            valueRange = 1f..EntryMaxDailyTarget.toFloat(),
-                            steps = EntryMaxDailyTarget - 2,
+                        row(
+                            title = stringResource(R.string.entry_target_value),
+                            subtitle = countTargetSummary,
+                            onClick = { state.dialog = EntryEditDialog.CountTarget },
                         )
                     }
                 }
@@ -718,15 +824,50 @@ fun EntryEditScreen(
             }
             if (shownForm == EntryForm.CHECK || shownForm == EntryForm.COUNT) {
                 section(title = stringResource(R.string.entry_interval)) {
-                    sliderRow(
-                        value = shownInterval.toFloat(),
-                        onValueChange = {
-                            state.interval = it.roundToInt().coerceIn(1, 30)
-                        },
-                        text = pluralStringResource(R.plurals.habit_interval_summary, shownInterval, shownInterval),
-                        valueRange = 1f..30f,
-                        steps = 28,
-                    )
+                    EntryFrequencyKind.entries.forEach { kind ->
+                        selectableRow(
+                            title = stringResource(entryFrequencyLabelRes(kind)),
+                            subtitle = stringResource(entryFrequencyDescRes(kind)),
+                            selected = kind == shownFrequencyKind,
+                            singleSelect = true,
+                            onSelectedChange = {
+                                if (kind != shownFrequencyKind) {
+                                    state.frequencyKind = kind.name
+                                    if (kind == EntryFrequencyKind.WEEKDAYS && (state.weekdays ?: baseEntry?.weekdays?.toList()).isNullOrEmpty()) {
+                                        state.weekdays = listOf(1)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    when (shownFrequencyKind) {
+                        EntryFrequencyKind.INTERVAL -> sliderRow(
+                            value = shownInterval.toFloat(),
+                            onValueChange = {
+                                state.interval = it.roundToInt().coerceIn(1, 30)
+                            },
+                            text = pluralStringResource(R.plurals.habit_interval_summary, shownInterval, shownInterval),
+                            valueRange = 1f..30f,
+                            steps = 28,
+                        )
+
+                        EntryFrequencyKind.WEEKLY -> sliderRow(
+                            value = shownTimesPerWeek.toFloat(),
+                            onValueChange = {
+                                state.frequencyKind = EntryFrequencyKind.WEEKLY.name
+                                state.timesPerWeek = it.roundToInt().coerceIn(1, 7)
+                            },
+                            text = pluralStringResource(R.plurals.habit_weekly_summary, shownTimesPerWeek, shownTimesPerWeek),
+                            valueRange = 1f..7f,
+                            steps = 5,
+                        )
+
+                        EntryFrequencyKind.WEEKDAYS -> row(
+                            title = stringResource(R.string.entry_weekdays),
+                            subtitle = weekdaySummary(shownWeekdays),
+                            onClick = { state.dialog = EntryEditDialog.Weekdays },
+                        )
+                    }
                 }
             }
             if (shownForm == EntryForm.NOTE) {
@@ -772,6 +913,7 @@ fun EntryEditScreen(
                     },
                 )
                 if (shownReminderEnabled) {
+                    val weekdayLabels = stringArrayResource(R.array.habit_weekdays)
                     shownReminders.forEachIndexed { index, reminder ->
                         row(
                             title = stringResource(R.string.habit_reminder_time),
@@ -779,7 +921,13 @@ fun EntryEditScreen(
                                 R.string.habit_reminder_time_value,
                                 reminder.hour,
                                 reminder.minute,
-                            ),
+                            ) + " · " + if (reminder.weekdays.isEmpty()) {
+                                stringResource(R.string.habit_reminder_every_day)
+                            } else {
+                                reminder.weekdays.sorted().joinToString(", ") { day ->
+                                    weekdayLabels.getOrElse(day - 1) { day.toString() }
+                                }
+                            },
                             onClick = { state.dialog = EntryEditDialog.Time(index) },
                             trailing = {
                                 PressIconButton(
@@ -818,6 +966,16 @@ fun EntryEditScreen(
     }
 }
 
+/** 计数数量目标输入框的文本：整数不带 .0，否则原样（保留小数）。 */
+private fun formatTargetInput(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+
+/** 解析数量目标文本：逗号归一，须为有限正数，且不超过 [EntryMaxValue]。 */
+private fun parsePositiveTarget(text: String): Double? {
+    val value = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    if (!value.isFinite() || value <= 0.0) return null
+    return value.coerceAtMost(EntryMaxValue)
+}
+
 /** 新建 / 切换时的默认完成判定：步进默认有目标，直接录入默认只记录。 */
 private fun defaultTargetFor(form: EntryForm, inputMode: EntryInputMode): EntryTarget = when (form) {
     EntryForm.CHECK -> EntryTarget.DONE
@@ -845,6 +1003,77 @@ private fun inputModeLabelRes(mode: EntryInputMode): Int = when (mode) {
 private fun inputModeDescRes(mode: EntryInputMode): Int = when (mode) {
     EntryInputMode.Direct -> R.string.entry_input_direct_desc
     EntryInputMode.Step -> R.string.entry_input_step_desc
+}
+
+/** 模板展示名（按 key 走本地化字符串；未知 key 回退到模板自带名称）。 */
+@Composable
+private fun templateNameRes(key: String): Int = when (key) {
+    "water" -> R.string.entry_template_water
+    "wake" -> R.string.entry_template_wake
+    "reading" -> R.string.entry_template_reading
+    "weight" -> R.string.entry_template_weight
+    "coffee" -> R.string.entry_template_coffee
+    else -> R.string.entry_template
+}
+
+private fun entryFrequencyLabelRes(kind: EntryFrequencyKind): Int = when (kind) {
+    EntryFrequencyKind.INTERVAL -> R.string.entry_frequency_interval
+    EntryFrequencyKind.WEEKLY -> R.string.entry_frequency_weekly
+    EntryFrequencyKind.WEEKDAYS -> R.string.entry_frequency_weekdays
+}
+
+private fun entryFrequencyDescRes(kind: EntryFrequencyKind): Int = when (kind) {
+    EntryFrequencyKind.INTERVAL -> R.string.entry_frequency_interval_desc
+    EntryFrequencyKind.WEEKLY -> R.string.entry_frequency_weekly_desc
+    EntryFrequencyKind.WEEKDAYS -> R.string.entry_frequency_weekdays_desc
+}
+
+@Composable
+private fun weekdaySummary(days: Set<Int>): String {
+    val labels = stringArrayResource(R.array.habit_weekdays)
+    return days.sorted().joinToString(", ") { day -> labels.getOrElse(day - 1) { day.toString() } }
+}
+
+/** 打卡星期选择弹窗：1=周一…7=周日；至少保留一天。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EntryWeekdaysDialog(
+    initial: Set<Int>,
+    onDismiss: () -> Unit,
+    onConfirm: (Set<Int>) -> Unit,
+) {
+    var selected by remember(initial) { mutableStateOf(initial) }
+    val labels = stringArrayResource(R.array.habit_weekdays)
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+        Text(
+            text = stringResource(R.string.entry_weekdays_dialog_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(TileInnerPadding),
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
+        ) {
+            (1..7).forEach { day ->
+                PressFilterChip(
+                    selected = day in selected,
+                    onClick = {
+                        val next = if (day in selected) selected - day else selected + day
+                        if (next.isNotEmpty()) selected = next
+                    },
+                    label = { Text(labels.getOrElse(day - 1) { day.toString() }) },
+                )
+            }
+        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm(selected)
+                dismiss()
+            },
+            confirmLabel = stringResource(R.string.trend_save),
+        )
+    }
 }
 
 internal fun directionLabelRes(direction: EntryGoalDirection): Int = when (direction) {
@@ -894,11 +1123,14 @@ private fun EntryTextInputDialog(
 }
 
 internal sealed interface EntryEditDialog {
+    data object Weekdays : EntryEditDialog
+    data object Template : EntryEditDialog
     data object Delete : EntryEditDialog
     data object Snooze : EntryEditDialog
     data object Color : EntryEditDialog
     data object Tag : EntryEditDialog
     data object StepCustom : EntryEditDialog
+    data object CountTarget : EntryEditDialog
     data class Time(val reminderIndex: Int?) : EntryEditDialog
 }
 
@@ -923,6 +1155,11 @@ internal class EntryEditState {
     var reminderEnabled by mutableStateOf<Boolean?>(null)
     var reminders by mutableStateOf<List<EntryReminderTime>?>(null)
     var snoozeMinutes by mutableStateOf<Int?>(null)
+    var archived by mutableStateOf<Boolean?>(null)
+    var dailyAggregate by mutableStateOf<String?>(null)
+    var frequencyKind by mutableStateOf<String?>(null)
+    var timesPerWeek by mutableStateOf<Int?>(null)
+    var weekdays by mutableStateOf<List<Int>?>(null)
     var dialog by mutableStateOf<EntryEditDialog?>(null)
 }
 
@@ -946,8 +1183,17 @@ private val EntryEditStateSaver: Saver<EntryEditState, Bundle> = Saver(
             putStringArrayList("tags", state.tags?.let { ArrayList(it) })
             putString("fields", state.fields?.let { JsonSerializer.globalJson.encodeToString(ListSerializer(EntryField.serializer()), it) })
             putBoolean("reminderEnabled", state.reminderEnabled ?: false)
-            putStringArrayList("reminders", state.reminders?.map { "${it.hour}:${it.minute}" }?.let { ArrayList(it) })
+            putStringArrayList(
+                "reminders",
+                state.reminders?.map { "${it.hour}:${it.minute}:${it.weekdays.sorted().joinToString(",")}" }?.let { ArrayList(it) },
+            )
             putInt("snoozeMinutes", state.snoozeMinutes ?: -1)
+            putBoolean("archivedSet", state.archived != null)
+            putBoolean("archived", state.archived ?: false)
+            putString("dailyAggregate", state.dailyAggregate)
+            putString("frequencyKind", state.frequencyKind)
+            putInt("timesPerWeek", state.timesPerWeek ?: -1)
+            putStringArrayList("weekdays", state.weekdays?.map { it.toString() }?.let { ArrayList(it) })
         }
     },
     restore = { bundle ->
@@ -955,7 +1201,14 @@ private val EntryEditStateSaver: Saver<EntryEditState, Bundle> = Saver(
         val tags = bundle.getStringArrayList("tags")
         val reminders = bundle.getStringArrayList("reminders")?.mapNotNull { s ->
             val parts = s.split(":")
-            if (parts.size == 2) EntryReminderTime(parts[0].toIntOrNull() ?: 20, parts[1].toIntOrNull() ?: 0) else null
+            if (parts.size >= 2) {
+                val weekdays = parts.getOrNull(2).orEmpty().split(",")
+                    .mapNotNull { it.toIntOrNull() }
+                    .filterTo(LinkedHashSet()) { it in 1..7 }
+                EntryReminderTime(parts[0].toIntOrNull() ?: 20, parts[1].toIntOrNull() ?: 0, weekdays)
+            } else {
+                null
+            }
         }
         val fields = bundle.getString("fields")?.let { json ->
             runCatching {
@@ -982,6 +1235,11 @@ private val EntryEditStateSaver: Saver<EntryEditState, Bundle> = Saver(
             reminderEnabled = bundle.getBoolean("reminderEnabled", false)
             this.reminders = reminders
             snoozeMinutes = bundle.getInt("snoozeMinutes", -1).takeIf { it > 0 }
+            archived = if (bundle.getBoolean("archivedSet", false)) bundle.getBoolean("archived", false) else null
+            dailyAggregate = bundle.getString("dailyAggregate")
+            frequencyKind = bundle.getString("frequencyKind")
+            timesPerWeek = bundle.getInt("timesPerWeek", -1).takeIf { it > 0 }
+            weekdays = bundle.getStringArrayList("weekdays")?.mapNotNull { it.toIntOrNull() }
         }
     },
 )

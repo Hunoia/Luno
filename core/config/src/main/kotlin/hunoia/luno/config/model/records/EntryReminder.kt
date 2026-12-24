@@ -25,15 +25,33 @@ const val EntryDetailDays = 365
 data class EntryReminderTime(
     val hour: Int = 20,
     val minute: Int = 0,
+    /** 允许提醒的星期（1=周一…7=周日）；空 = 每天。 */
+    val weekdays: Set<Int> = emptySet(),
 ) {
     /** 当天分钟数，便于排序 / 去重 / 调度。 */
     val minutesOfDay: Int
         get() = hour.coerceIn(0, 23) * 60 + minute.coerceIn(0, 59)
+
+    /** 安全星期集合（1..7）；空 = 每天。 */
+    val safeWeekdays: Set<Int>
+        get() = weekdays.filterTo(LinkedHashSet()) { it in 1..7 }
+
+    /** 该提醒是否在 [dayEpochDay] 生效（星期过滤；空 = 每天）。 */
+    fun matchesDay(dayEpochDay: Long): Boolean {
+        val safe = safeWeekdays
+        return safe.isEmpty() || java.time.LocalDate.ofEpochDay(dayEpochDay).dayOfWeek.value in safe
+    }
 }
 
 /** 排序 + 去重 + 限流到 [EntryMaxReminders]；编辑页、调度与通知共用同一口径。 */
 fun normalizeReminderTimes(times: List<EntryReminderTime>): List<EntryReminderTime> = times
-    .map { EntryReminderTime(it.hour.coerceIn(0, 23), it.minute.coerceIn(0, 59)) }
+    .map {
+        EntryReminderTime(
+            hour = it.hour.coerceIn(0, 23),
+            minute = it.minute.coerceIn(0, 59),
+            weekdays = it.weekdays.filterTo(LinkedHashSet()) { d -> d in 1..7 },
+        )
+    }
     .distinctBy { it.minutesOfDay }
     .sortedBy { it.minutesOfDay }
     .take(EntryMaxReminders)

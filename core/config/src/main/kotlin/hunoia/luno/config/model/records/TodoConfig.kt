@@ -2,6 +2,8 @@ package hunoia.luno.config.model.records
 
 import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.YearMonth
 import java.util.UUID
 
 /** 已完成代办保留天数默认值：完成超 `now − retention` 天写时惰性裁剪，避免无限增长。 */
@@ -27,6 +29,75 @@ fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetention
  */
 @Keep
 enum class TodoPriority { Low, High }
+
+/** 待办重复规则的类别：每天 / 工作日 / 每周指定星期 / 每月指定日。 */
+@Serializable
+@Keep
+enum class TodoRepeatKind { DAILY, WEEKDAYS, WEEKLY, MONTHLY }
+
+/**
+ * 待办重复规则：完成一次后自动生成下一期。
+ *
+ * - [DAILY]：每天；
+ * - [WEEKDAYS]：周一至周五；
+ * - [WEEKLY]：每周的 [weekdays]（1=周一…7=周日，默认周一）；
+ * - [MONTHLY]：每月的 [dayOfMonth]（1..31，当月天数不足时取月末）。
+ */
+@Serializable
+@Keep
+data class TodoRepeat(
+    val kind: TodoRepeatKind = TodoRepeatKind.DAILY,
+    val weekdays: Set<Int> = emptySet(),
+    val dayOfMonth: Int? = null,
+) {
+    fun normalized(): TodoRepeat = when (kind) {
+        TodoRepeatKind.DAILY -> TodoRepeat(TodoRepeatKind.DAILY)
+
+        TodoRepeatKind.WEEKDAYS -> TodoRepeat(TodoRepeatKind.WEEKDAYS, weekdays = setOf(1, 2, 3, 4, 5))
+
+        TodoRepeatKind.WEEKLY -> TodoRepeat(
+            kind = TodoRepeatKind.WEEKLY,
+            weekdays = weekdays.filterTo(LinkedHashSet()) { it in 1..7 }.ifEmpty { setOf(1) },
+        )
+
+        TodoRepeatKind.MONTHLY -> TodoRepeat(
+            kind = TodoRepeatKind.MONTHLY,
+            dayOfMonth = (dayOfMonth ?: 1).coerceIn(1, 31),
+        )
+    }
+}
+
+/** 按 [repeat] 计算严格晚于 [anchorDay] 的下一次发生日（本地 epochDay）。 */
+fun nextTodoOccurrence(anchorDay: Long, repeat: TodoRepeat): Long {
+    val rule = repeat.normalized()
+    return when (rule.kind) {
+        TodoRepeatKind.DAILY -> anchorDay + 1
+
+        TodoRepeatKind.WEEKDAYS -> nextMatchingWeekday(anchorDay, setOf(1, 2, 3, 4, 5))
+
+        TodoRepeatKind.WEEKLY -> nextMatchingWeekday(anchorDay, rule.weekdays.ifEmpty { setOf(1) })
+
+        TodoRepeatKind.MONTHLY -> {
+            val anchor = LocalDate.ofEpochDay(anchorDay)
+            val dom = rule.dayOfMonth ?: anchor.dayOfMonth
+            var month = YearMonth.from(anchor)
+            var candidate = month.atDay(dom.coerceAtMost(month.lengthOfMonth()))
+            if (!candidate.isAfter(anchor)) {
+                month = month.plusMonths(1)
+                candidate = month.atDay(dom.coerceAtMost(month.lengthOfMonth()))
+            }
+            candidate.toEpochDay()
+        }
+    }
+}
+
+private fun nextMatchingWeekday(anchorDay: Long, allowed: Set<Int>): Long {
+    var day = anchorDay + 1
+    while (LocalDate.ofEpochDay(day).dayOfWeek.value !in allowed) day++
+    return day
+}
+
+private fun localEpochDay(millis: Long): Long = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
 /**
  * 待办提醒 ↔ 系统日历镜像的提醒归属：
@@ -83,6 +154,10 @@ data class TodoItem(
     val priority: TodoPriority = TodoPriority.Low,
     val dueDay: Long? = null,
     val importedFromCalendar: Boolean = false,
+    /** 重复规则；null = 一次性任务（默认）。 */
+    val repeat: TodoRepeat? = null,
+    /** 完成本期时自动生成的下一期待办 id（撤销完成时一并移除）。 */
+    val nextOccurrenceId: String? = null,
 ) {
 
     /**
@@ -155,11 +230,14 @@ data class TodoConfig(
      */
     fun addTodo(todo: TodoItem, index: Int = todos.size): TodoConfig {
         val at = index.coerceIn(0, todos.size)
-        if (at == todos.size) return copy(todos = todos + todo)
-        return copy(todos = todos.toMutableList().apply { add(at, todo) })
+        val safe = todo.copy(repeat = todo.repeat?.normalized(), nextOccurrenceId = null)
+        if (at == todos.size) return copy(todos = todos + safe)
+        return copy(todos = todos.toMutableList().apply { add(at, safe) })
     }
 
-    fun updateTodo(todo: TodoItem): TodoConfig = copy(todos = todos.map { if (it.id == todo.id) todo else it })
+    fun updateTodo(todo: TodoItem): TodoConfig = copy(
+        todos = todos.map { if (it.id == todo.id) todo.copy(repeat = todo.repeat?.normalized()) else it },
+    )
 
     fun deleteTodo(todoId: String): TodoConfig = copy(todos = todos.filterNot { it.id == todoId })
 
@@ -171,13 +249,52 @@ data class TodoConfig(
         todoId: String,
         done: Boolean,
         completedAt: Long = System.currentTimeMillis(),
+        completedDay: Long = localEpochDay(completedAt),
     ): TodoConfig {
         val index = todos.indexOfFirst { it.id == todoId }
         if (index < 0) return this
         val current = todos[index]
         if (current.done == done) return this
         val next = todos.toMutableList()
-        next[index] = current.copy(done = done, completedAt = if (done) completedAt else null)
+        if (!done) {
+            // 取消完成：同时移除完成当下生成的下一期（若还在），避免出现两份待办。
+            val followUpId = current.nextOccurrenceId
+            next[index] = current.copy(done = false, completedAt = null, nextOccurrenceId = null)
+            if (followUpId != null) {
+                val followIndex = next.indexOfFirst { it.id == followUpId && !it.done }
+                if (followIndex >= 0) next.removeAt(followIndex)
+            }
+            return copy(todos = next)
+        }
+        val rule = current.repeat?.normalized()
+        if (rule == null) {
+            next[index] = current.copy(done = true, completedAt = completedAt)
+            return copy(todos = next)
+        }
+        // 重复任务：完成本期 → 保留本期到已完成区，并生成下一期待办（到期日 / 提醒按偏移平移）。
+        val anchor = current.dueDay ?: current.reminder?.day ?: completedDay
+        val nextDay = nextTodoOccurrence(anchor, rule)
+        val nextReminder = current.reminder?.let { rem ->
+            val offset = if (current.dueDay != null) rem.day - current.dueDay else 0L
+            rem.copy(day = nextDay + offset)
+        }
+        val nextDue = when {
+            current.dueDay != null -> nextDay
+            current.reminder != null -> null
+            else -> nextDay
+        }
+        val followUp = current.copy(
+            id = UUID.randomUUID().toString(),
+            done = false,
+            completedAt = null,
+            createdAt = completedAt,
+            dueDay = nextDue,
+            reminder = nextReminder,
+            repeat = rule,
+            nextOccurrenceId = null,
+        )
+        next[index] = current.copy(done = true, completedAt = completedAt, repeat = rule, nextOccurrenceId = followUp.id)
+        next.add(index + 1, followUp)
         return copy(todos = next)
     }
 

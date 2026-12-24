@@ -7,10 +7,12 @@ import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.recognition.referencedNotifyPresetIds
 import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryFrequencyKind
 import hunoia.luno.config.model.records.EntryMaxSnoozeMinutes
 import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
+import hunoia.luno.config.model.records.formatEntryValue
 import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
@@ -76,14 +78,14 @@ object EntryReminderNotifier {
         id = id,
         name = name,
         colorSpec = colorSpec,
-        target = if (target == EntryTarget.TARGET) {
-            safeDailyTarget.toInt().coerceAtLeast(1)
-        } else {
-            1
-        },
+        target = if (target == EntryTarget.TARGET) safeDailyTarget else 1.0,
         snoozeMinutes = snoozeMinutes,
+        decimals = decimals,
+        unit = unit,
+        integerOnly = isCountTarget,
         // 只有能自动写值的记录项才给「+1」动作；直接录入的计数项与随记只能打开录入弹层。
         quickOnly = recordAction == EntryRecordAction.OpenRecord,
+        weeklyStreak = frequencyKind == EntryFrequencyKind.WEEKLY,
     )
 
     /** 进度测试通知：点「+1」只在内存里递增，不写配置（验进度组件 / 自动移除链路用）。 */
@@ -132,8 +134,8 @@ object EntryReminderNotifier {
             EntryReminderStatus(
                 state = HabitDayState.DUE,
                 streakDays = 0,
-                count = testProgressCount,
-                target = TEST_PROGRESS_TARGET,
+                count = testProgressCount.toDouble(),
+                target = TEST_PROGRESS_TARGET.toDouble(),
             )
         } else {
             null
@@ -208,10 +210,10 @@ object EntryReminderNotifier {
         val body = when {
             test && status == null -> app.getString(R.string.habit_reminder_test_body)
             entry.quickOnly -> app.getString(R.string.entry_reminder_quick_body, name)
-            else -> statusText(app, status)
+            else -> statusText(app, entry, status)
         }
         val target = status?.target ?: entry.target
-        val count = status?.count ?: 0
+        val count = status?.count ?: 0.0
         val accentColor = entry.colorSpec.resolveArgb(app)
         val spec =
             NotificationSpec(
@@ -223,8 +225,8 @@ object EntryReminderNotifier {
                     capsuleText = capsuleText(app, entry, status),
                     placeholders = mapOf(
                         "name" to name,
-                        "count" to count.coerceIn(0, target.coerceAtLeast(1)).toString(),
-                        "target" to target.coerceAtLeast(1).toString(),
+                        "count" to entry.formatValue(count.coerceIn(0.0, target.coerceAtLeast(1.0))),
+                        "target" to entry.formatValue(target.coerceAtLeast(1.0)),
                         "streak" to (status?.streakDays ?: 0).toString(),
                     ),
                 ),
@@ -241,8 +243,13 @@ object EntryReminderNotifier {
                     shareContent = app.getString(R.string.habit_reminder_share_content, name, body),
                 ),
                 actions = if (entry.quickOnly) emptyList() else buildActions(app, entry, day, slotMinutes, test),
-                progress = if (!entry.quickOnly && target > 1) {
-                    NotificationProgressSpec(count = count, target = target, color = accentColor)
+                progress = if (!entry.quickOnly && target > 1.0) {
+                    // 进度组件是整数比例（API 限制）：小数数量四舍五入取整，文案另走 formatValue。
+                    NotificationProgressSpec(
+                        count = kotlin.math.round(count).toInt(),
+                        target = kotlin.math.round(target).toInt(),
+                        color = accentColor,
+                    )
                 } else {
                     null
                 },
@@ -291,9 +298,9 @@ object EntryReminderNotifier {
     private fun capsuleText(app: Context, entry: EntryReminderTarget, status: EntryReminderStatus?): String {
         val name = entry.name.ifBlank { app.getString(R.string.habit_reminder_capsule) }
         if (entry.quickOnly) return name
-        val target = status?.target ?: 1
-        return if (status != null && target > 1) {
-            "${status.count.coerceIn(0, target)}/$target $name"
+        val target = status?.target ?: 1.0
+        return if (status != null && target > 1.0) {
+            "${entry.formatValue(status.count.coerceIn(0.0, target))}/${entry.formatValue(target)} $name"
         } else {
             name
         }
@@ -301,17 +308,21 @@ object EntryReminderNotifier {
 
     /** 动作文案：单次记录项点下去就是完成，多次记录项才是「+1」。 */
     private fun doneLabel(app: Context, entry: EntryReminderTarget): String = app.getString(
-        if (entry.target > 1) R.string.habit_reminder_done else R.string.habit_reminder_complete,
+        if (entry.target > 1.0) R.string.habit_reminder_done else R.string.habit_reminder_complete,
     )
 
     /** 展开态正文：状态 + 连续天数；多次记录项显示今日进度。 */
-    private fun statusText(app: Context, status: EntryReminderStatus?): String {
+    private fun statusText(app: Context, entry: EntryReminderTarget, status: EntryReminderStatus?): String {
         if (status == null) return app.getString(R.string.habit_reminder_status_plain)
-        val target = status.target.coerceAtLeast(1)
-        if (target > 1) {
-            val done = status.count.coerceIn(0, target)
+        val target = status.target.coerceAtLeast(1.0)
+        if (status.target > 1.0) {
+            val done = status.count.coerceIn(0.0, target)
             // 通知 / 岛卡片都是单行排版：只给「今日 x/y」，不拼连续天数（会换行）。
-            return app.getString(R.string.habit_reminder_status_progress_short, done, target)
+            return app.getString(
+                R.string.habit_reminder_status_progress_short,
+                entry.formatValue(done),
+                entry.formatValue(target),
+            )
         }
         return when (status.state) {
             HabitDayState.CHECKED,
@@ -321,10 +332,24 @@ object EntryReminderNotifier {
             HabitDayState.INACTIVE -> app.getString(R.string.habit_reminder_status_inactive)
 
             HabitDayState.OVERDUE ->
-                app.getString(R.string.habit_reminder_status_overdue, status.streakDays)
+                app.getString(
+                    if (entry.weeklyStreak) {
+                        R.string.habit_reminder_status_overdue_weeks
+                    } else {
+                        R.string.habit_reminder_status_overdue
+                    },
+                    status.streakDays,
+                )
 
             HabitDayState.DUE ->
-                app.getString(R.string.habit_reminder_status_due, status.streakDays)
+                app.getString(
+                    if (entry.weeklyStreak) {
+                        R.string.habit_reminder_status_due_weeks
+                    } else {
+                        R.string.habit_reminder_status_due
+                    },
+                    status.streakDays,
+                )
         }
     }
 
@@ -401,19 +426,28 @@ object EntryReminderNotifier {
         val id: String,
         val name: String,
         val colorSpec: ColorSpec,
-        val target: Int,
+        /** 当日目标：打卡 = 次数，计数 = 数量（Double，可带小数）。 */
+        val target: Double,
         val snoozeMinutes: Int,
         /** 记数 / 随记等只记录型：只提醒「今天还没记录」，不带 +1 / 推迟动作。 */
         val quickOnly: Boolean = false,
-    )
+        val decimals: Int = 0,
+        val unit: String = "",
+        /** 计数型（整数展示，不显示小数）。 */
+        val integerOnly: Boolean = true,
+        /** 连击单位是周（每周 N 次模式）。 */
+        val weeklyStreak: Boolean = false,
+    ) {
+        fun formatValue(value: Double): String = formatEntryValue(value, decimals, unit, integerOnly)
+    }
 }
 
 /** 一条提醒所需的记录项状态快照（接收器从配置派生，通知器只负责排版）。 */
 data class EntryReminderStatus(
     val state: HabitDayState,
     val streakDays: Long,
-    /** 当天已完成次数；单次记录项 = 0 / 1。 */
-    val count: Int = 0,
-    /** 当天目标次数；1 表示单次记录项。 */
-    val target: Int = 1,
+    /** 当天已完成值（次数 / 数量）；单次记录项 = 0 / 1。 */
+    val count: Double = 0.0,
+    /** 当天目标；1 表示单次记录项。 */
+    val target: Double = 1.0,
 )

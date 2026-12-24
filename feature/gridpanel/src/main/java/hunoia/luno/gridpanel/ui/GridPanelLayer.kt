@@ -60,7 +60,6 @@ import hunoia.luno.gridpanel.gesture.gridItemPressFeedback
 import hunoia.luno.gridpanel.gesture.gridLayerGestures
 import hunoia.luno.gridpanel.internal.PanelWidgetContentScope
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry
-import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.gridpanel.widget.PanelAppWidgetView
 import hunoia.luno.gridpanel.widget.WidgetLoadState
 import hunoia.luno.ui.component.PressIconButton

@@ -1,6 +1,5 @@
 package hunoia.luno.config.model.records
 
-import java.time.LocalDate
 import java.time.YearMonth
 
 /** 一个月的汇总：总支出 / 总收入 / 结余（收入 − 支出）。金额单位「分」。 */
@@ -33,9 +32,6 @@ fun ledgerMonthRange(yearMonth: YearMonth): LedgerMonthRange = LedgerMonthRange(
     startEpochDay = yearMonth.atDay(1).toEpochDay(),
     endEpochDay = yearMonth.atEndOfMonth().toEpochDay(),
 )
-
-/** epochDay → 当月（展示层月份切换用）。 */
-fun ledgerMonthOf(epochDay: Long): YearMonth = YearMonth.from(LocalDate.ofEpochDay(epochDay))
 
 /**
  * 月汇总：只统计区间内条目，支出 / 收入分列。纯函数，量级 ≤1 万条直接线性扫。
@@ -165,4 +161,47 @@ fun LedgerConfig.categoriesByRecency(direction: LedgerDirection): List<LedgerDef
             .thenBy { it.sortOrder }
             .thenBy { it.name },
     )
+}
+
+/** 一个分类的当月预算进度（支出；转账不计）。 */
+data class LedgerCategoryBudgetProgress(
+    val category: LedgerDefinition,
+    val spentMinor: Long,
+    val limitMinor: Long,
+) {
+    val remainingMinor: Long get() = limitMinor - spentMinor
+    val overLimit: Boolean get() = spentMinor > limitMinor
+
+    /** 0..1 进度（超支钳到 1；限额 <=0 视为 0）。 */
+    val progress: Float
+        get() = if (limitMinor <= 0L) 0f else (spentMinor.toDouble() / limitMinor.toDouble()).toFloat().coerceIn(0f, 1f)
+}
+
+/**
+ * 当月各支出分类预算进度：只返回设置了分类限额（>0）且分类仍存在的支出分类，按 sortOrder 排序。
+ *
+ * 口径与 [monthSummary] / [categoryShares] 一致：只算自然月内普通支出条目，转账不计；归档分类仍参与。
+ */
+fun LedgerConfig.categoryBudgetProgress(
+    yearMonth: YearMonth,
+    limits: Map<String, Long>,
+): List<LedgerCategoryBudgetProgress> {
+    if (limits.isEmpty()) return emptyList()
+    val range = ledgerMonthRange(yearMonth)
+    val spentByCategory = HashMap<String, Long>()
+    for (entry in entries) {
+        if (entry.kind != LedgerEntryKind.NORMAL || entry.direction != LedgerDirection.EXPENSE) continue
+        if (entry.occurredEpochDay !in range.startEpochDay..range.endEpochDay) continue
+        spentByCategory[entry.categoryId] = (spentByCategory[entry.categoryId] ?: 0L) + entry.amountMinor
+    }
+    return definitions
+        .filter { it.isCategory && it.direction == LedgerDirection.EXPENSE && (limits[it.id] ?: 0L) > 0L }
+        .sortedWith(compareBy({ it.sortOrder }, { it.name }))
+        .map { category ->
+            LedgerCategoryBudgetProgress(
+                category = category,
+                spentMinor = spentByCategory[category.id] ?: 0L,
+                limitMinor = limits.getValue(category.id),
+            )
+        }
 }

@@ -4,9 +4,8 @@ import androidx.compose.ui.unit.dp
 
 /** 调色板编辑 / 查看页专用的尺寸 token（色点、色带、色卡）。 */
 
-// 设置页调色板预览：色点直径与彩虹条高度。两者都不随字体缩放（纯色块/色条），是固定尺寸语义。
+// 设置页调色板预览：色点直径（不随字体缩放，纯色块语义）。
 val PaletteDotSize = 18.dp
-val PalettePreviewHeight = 24.dp
 
 /** 调色板预览里相邻色点的间距。 */
 val PaletteDotSpacing = 4.dp

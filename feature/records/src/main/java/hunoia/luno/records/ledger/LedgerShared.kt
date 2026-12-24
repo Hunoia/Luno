@@ -33,6 +33,7 @@ import hunoia.luno.config.model.records.LedgerCategoryShare
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerRecurrenceUnit
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
@@ -278,6 +279,31 @@ internal fun LedgerBudgetBlock(
     }
 }
 
+/** 细进度条（预算 / 分类预算共用）：超支用 error 色。 */
+@Composable
+internal fun LedgerBudgetBar(
+    fraction: Float,
+    over: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(LedgerProgressHeight)
+            .clip(CapsuleShape)
+            .background(trackSurfaceColor()),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(LedgerProgressHeight)
+                .clip(CapsuleShape)
+                .background(if (over) scheme.error else scheme.primary),
+        )
+    }
+}
+
 /** 分类占比展示行（已把前 5 + 「其他」聚合好；UI 只负责画）。 */
 internal data class LedgerShareRowData(
     val key: String,
@@ -516,3 +542,14 @@ internal fun LedgerEntryRow(
         }
     }
 }
+
+/** 周期记账周期的文案（录入 chip / 规则列表 / 统计共用）。 */
+@Composable
+internal fun ledgerRepeatLabel(unit: LedgerRecurrenceUnit): String = stringResource(
+    when (unit) {
+        LedgerRecurrenceUnit.DAILY -> R.string.ledger_repeat_daily
+        LedgerRecurrenceUnit.WEEKLY -> R.string.ledger_repeat_weekly
+        LedgerRecurrenceUnit.MONTHLY -> R.string.ledger_repeat_monthly
+        LedgerRecurrenceUnit.YEARLY -> R.string.ledger_repeat_yearly
+    },
+)

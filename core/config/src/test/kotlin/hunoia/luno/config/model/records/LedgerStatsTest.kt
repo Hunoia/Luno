@@ -123,11 +123,6 @@ class LedgerStatsTest {
     }
 
     @Test
-    fun `monthOf maps epoch day back to month`() {
-        assertEquals(month, ledgerMonthOf(day(15)))
-    }
-
-    @Test
     fun `month sequence ends at given month in ascending order`() {
         assertEquals(
             listOf(

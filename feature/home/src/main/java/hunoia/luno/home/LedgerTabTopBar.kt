@@ -24,6 +24,7 @@ import hunoia.luno.records.R as RecordsR
 internal fun LedgerTopBarActions(
     onSearch: () -> Unit,
     onCategories: () -> Unit,
+    onOpenRules: () -> Unit,
     onOpenAssets: () -> Unit,
     dataTransfer: LedgerDataTransfer,
 ) {
@@ -44,6 +45,11 @@ internal fun LedgerTopBarActions(
             text = stringResource(RecordsR.string.ledger_categories_title),
             leadingIcon = { Icon(LunoIcons.Category.vector, contentDescription = null) },
             onClick = onCategories,
+        )
+        LunoDropdownMenuItem(
+            text = stringResource(RecordsR.string.ledger_rules_title),
+            leadingIcon = { Icon(LunoIcons.Repeat.vector, contentDescription = null) },
+            onClick = onOpenRules,
         )
         LunoDropdownMenuItem(
             text = stringResource(RecordsR.string.ledger_open_assets),

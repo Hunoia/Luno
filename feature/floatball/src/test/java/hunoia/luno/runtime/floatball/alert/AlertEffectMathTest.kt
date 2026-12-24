@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball.alert.host
 
 import hunoia.luno.runtime.floatball.alert.envelopeAt
-import hunoia.luno.runtime.floatball.alert.perimeterDist
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,12 +17,5 @@ class AlertEffectMathTest {
     fun `envelope clamps outside the window`() {
         assertEquals(0f, envelopeAt(now = -50f, totalMillis = 1000, share = 0.2f), 0.0001f)
         assertEquals(0f, envelopeAt(now = 1200f, totalMillis = 1000, share = 0.2f), 0.0001f)
-    }
-
-    @Test
-    fun `perimeter distance wraps around zero`() {
-        assertEquals(0.1f, perimeterDist(0.05f, 0.95f), 0.0001f)
-        assertEquals(0.1f, perimeterDist(0.95f, 0.05f), 0.0001f)
-        assertEquals(0f, perimeterDist(0.3f, 0.3f), 0.0001f)
     }
 }

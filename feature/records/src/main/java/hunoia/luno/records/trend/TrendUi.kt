@@ -19,15 +19,6 @@ import java.util.Locale
 import kotlin.math.abs
 
 @Composable
-fun trendGoalLabel(direction: EntryGoalDirection): String = stringResource(
-    when (direction) {
-        EntryGoalDirection.LOWER_IS_BETTER -> R.string.trend_goal_lower
-        EntryGoalDirection.HIGHER_IS_BETTER -> R.string.trend_goal_higher
-        EntryGoalDirection.NEUTRAL -> R.string.trend_goal_neutral
-    },
-)
-
-@Composable
 fun trendRangeLabel(range: TrendRange): String = stringResource(
     when (range) {
         TrendRange.DAYS_7 -> R.string.trend_range_7

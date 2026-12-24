@@ -1,0 +1,30 @@
+build:
+  maxIssues: 0
+config:
+  validation: false
+  warningsAsErrors: false
+  checkExhaustiveness: false
+processors:
+  active: false
+console-reports:
+  active: true
+output-reports:
+  active: false
+style:
+  RedundantSuppression:
+    active: true
+  UnusedPrivateClass:
+    active: true
+  # 未使用 private 成员（函数 / 顶层声明）。@Preview 是预览入口、由 IDE 调用，不算死代码。
+  UnusedPrivateMember:
+    active: true
+    ignoreAnnotated:
+      - 'Preview'
+  UnusedPrivateProperty:
+    active: true
+
+# 说明（为何只开这几条）：
+# - UnusedImports 由 scripts/check_unused_imports.py 单独把关（且 detekt 会把同包 R/BuildConfig
+#   冗余 import 也报为 unused，与项目既有约定冲突）。
+# - UnusedParameter 大量命中 public / @Composable / Glance 的参数（modifier、回调、spanX/spanY 等）
+#   属 API 形状而非死代码，强行门禁会逼迫删 API / 加抑制，违背「不要为过门禁而改代码」。

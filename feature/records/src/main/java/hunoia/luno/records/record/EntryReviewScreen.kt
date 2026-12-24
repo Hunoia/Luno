@@ -272,12 +272,14 @@ private fun ReviewEventRow(
     }
 }
 
-/** 事件内容：随记取正文，其余取数值。 */
+/** 事件内容：随记取正文，其余取数值；有备注（打卡附言 / 数值备注）时追加展示。 */
 private fun reviewEventText(entry: Entry, event: hunoia.luno.config.model.records.EntryEvent): String {
-    val text = event.text
-    if (!text.isNullOrBlank()) return text
-    val value = event.value ?: event.values["f1"]
-    return if (value == null) "—" else entry.formatValue(value)
+    val base = event.text?.takeIf { it.isNotBlank() } ?: run {
+        val value = event.value ?: event.values["f1"]
+        if (value == null) "—" else entry.formatValue(value)
+    }
+    val note = event.note?.trim().orEmpty()
+    return if (note.isEmpty()) base else "$base · $note"
 }
 
 private fun reviewPeriodLabelRes(period: EntryReviewPeriod): Int = when (period) {

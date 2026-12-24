@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerMonthSummary
+import hunoia.luno.config.model.records.categoryBudgetProgress
 import hunoia.luno.config.model.records.categoryShares
 import hunoia.luno.config.model.records.ledgerMonthSequence
 import hunoia.luno.config.model.records.monthSummary
@@ -86,6 +87,9 @@ fun LedgerStatsScreen(
 
     val summary = remember(config, month) { config.monthSummary(month) }
     val shares = remember(config, month, direction) { config.categoryShares(month, direction) }
+    val categoryBudgets = remember(config, month, budgetSettings.categoryLimits) {
+        config.categoryBudgetProgress(month, budgetSettings.categoryLimits)
+    }
     val previousExpense = remember(config, month) {
         config.monthSummary(month.minusMonths(1)).totalExpenseMinor
     }
@@ -154,6 +158,15 @@ fun LedgerStatsScreen(
                                 fraction = row.fraction,
                                 barColor = ledgerShareColor(index),
                             )
+                        }
+                    }
+                }
+            }
+            if (categoryBudgets.isNotEmpty()) {
+                section(title = stringResource(R.string.ledger_rules_budgets_title)) {
+                    categoryBudgets.forEach { progress ->
+                        item(key = "stats-cat-budget-${progress.category.id}") { shape ->
+                            LedgerCategoryBudgetRow(shape = shape, progress = progress)
                         }
                     }
                 }
@@ -358,6 +371,55 @@ private fun LedgerTrendCard(
                         maxLines = 1,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LedgerCategoryBudgetRow(
+    shape: androidx.compose.ui.graphics.Shape,
+    progress: hunoia.luno.config.model.records.LedgerCategoryBudgetProgress,
+) {
+    val over = progress.overLimit
+    LunoGroupItem(shape = shape) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = progress.category.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.ledger_category_budget_progress,
+                        formatMinorAmount(progress.spentMinor),
+                        formatMinorAmount(progress.limitMinor),
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            LedgerBudgetBar(fraction = progress.progress, over = over)
+            if (over) {
+                Text(
+                    text = stringResource(
+                        R.string.ledger_category_budget_over,
+                        formatMinorAmount(progress.spentMinor - progress.limitMinor),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 1,
+                )
             }
         }
     }

@@ -42,7 +42,6 @@ fun ModelSettingsScreen(
     // 已下载档位反推当前策略；还没下载时默认单档 640。
     val currentStrategy = pp.strategy ?: OcrRecStrategy.SINGLE_640
     val ocrDownloading = pp.state is ModelDownloadState.Downloading
-    val cutoutDownloading = cutout.state is ModelDownloadState.Downloading
 
     LunoPage(
         title = stringResource(R.string.model_settings_title),

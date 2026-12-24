@@ -182,7 +182,12 @@ fun LedgerEntrySheet(
                 id = editing?.id ?: java.util.UUID.randomUUID().toString(),
                 createdAtMillis = editing?.createdAtMillis ?: System.currentTimeMillis(),
             )
-            if (editing == null) LedgerCenter.addEntry(entry) else LedgerCenter.updateEntry(entry)
+            if (editing == null) {
+                LedgerCenter.addEntry(entry)
+                draft.buildRecurrence(entry)?.let { LedgerCenter.upsertRecurrence(it) }
+            } else {
+                LedgerCenter.updateEntry(entry)
+            }
             afterSave()
         }
     }
@@ -192,7 +197,7 @@ fun LedgerEntrySheet(
 
     /** 「再记」：保存后留在弹层，保留方向 / 分类 / 账户 / 日期，只清金额与备注。 */
     fun submitAndAgain() = save {
-        draft = draft.copy(amountText = "", note = "")
+        draft = draft.copy(amountText = "", note = "", repeatUnit = null)
         dateExpanded = false
         dateDraft = null
         noteExpanded = false
@@ -302,6 +307,12 @@ fun LedgerEntrySheet(
                                 draft = draft.copy(accountId = it)
                                 errorRes = null
                             },
+                        )
+                    }
+                    if (editing == null) {
+                        RepeatChip(
+                            selected = draft.repeatUnit,
+                            onSelect = { draft = draft.copy(repeatUnit = it) },
                         )
                     }
                     NoteChip(note = draft.note, onClick = ::toggleNote)
@@ -603,6 +614,34 @@ private fun AmountAndNoteRow(
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
             )
+        }
+    }
+}
+
+/** 重复周期 chip：点开下拉选不重复 / 每天 / 每周 / 每月 / 每年。 */
+@Composable
+private fun RepeatChip(
+    selected: hunoia.luno.config.model.records.LedgerRecurrenceUnit?,
+    onSelect: (hunoia.luno.config.model.records.LedgerRecurrenceUnit?) -> Unit,
+) {
+    val menuState = rememberLunoMenuState()
+    Box {
+        LedgerChip(
+            label = selected?.let { ledgerRepeatLabel(it) } ?: stringResource(R.string.ledger_repeat),
+            icon = LunoIcons.Repeat,
+            menuState = menuState,
+        )
+        LunoDropdownMenu(state = menuState) {
+            LunoDropdownMenuItem(
+                text = stringResource(R.string.ledger_repeat_none),
+                onClick = { onSelect(null) },
+            )
+            hunoia.luno.config.model.records.LedgerRecurrenceUnit.entries.forEach { unit ->
+                LunoDropdownMenuItem(
+                    text = ledgerRepeatLabel(unit),
+                    onClick = { onSelect(unit) },
+                )
+            }
         }
     }
 }

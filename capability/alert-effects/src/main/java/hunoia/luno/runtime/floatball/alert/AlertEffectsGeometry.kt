@@ -10,8 +10,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import hunoia.luno.config.model.alert.BandPath
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.pow
 import kotlin.math.sin
 
 /** 路径采样：周长 / 左竖线 / 上横线；竖横线的另一半由 [mirrorBandPoint] 镜像。 */

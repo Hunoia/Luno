@@ -13,7 +13,6 @@ import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.runtime.Events
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.picker.R
-import hunoia.luno.picker.SaveOutcome
 import hunoia.luno.quickaccess.model.qualifiedName
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.flow.collectLatest

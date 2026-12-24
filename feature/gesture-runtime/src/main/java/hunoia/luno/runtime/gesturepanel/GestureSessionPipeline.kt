@@ -828,8 +828,6 @@ class GestureSessionPipeline(
     private fun createGestureState(state: GesturePipelineSettings): GestureState = GestureState(
         coroutineScope = scope,
         buttons = state.buttons,
-        advancedSettings = state.advancedSettings,
-        gestureSettings = state.gestureSettings,
     ).also { gestureState ->
         gestureState.onResolved = { resolved -> handleGestureResolvedActions(resolved) }
     }

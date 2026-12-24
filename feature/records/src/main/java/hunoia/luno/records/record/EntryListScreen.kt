@@ -19,6 +19,9 @@ import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.launch
@@ -40,18 +43,31 @@ fun EntryListScreen(
     var recordingId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val recording = recordingId?.let { id -> config.entryById(id) }
+    val menuState = rememberLunoMenuState()
+    val transfer = rememberEntryDataTransfer()
 
     LunoPage(
         title = stringResource(R.string.entry_list_title),
         modifier = modifier,
         onBack = onBack,
         actions = {
+            LunoMenuIconButton(
+                state = menuState,
+                icon = LunoIcons.MoreVert,
+                contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
+            )
+            LunoDropdownMenu(state = menuState) {
+                EntryDataTransferMenuItems(transfer)
+            }
             PressIconButton(onClick = onNewEntry) {
                 Icon(
                     imageVector = LunoIcons.Add.vector,
                     contentDescription = stringResource(R.string.entry_add),
                 )
             }
+        },
+        dialogs = {
+            EntryDataTransferDialogs(transfer)
         },
     ) {
         EntryListContent(

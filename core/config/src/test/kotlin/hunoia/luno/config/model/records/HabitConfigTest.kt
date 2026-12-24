@@ -103,20 +103,21 @@ class HabitConfigTest {
 
     @Test
     fun `overdue is still checkable but breaks streak`() {
-        // 逾期（补打）仍可点，但 currentStreak 已归零。
+        // 漏打超期后从当日重排：今天 DUE 可打卡，但 currentStreak 仍归零。
         val checks = setOf(today - 3)
-        assertEquals(HabitDayState.OVERDUE, habitDayState(checks, today, 2, today))
+        assertEquals(HabitDayState.DUE, habitDayState(checks, today, 2, today))
         assertTrue(canCheck(checks, today, 2, today))
         assertEquals(0L, currentStreak(checks, today, 2))
+        assertEquals(HabitDayState.DUE, habitDayState(checks, today + 1, 2, today + 1))
     }
 
     @Test
     fun `past due day without a check is overdue`() {
-        // 点阵里已过去的应打卡日不该继续显示成「待打卡」。
+        // 点阵里已过去的应打卡日仍显示 OVERDUE；今天漏打超期则从当日重新排期（DUE）。
         val checks = setOf(today - 4)
         assertEquals(HabitDayState.SKIPPED, habitDayState(checks, today - 3, 2, today))
         assertEquals(HabitDayState.OVERDUE, habitDayState(checks, today - 2, 2, today))
-        assertEquals(HabitDayState.OVERDUE, habitDayState(checks, today, 2, today))
+        assertEquals(HabitDayState.DUE, habitDayState(checks, today, 2, today))
     }
 
     @Test
@@ -226,15 +227,15 @@ class HabitConfigTest {
     @Test
     fun `dots carry count and target for multi target habits`() {
         val checks = setOf(today - 1)
-        val counts = mapOf(today to 1)
-        val dots = lastNDaysDots(checks, today, 1, 2, counts = counts, target = 3)
+        val counts = mapOf(today to 1.0)
+        val dots = lastNDaysDots(checks, today, 1, 2, counts = counts, target = 3.0)
         val todayDot = dots.last()
-        assertEquals(1, todayDot.count)
-        assertEquals(3, todayDot.target)
+        assertEquals(1.0, todayDot.count, 1e-9)
+        assertEquals(3.0, todayDot.target, 1e-9)
         assertTrue(todayDot.isPartial)
         assertEquals(1f / 3f, todayDot.progress, 0.0001f)
         val yesterdayDot = dots.first()
-        assertEquals(3, yesterdayDot.count)
+        assertEquals(3.0, yesterdayDot.count, 1e-9)
         assertFalse(yesterdayDot.isPartial)
         assertEquals(1f, yesterdayDot.progress, 0.0001f)
     }

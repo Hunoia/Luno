@@ -58,17 +58,17 @@ class HabitHeatmapGeometryTest {
     @Test
     fun `single-target checked day is the darkest level`() {
         val day = 100L
-        assertEquals(5, habitHeatmapLevel(day, setOf(day), emptyMap(), 1))
-        assertEquals(0, habitHeatmapLevel(day, emptySet(), emptyMap(), 1))
+        assertEquals(5, habitHeatmapLevel(day, setOf(day), emptyMap(), 1.0))
+        assertEquals(0, habitHeatmapLevel(day, emptySet(), emptyMap(), 1.0))
     }
 
     @Test
     fun `multi-target level scales with partial progress`() {
         val day = 100L
-        assertEquals(1, habitHeatmapLevel(day, emptySet(), mapOf(day to 1), 5))
-        assertEquals(2, habitHeatmapLevel(day, emptySet(), mapOf(day to 1), 3))
-        assertEquals(3, habitHeatmapLevel(day, emptySet(), mapOf(day to 2), 3))
-        assertEquals(5, habitHeatmapLevel(day, setOf(day), emptyMap(), 3))
+        assertEquals(1, habitHeatmapLevel(day, emptySet(), mapOf(day to 1.0), 5.0))
+        assertEquals(2, habitHeatmapLevel(day, emptySet(), mapOf(day to 1.0), 3.0))
+        assertEquals(3, habitHeatmapLevel(day, emptySet(), mapOf(day to 2.0), 3.0))
+        assertEquals(5, habitHeatmapLevel(day, setOf(day), emptyMap(), 3.0))
     }
 
     @Test

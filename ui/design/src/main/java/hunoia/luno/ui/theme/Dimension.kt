@@ -106,9 +106,6 @@ val LedgerSwipeToAssetsThreshold = 64.dp
 // Shape primitives
 val ShapeExtraSmall = 4.dp
 val TileInnerPadding = ShapeExtraSmall
-val ShapeSmall = 8.dp
-val ShapeLarge = 16.dp
-val ShapeExtraLarge = 32.dp
 
 // 连续曲率平滑度（ui-guidelines §2.1.3）：全仓只有两个值，页面不得覆盖。
 // 容器 0.48（Medium）；胶囊 0.2（Small）——胶囊端部本来就是弧，档位一大就读作圆角矩形。
@@ -116,7 +113,6 @@ val ShapeExtraLarge = 32.dp
 // 半径上限：容器必须满足 r ≤ h / (2(1+s))，s = 0.48 时 r ≤ h / 2.96。
 // 50dp 行取 16dp（上限 16.9）、96dp 卡取 32dp（上限 32.4）；改档位必须重算（§2.1.2 第 3 条）。
 val ContainerSmoothing = CornerSmoothing.Medium
-val CapsuleSmoothing = CornerSmoothing.Small
 
 // Shape instances（四角色见 §2.1.1；半径/形态可由用户按组件族覆盖，见 §2.5）
 // 小角也用同一几何家族，只换档位，不另开一套圆弧形状。
@@ -470,18 +466,8 @@ val HabitTodayDotGap = 3.dp
 val NotificationPreviewAccentDotSize = 20.dp
 
 // 通知预览 / 岛形态示意图的几何 token（页面内不写裸 dp）。
-val NotificationPreviewGlyphSize = 56.dp
-val NotificationPreviewGlyphPadding = 10.dp
-val NotificationPreviewGlyphGap = 4.dp
 val NotificationPreviewGlyphDot = 6.dp
-val NotificationPreviewGlyphMiniDot = 5.dp
-val NotificationPreviewGlyphLineHeight = 4.dp
-val NotificationPreviewGlyphLineWidth = 20.dp
-val NotificationPreviewGlyphBarWidth = 28.dp
-val NotificationPreviewGlyphPillWidth = 14.dp
-val NotificationPreviewGlyphPillHeight = 6.dp
 val NotificationPreviewProgressHeight = 4.dp
-val NotificationPreviewProgressRadius = 2.dp
 val NotificationPreviewActionPaddingVertical = 6.dp
 val NotificationPreviewTagPaddingVertical = 2.dp
 

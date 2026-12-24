@@ -67,6 +67,12 @@ if ! grep -q "TOTAL unused imports: 0" <<<"$unused"; then
     exit 1
 fi
 
+step "死代码（detekt：未使用的 private 成员 / 类 / 属性；@Preview 忽略）"
+scripts/dead-code-check.sh
+
+step "死代码·无入口（src/main 里无任何引用的顶层声明；门禁测试辅助 / Manifest / 插件 contributor 已白名单）"
+python3 scripts/check_dead_code.py
+
 step "脚本语法（bash -n，无设备也能跑）"
 for script in scripts/*.sh; do
     bash -n "$script"

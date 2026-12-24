@@ -3,7 +3,8 @@ package hunoia.luno.records.record
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryForm
-import hunoia.luno.config.model.records.EntryInputMode
+import hunoia.luno.config.model.records.EntryFrequencyKind
+import hunoia.luno.config.model.records.EntryGoalDirection
 import hunoia.luno.config.model.records.EntryRowStatus
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
@@ -11,7 +12,6 @@ import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.dayValueOf
 import hunoia.luno.config.model.records.habitDayState
-import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.config.model.records.progressOf
 
@@ -29,8 +29,10 @@ internal const val EntryTodayDotMaxCount = 30
  */
 internal data class EntryToday(
     val entry: Entry,
+    val today: Long,
     val dayLedgerChecks: Set<Long>,
-    val dayLedgerCounts: Map<Long, Int>,
+    val dayLedgerCounts: Map<Long, Double>,
+    val dayLedgerSkips: Set<Long> = emptySet(),
     val state: HabitDayState,
     val checkedToday: Boolean,
     val count: Int,
@@ -57,14 +59,27 @@ internal data class EntryToday(
     /** 是否属于「今天已完成 / 已记过」。 */
     val settledToday: Boolean get() = if (isCalendar) checkedToday else recordedToday
 
-    /** 部分完成（未达标但已至少一次）：进度弧只在这时画。 */
-    val isPartial: Boolean get() = target > 1 && count in 1 until target
+    /** 部分完成（未达标但已至少记录一点）：进度弧只在这时画。计数按数量、打卡按次数。 */
+    val isPartial: Boolean
+        get() = if (entry.form == EntryForm.COUNT) {
+            val goal = entry.safeDailyTarget
+            !checkedToday && goal > 1e-9 && todayValue > 0.0 && todayValue < goal
+        } else {
+            target > 1 && count in 1 until target
+        }
 
     /** 完成进度 0..1（与 [hunoia.luno.config.model.records.HabitDot.progress] 同一口径）。 */
-    val progress: Float get() = entry.progressOf(count, checkedToday && isCalendar)
+    val progress: Float
+        get() = entry.progressOf(if (entry.form == EntryForm.COUNT) todayValue else count.toDouble(), checkedToday && isCalendar)
 
     /** 本次（打卡 / 步进）后要达到的次数。 */
     val nextCount: Int get() = if (checkedToday) count else (count + 1).coerceAtMost(target)
+
+    /** 连击单位是否为「周」（每周 N 次模式）；UI 文案据此切换天 / 周。 */
+    val streakInWeeks: Boolean get() = entry.frequencyKind == EntryFrequencyKind.WEEKLY
+
+    /** 今天是否为显式跳过日（区别于排期休整日）：显式跳过可编辑 / 改为打卡。 */
+    val userSkipped: Boolean get() = today in dayLedgerSkips
 
     /**
      * 这一行的状态（不含文案）。
@@ -72,19 +87,27 @@ internal data class EntryToday(
      * 口径与记录语义一致：完成型看打卡，数量型看进度，随记看今天记了几条。
      */
 
-    /** 计数项直接录入：进度是**测量值**与目标的比，不是次数。 */
-    val isValueCount: Boolean
-        get() = entry.form == EntryForm.COUNT && entry.inputMode == EntryInputMode.Direct
-
     val rowStatus: EntryRowStatus
         get() = when {
             !isCalendar && recordedToday -> EntryRowStatus.Recorded(todayEventCount)
+
             !isCalendar -> EntryRowStatus.NotRecorded
+
             state == HabitDayState.SKIPPED -> EntryRowStatus.Skipped
+
             state == HabitDayState.OVERDUE -> EntryRowStatus.Overdue
+
             checkedToday -> EntryRowStatus.Done
-            isValueCount && recordedToday -> EntryRowStatus.Progress(todayValue, entry.safeDailyTarget)
+
+            entry.form == EntryForm.COUNT && recordedToday ->
+                if (entry.goalDirection == EntryGoalDirection.LOWER_IS_BETTER && todayValue > entry.safeDailyTarget + 1e-9) {
+                    EntryRowStatus.OverLimit(todayValue, entry.safeDailyTarget)
+                } else {
+                    EntryRowStatus.Progress(todayValue, entry.safeDailyTarget)
+                }
+
             count > 0 -> EntryRowStatus.Progress(count.toDouble(), target.toDouble())
+
             else -> EntryRowStatus.NotRecorded
         }
 }
@@ -122,6 +145,8 @@ internal data class EntryTodayGroups(
     val done: List<EntryToday>,
     val logged: List<EntryToday>,
     val skipped: List<EntryToday>,
+    /** 已归档：保留历史，只在列表页归档分组展示，不进中心 / 提醒 / 部件。 */
+    val archived: List<EntryToday> = emptyList(),
 )
 
 /** 统一今日分组：按 [EntryConfig] 派生 [EntryToday] 行。 */
@@ -130,37 +155,78 @@ internal fun groupEntriesToday(config: EntryConfig, today: Long): EntryTodayGrou
     val done = mutableListOf<EntryToday>()
     val logged = mutableListOf<EntryToday>()
     val skipped = mutableListOf<EntryToday>()
+    val archived = mutableListOf<EntryToday>()
     config.entries.forEach { entry ->
         val row = entryTodayRow(config, entry, today)
         when {
+            entry.archived -> archived += row
             !row.isCalendar && row.recordedToday -> logged += row
             row.state == HabitDayState.SKIPPED -> skipped += row
             row.settledToday -> done += row
             else -> due += row
         }
     }
-    return EntryTodayGroups(due = due, done = done, logged = logged, skipped = skipped)
+    return EntryTodayGroups(due = due, done = done, logged = logged, skipped = skipped, archived = archived)
 }
 
 private fun entryTodayRow(config: EntryConfig, entry: Entry, today: Long): EntryToday {
     // dayLedger 只算一次：连击 / 点阵直接复用同一份 checks / counts，避免每个记录项重复扫事件。
     val ledger = config.dayLedger(entry)
     val isCalendar = entry.form != EntryForm.NOTE && entry.target != EntryTarget.LOG_ONLY
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
-    val count = if (isCalendar) ledger.countOf(today, target) else 0
+    val goalTarget = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
+    val target = goalTarget.toInt().coerceAtLeast(1)
+    val count = if (isCalendar) ledger.countOf(today, goalTarget).toInt() else 0
     val todayEvents = config.eventsOfDay(entry.id, today)
     val recorded = todayEvents.isNotEmpty()
     return EntryToday(
         entry = entry,
+        today = today,
         dayLedgerChecks = ledger.checks,
         dayLedgerCounts = ledger.counts,
-        state = if (isCalendar) habitDayState(ledger.checks, today, entry.interval, today) else HabitDayState.INACTIVE,
+        dayLedgerSkips = ledger.skips,
+        state = if (isCalendar) {
+            habitDayState(
+                ledger.checks,
+                today,
+                entry.interval,
+                today,
+                entry.frequencyKind,
+                entry.timesPerWeek,
+                entry.weekdays,
+                ledger.skips,
+            )
+        } else {
+            HabitDayState.INACTIVE
+        },
         checkedToday = isCalendar && today in ledger.checks,
         count = count,
         target = target,
-        streak = if (isCalendar) currentStreak(ledger.checks, today, entry.interval) else 0L,
+        streak = if (isCalendar) {
+            currentStreak(
+                ledger.checks,
+                today,
+                entry.interval,
+                entry.frequencyKind,
+                entry.timesPerWeek,
+                entry.weekdays,
+                ledger.skips,
+            )
+        } else {
+            0L
+        },
         dots = if (isCalendar) {
-            lastNDaysDots(ledger.checks, today, entry.interval, EntryTodayDotMaxCount, ledger.counts, target)
+            lastNDaysDots(
+                ledger.checks,
+                today,
+                entry.interval,
+                EntryTodayDotMaxCount,
+                ledger.counts,
+                goalTarget,
+                entry.frequencyKind,
+                entry.timesPerWeek,
+                entry.weekdays,
+                ledger.skips,
+            )
         } else {
             emptyList()
         },

@@ -1,6 +1,5 @@
 package hunoia.luno.quickaccess.launch
 
-import android.content.Context
 import hunoia.luno.launch.DisabledApps
 import hunoia.luno.launch.PackageControl
 import kotlinx.coroutines.CoroutineScope
@@ -9,7 +8,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DisabledPackageEnabler(
-    private val context: Context,
     private val scopeProvider: () -> CoroutineScope,
     private val log: (String) -> Unit,
 ) {

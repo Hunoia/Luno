@@ -4,7 +4,6 @@ import android.view.View
 import android.view.WindowManager
 import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
-import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog as Log
 

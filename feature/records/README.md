@@ -31,13 +31,14 @@
 - **象限是投影**：`todoQuadrant(todo, today)` 由两个轴派生，不落盘、不复制任务。紧迫 = 截止日 ≤ 今天。
 - **两个视图同源**：待办页页头用**一个图标按钮**在「列表 / 矩阵」间切换；列表用 `groupPending`，象限投影 `quadrantTodos` 在列表页只算一次、矩阵复用同一份，都不在页面里自己排序 / 分组（门禁 `TodoViewSingleSourceTest`）。矩阵是 2×2 摘要格（计数 + 前 2 条），点象限给**同一份列表加筛选**（不是另起一页，选中整格描边 + 排序提示）；已完成用「已完成 N ›」回列表；卡片第二行把截止日 / 优先级 / 提醒合成一条可换行的 meta 行，点卡统一打开编辑详情（优先级 / 截止日在弹窗顶部）。
 - 不做跨象限拖拽：手机 2×2 格子小，点选更好用也更好测。
+- **重复任务**：`TodoItem.repeat: TodoRepeat?`（每天 / 工作日 / 每周选星期 / 每月选日；`already normalized`）。完成本期 → 本期保留在已完成区并按保留天数裁剪，同时生成下一期待办（`nextOccurrenceId` 关联；到期日推进、提醒日按原偏移平移、无截止/提醒时按完成日锚定并设下一到期日）；**撤销完成**会移除刚生成的下一期并恢复本期，避免重复；提醒 / 日历同步 / 部件 / 中心页完成都走 `TodoConfig.toggleTodo` 同一入口。门禁 `TodoRepeatTest`。
 
 ## 记录项（统一 Entry 模型）
 
 - **统一模型**：`Entry`（打卡 / 计数 / 随记三种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
 - **记录方式与录入方式**：`EntryForm` 只有三类（打卡 / 计数 / 随记）；计数再分**录入方式** `EntryInputMode`（直接录入 / 步进，由步长档位派生）——步进是计数的一种记法，不是一类。列表行、详情页、中心页都按记录方式分派，不各写一套；语义与可见性判据见 archive §32，规范口径见 ui-guidelines §4.1.1。
 - **记一笔只有一个写入口**：`EntryCenter.record(entryId)` 按记录项自己决定写什么值（打卡 +1 / 步进 +一步）；直接录入的计数项**不自动写值**（写进去是假测量值），调用方据此打开录入弹层。页面 / 通知 / 面板 / 桌面部件全走它（门禁 `EntryWriteSinglePortTest`）。
-- **计数的日聚合口径**：`Entry.dailyAggregate`（末值 / 均值 / 合计，默认末值）只对直接录入有意义；步进恒为当天增量求和。曲线 / 范围条 / 今日值共用 `Entry.dayValueOf` 一份投影（门禁 `EntryAggregateTest`）。
+- **计数的日聚合口径**：`Entry.dailyAggregate`（末值 / 均值 / 合计，默认末值）只对直接录入的测量值有意义；步进恒为当天增量求和，打卡恒为当天事件求和。日账本（完成 / 连击 / 强度分 / 热力图）与曲线 / 范围条 / 今日值共用 `Entry.dayValueOf` 一份投影（门禁 `EntryAggregateTest`）；`EntryConfig` 按记录项缓存日账本（门禁 `EntryLedgerCacheTest`）；「越低越好」超上限列表行显示超出上限而非普通进度。
 - **回顾页**：`EntryReview` 路由 → 周 / 月两档周期；概览段（每个记录项的每日点阵）+ 流水段（跨记录项、按天分组的事件，可按记录项筛）。纯函数在 `:core:config` 的 `EntryReview.kt`（门禁 `EntryReviewTest`）。
 - **打卡的「每日 N 次」**：完成判定两档 —— `EntryTarget.DONE`（一次点击即完成）/ `EntryTarget.TARGET`（每日 N 次，达标才算今天做到，未达标保留部分进度，达标后再点不再累加）。次数型一律整数展示（`Entry.isCountTarget`）；派生口径 `Entry.countTimes`。
 - **补卡与记一笔同口径**：补卡 = 对那天记一笔（`EntryCenter.record(entryId, day = day)`，+1，次数型按天钳到目标，不一次写满）；记一笔同一条写入口。
@@ -49,6 +50,12 @@
 - **提醒升级身份**：`HabitReminderReceiver` 类名 / 包名、action 字符串、SharedPreferences 文件名与键、通知 id / 请求码种子保持不变（已装机的 PendingIntent 与系统通知身份）；只改内部实现与 Entry 命名。
 - **与笔记互转（双模型不变）**：随记详情卡「展开为笔记」经 `NotesCenter.saveNote` 新建笔记（标题 = 记录项名）；顶栏「从笔记导入」选现有笔记，经 `noteToEntryImport`（纯函数：标题与正文空行拼接、超 `EntryMaxTextLength` 截断并提示）追加为当前记录项的一条 `EntryEvent`，只走既有 `records → notes` 单向依赖。
 - **随记详情（左侧竖线时间轴）**：`EntryNoteDetail` 用一条左侧竖线时间轴——**每条随记一个节点**、去卡片纯文字（时间 + 正文 + 标签 + 「展开为笔记」）；按时间**升序**（最旧在上），进页默认滚到底部（最新处）；竖直间距按时间差非均匀：`≤1h` 最紧、`1h–8h` 渐大、`≥8h`（含跨天）压成同一固定短间距（「空时间压短」）；跨天处插一个日期小标签，同日只显示 `HH:mm`。点条编辑、长按删除 + 撤销、标签过滤保持不变。
+- **归档**：`Entry.archived` 保留历史事件；归档项不进中心 / 回顾 / 提醒 / 部件候选，列表页「已归档」只读分组，编辑页可取消归档；归档项拒绝新写入（`EntryCenter.record` / `addEvent`）。
+- **模板与打卡备注**：`entryTemplates`（喝水 / 早起 / 阅读 / 体重 / 咖啡）只填新建表单；打卡备注复用 `EntryEvent.note`，详情页某天弹窗可编辑备注 / 补卡带备注，回顾流水展示 `值 · 备注`。
+- **提醒按星期**：`EntryReminderTime.weekdays`（空 = 每天），策略按当天星期过滤下一触发 / 补弹（门禁 `EntryReminderWeekdayTest`）。
+- **记录项 CSV**：`EntryCsv` 纯函数导出 / 导入（一行一事件），导入预览确认后补新增；已有 entryId 不覆盖定义、已有 eventId 跳过（门禁 `EntryCsvTest`）。
+- **打卡频率**：`Entry.frequencyKind`：`INTERVAL`（每 N 天，沿用 `interval`）/ `WEEKLY`（每周 N 次，按自然周配额，连击按连续达成周计）/ `WEEKDAYS`（固定星期）；`EntryCalendar` 的 `habitDayState` / `currentStreak` / `longestStreak` / `habitStats` / `lastNDaysDots` 与 `EntryScore` 统一按模式计算，提醒 / 部件 / 热力图 / 编辑页同步。
+- **显式跳过日与超期重排**：`EntryEvent.skip = true`（Room v8→v9 `ALTER TABLE entry_events ADD COLUMN skip` 只加列）；`EntryCenter.setDayState` 是打卡 / 跳过 / 清除的唯一编辑口（仅打卡类记录项，确定性 id 幂等；跳过日可互改为打卡或清除），详情页一天一个弹窗、列表「今日已跳过」行可直接打卡；跳过日不计完成 / 逾期 / 完成率分母、不破连击、强度分中性、不进回顾流水。每 N 天模式漏打超期则从当日重排（历史逾期日仍 OVERDUE、连击仍断，当天 DUE，后续按当天重新推算），提醒同步不再持续刷逾期。门禁 `EntryScheduleTest` / `EntryCountTimesGateTest`。
 - **旧类型清零**：`HabitConfig` / `TrendConfig` / `HabitCenter` / `TrendCenter` / `RecordEntryMigration*` 已删除，`LegacyTypeReferenceGateTest` 断言全仓零引用。
 
 ## 已知债务
@@ -75,3 +82,8 @@
 - **资产与余额调整**：资产页展示净资产与按类型分组的账户余额，账户行进 `LedgerAccountDetail`：当前余额（信用卡负余额「待还」）、本月收入 / 支出 / 转入 / 转出、该账户全部流水、账户编辑（名字 / 图标 / 类型；期初余额不在此改）与「调整余额」。归档账户在资产页可恢复，也可删除定义（流水保留、账户不再显示）。调整是一个纯函数计划：目标高于当前记收入、低于记支出、相等不生成；落到普通 `NORMAL` 条目，分类用固定 id 的预留「余额调整」收入 / 支出分类（首次调整时创建，已存在则复用并取消归档），因此调整会计入月收支、分类占比与预算。调整后的账户余额 = 期初 + 收入 − 支出 + 转入 − 转出，与既有口径一致。
 - <!-- architecture -->**月度预算**存 `AdvancedSettings.ledgerBudget`（key `yyyy-MM`，金额分），不落记账 Room 表，随备份域带走；单月独立，未设预算时给入口而不是画 0%。记录中心只放只读聚合卡（快记 = 切到记账 tab 并直接开弹层）。记账不是 Action（§1.3 配置写入语义），不进 Dispatcher。
 - <!-- architecture -->**规则识别写入**：复用识别器（§3.4）的规则表，新增 `RecognitionOutput.Ledger` 输出（方向 / 分类 / 账户 / 金额捕获 / 备注模板 / 落地方式）。落地方式三档：直接写入、胶囊确认、通知确认；胶囊 / 通知确认可选点击后直接记账或打开「记一笔」录入页（打开路径不要求金额 / 分类 / 账户，缺省在录入页补）。新规则默认胶囊 + 仅通知 / 剪贴板来源，情景识别需显式勾选。金额取正则第 1 个捕获组，条目 id 由「规则 + 来源键 + 命中值」确定性派生，重复通知 / 剪贴板轮询不会重复记账；分类 / 账户失效时不写入并发失败通知（通知带「手动记一笔」，草稿经 `LedgerDraftInbox` 进录入弹层），失败码映射成本地化文案再展示。**内置常用规则随 seed 下发**（微信 / 支付宝 / 银行卡消费，绑定种子分类 / 账户 id；通用金额默认关闭），编辑页不再有「使用预设」下拉——预设只有 seed 一份事实源（`RecognitionDefaults.ledgerPresets`），老用户从「导入常用规则」补。门禁：`LedgerEntryBuilderTest` / `RecognitionDeliveryTest` / `RecognitionExecutorTest` / `RecognitionLedgerSpecTest` / `RecognitionActionsTest` / `LedgerSeedRulesTest`。
+
+## 周期记账与分类预算
+
+- **周期记账**：周期规则 `LedgerRecurrence`（每天 / 每周 / 每月 / 每年，起始日 + 可选结束日 + 启用 + `nextEpochDay` 游标）存 Room `ledger_recurrences`（v7→v8 增量迁移只加表）；`LedgerConfig.recurrences` 随 LEDGER 备份域走。入口：记一笔弹层「重复」chip 新建规则（首期即当前条目，下一期从当前发生日推进）；管理在「周期与预算」页（停用 / 编辑金额备注周期 / 删除规则，不删已生成流水）。补生成纯函数 `materializeLedgerRecurrences`：确定性 id + 游标推进 + 单次上限 + 超结束日自动停用；进入记账 / 配置订阅时事务惰性补齐。门禁 `LedgerRecurrenceTest` / `LedgerRecurrenceDraftTest`。
+- **分类预算**：`LedgerBudgetSettings.categoryLimits`（分类 id → 每月限额，分）与月总预算并列，存 AdvancedSettings 随备份走；`LedgerConfig.categoryBudgetProgress` 只算当月普通支出（转账 / 收入 / 跨月不计，归档分类参与），统计页展示进度与超支，「周期与预算」页设 / 清。门禁 `LedgerCategoryBudgetTest`。

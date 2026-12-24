@@ -76,7 +76,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
             try {
                 val config = EntryCenter.getConfig()
                 val entry = config.entryById(habitId)
-                if (entry == null || entry.reminderTimes.isEmpty()) return@launch
+                if (entry == null || entry.archived || entry.reminderTimes.isEmpty()) return@launch
                 val today = LocalDate.now().toEpochDay()
                 val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, -1)
                     .takeIf { it >= 0 }
@@ -102,14 +102,23 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 }
                 val ledger = config.dayLedger(entry)
                 val checks = ledger.checks
-                val state = habitDayState(checks, today, entry.interval, today)
+                val state = habitDayState(
+                    checks,
+                    today,
+                    entry.interval,
+                    today,
+                    entry.frequencyKind,
+                    entry.timesPerWeek,
+                    entry.weekdays,
+                    ledger.skips,
+                )
                 LunoLog.i(LOG_TAG, "habit reminder fire: entry=${entry.id} state=$state today=$today slot=$slot")
                 // INACTIVE = 从未打卡：与调度口径一致，从今天起每日提醒，直到首次打卡进入周期。
                 if (state != HabitDayState.CHECKED && state != HabitDayState.SKIPPED) {
                     val target = if (entry.target == hunoia.luno.config.model.records.EntryTarget.TARGET) {
-                        entry.safeDailyTarget.toInt().coerceAtLeast(1)
+                        entry.safeDailyTarget
                     } else {
-                        1
+                        1.0
                     }
                     EntryReminderNotifier.show(
                         context,
@@ -171,6 +180,10 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 val day = intent.getLongExtra(EntryReminderScheduler.EXTRA_DAY, -1L)
                     .takeIf { it >= 0 } ?: LocalDate.now().toEpochDay()
                 val entry = EntryCenter.entryById(habitId)
+                if (entry?.archived == true) {
+                    EntryReminderNotifier.cancel(context, habitId)
+                    return@launch
+                }
                 // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步）；不能自动写的走不到这里。
                 if (entry != null) {
                     EntryCenter.record(habitId, day = day)
@@ -179,8 +192,8 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 val done = after.entryById(habitId)
                 val ledger = done?.let { after.dayLedger(it) }
                 val target = done?.let {
-                    if (it.target == hunoia.luno.config.model.records.EntryTarget.TARGET) it.safeDailyTarget.toInt().coerceAtLeast(1) else 1
-                } ?: 1
+                    if (it.target == hunoia.luno.config.model.records.EntryTarget.TARGET) it.safeDailyTarget else 1.0
+                } ?: 1.0
                 val completed = done == null || ledger == null || day in ledger.checks
                 if (completed) {
                     EntryReminderNotifier.cancel(context, habitId)
@@ -190,9 +203,18 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     // 多次习惯还差几次：保留通知并静默刷新进度，用户可继续点「+1」。
                     val checks = ledger?.checks.orEmpty()
                     val today = LocalDate.now().toEpochDay()
-                    val state = habitDayState(checks, day, done.interval, today)
+                    val state = habitDayState(
+                        checks,
+                        day,
+                        done.interval,
+                        today,
+                        done.frequencyKind,
+                        done.timesPerWeek,
+                        done.weekdays,
+                        ledger?.skips.orEmpty(),
+                    )
                     val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, 0).coerceAtLeast(0)
-                    val count = ledger?.countOf(day, target) ?: 0
+                    val count = ledger?.countOf(day, target) ?: 0.0
                     LunoLog.i(
                         LOG_TAG,
                         "habit reminder mark done: partial $count/$target",
@@ -250,7 +272,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
             try {
                 val config = EntryCenter.getConfig()
                 val habit = config.entryById(habitId)
-                if (habit == null || habit.reminderTimes.isEmpty()) return@launch
+                if (habit == null || habit.archived || habit.reminderTimes.isEmpty()) return@launch
                 val today = LocalDate.now().toEpochDay()
                 val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, 0).coerceAtLeast(0)
                 val (lastDay, lastSlot) = EntryReminderScheduler.lastNotified(context, habitId)
@@ -272,7 +294,16 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 }
                 val ledger = config.dayLedger(habit)
                 val checks = ledger.checks
-                val state = habitDayState(checks, today, habit.interval, today)
+                val state = habitDayState(
+                    checks,
+                    today,
+                    habit.interval,
+                    today,
+                    habit.frequencyKind,
+                    habit.timesPerWeek,
+                    habit.weekdays,
+                    ledger.skips,
+                )
                 if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) {
                     LunoLog.i(LOG_TAG, "habit snooze fire skipped: habit=$habitId state=$state")
                     return@launch
@@ -290,8 +321,8 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     EntryReminderStatus(
                         state = state,
                         streakDays = config.currentStreakOf(habit, today),
-                        count = ledger.countOf(today, habit.safeDailyTarget.toInt().coerceAtLeast(1)),
-                        target = habit.safeDailyTarget.toInt().coerceAtLeast(1),
+                        count = ledger.countOf(today, habit.safeDailyTarget),
+                        target = habit.safeDailyTarget,
                     ),
                     slotMinutes = slot,
                 )

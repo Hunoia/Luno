@@ -2,9 +2,6 @@ package hunoia.luno.runtime.floatball.alert
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import kotlin.math.exp
-import kotlin.math.pow
-import kotlin.math.sin
 
 /** 圆角矩形周长参数化（顺时针，顶缘左端为 0，0..1）：边缘取色 / 流光定位共用。 */
 private const val PERIMETER_FN = """

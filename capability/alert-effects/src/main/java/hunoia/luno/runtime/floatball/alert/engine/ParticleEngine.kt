@@ -6,7 +6,6 @@ import hunoia.luno.config.model.alert.ParticleEmitter
 import hunoia.luno.config.model.alert.ParticleMotion
 import hunoia.luno.config.model.alert.ParticleMotionMode
 import hunoia.luno.config.model.alert.ParticlePath
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
@@ -365,16 +364,6 @@ fun pathPosition(
         }
     }
 }
-
-/** 弹道下的终端速度（供测试与调校参考）：v_t = g * G / (drag * D)。 */
-fun terminalVelocity(gravity: Float, drag: Float): Float = if (drag <= 0f) {
-    Float.POSITIVE_INFINITY
-} else {
-    gravity * GravityAccel / (drag * DragRate)
-}
-
-/** 3D 翻面的横向缩放：|cos(自转角)|，下限避免完全消失。 */
-fun tiltScale(spinDeg: Float, minScale: Float = 0.15f): Float = abs(cos(Math.toRadians(spinDeg.toDouble()))).toFloat().coerceAtLeast(minScale)
 
 private const val TwoPi = (Math.PI * 2.0).toFloat()
 

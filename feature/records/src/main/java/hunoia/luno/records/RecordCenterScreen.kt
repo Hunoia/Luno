@@ -168,17 +168,18 @@ fun RecordCenterScreen(
             entry.id to entryConfig.hasEventOn(entry.id, today)
         }
     }
+    val activeEntries = remember(entryConfig) { entryConfig.entries.filterNot { it.archived } }
     // 摘要三环按语义拆：打卡完成率 / 待办完成率 / 今日有记录的数量型 + 文本型。
-    val checkEntries = remember(entryConfig) {
-        entryConfig.entries.filter { it.form == EntryForm.CHECK }
+    val checkEntries = remember(activeEntries) {
+        activeEntries.filter { it.form == EntryForm.CHECK }
     }
     val checkDone = remember(entryGroups, checkEntries) {
         val ids = checkEntries.map { it.id }.toSet()
         entryGroups.done.count { it.entryId in ids }
     }
     val checkTotal = checkEntries.size
-    val valueEntries = remember(entryConfig) {
-        entryConfig.entries.filter { it.form != EntryForm.CHECK }
+    val valueEntries = remember(activeEntries) {
+        activeEntries.filter { it.form != EntryForm.CHECK }
     }
     val valueDone = remember(entryConfig, today, valueEntries) {
         valueEntries.count { entryConfig.hasEventOn(it.id, today) }
@@ -328,7 +329,7 @@ fun RecordCenterScreen(
                 if (checkRows.isNotEmpty() || noteRows.isNotEmpty()) {
                     item(key = "record_entries_header") {
                         // 统一记录项不再占一级 tab：整页入口恒在（回滑 / 全部完成时也能进完整列表）。
-                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, entryConfig.entries.size)
+                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, activeEntries.size)
                         LunoSectionTitle(
                             title = stringResource(R.string.entry_list_title),
                             trailing = {

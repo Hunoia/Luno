@@ -4,6 +4,7 @@ import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryGoalDirection
 import hunoia.luno.config.model.records.EntryRowStatus
 import hunoia.luno.config.model.records.EntryStep
 import hunoia.luno.config.model.records.EntryTarget
@@ -94,6 +95,27 @@ class EntryGroupsTest {
     }
 
     @Test
+    fun `lower is better over limit shows over limit status instead of progress`() {
+        val coffee = Entry(
+            id = "coffee",
+            name = "咖啡",
+            form = EntryForm.COUNT,
+            target = EntryTarget.TARGET,
+            dailyTarget = 3.0,
+            goalDirection = EntryGoalDirection.LOWER_IS_BETTER,
+            unit = "杯",
+        )
+        val over = EntryConfig(entries = listOf(coffee), events = listOf(dayEvent("coffee", today, 5.0)))
+        val row = groupEntriesToday(over, today).due.single()
+        assertEquals(EntryRowStatus.OverLimit(5.0, 3.0), row.rowStatus)
+        assertTrue(!row.isPartial)
+
+        val within = EntryConfig(entries = listOf(coffee), events = listOf(dayEvent("coffee", today, 2.0)))
+        val done = groupEntriesToday(within, today).done.single()
+        assertEquals(EntryRowStatus.Done, done.rowStatus)
+    }
+
+    @Test
     fun `log only and note entries are settled by today events without completion state`() {
         val weight = number("w", "体重")
         val config = EntryConfig(
@@ -128,6 +150,39 @@ class EntryGroupsTest {
         val row = groups.logged.single()
         assertEquals(EntryRowStatus.Recorded(1), row.rowStatus)
         assertEquals(1, row.todayEventCount)
+    }
+
+    @Test
+    fun `archived entries are grouped only in archived`() {
+        val active = check("active")
+        val archived = check("archived").copy(archived = true)
+        val config = EntryConfig(
+            entries = listOf(active, archived),
+            events = listOf(dayEvent("archived", today, 1.0)),
+        )
+        val groups = groupEntriesToday(config, today)
+        assertEquals(listOf("active"), groups.due.map { it.entryId })
+        assertEquals(listOf("archived"), groups.archived.map { it.entryId })
+        assertTrue(groups.done.isEmpty() && groups.logged.isEmpty() && groups.skipped.isEmpty())
+    }
+
+    @Test
+    fun `explicit skip today is marked userSkipped while rest day is not`() {
+        val e = check("e", interval = 2)
+        val skipEvent = hunoia.luno.config.model.records.EntryEvent(
+            id = "skip:e:$today",
+            entryId = "e",
+            ts = noonMillis(today),
+            day = today,
+            recordedAt = noonMillis(today),
+            skip = true,
+        )
+        val explicit = EntryConfig(entries = listOf(e), events = listOf(skipEvent))
+        val rest = EntryConfig(entries = listOf(e), events = listOf(dayEvent("e", today - 1, 1.0)))
+        val skippedRow = groupEntriesToday(explicit, today).skipped.single()
+        assertTrue(skippedRow.userSkipped)
+        val restRow = groupEntriesToday(rest, today).skipped.single()
+        assertTrue(!restRow.userSkipped)
     }
 
     @Test

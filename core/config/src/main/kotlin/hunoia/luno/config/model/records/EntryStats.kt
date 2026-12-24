@@ -19,63 +19,70 @@ import kotlin.math.roundToLong
 @Keep
 data class EntryDayLedger(
     val checks: Set<Long>,
-    val counts: Map<Long, Int>,
+    val counts: Map<Long, Double>,
+    /** 显式跳过日（已排除当天已完成的；跳过日不参与完成 / 逾期 / 连击断裂）。 */
+    val skips: Set<Long> = emptySet(),
 ) {
-    fun countOf(day: Long, target: Int): Int {
-        val safeTarget = target.coerceIn(1, EntryMaxDailyTarget)
+    fun countOf(day: Long, target: Double): Double {
+        val safeTarget = target.coerceAtLeast(0.0)
         if (day in checks) return safeTarget
-        return (counts[day] ?: 0).coerceIn(0, safeTarget)
+        return (counts[day] ?: 0.0).coerceIn(0.0, safeTarget)
     }
 }
 
 /** 打卡事件是否算「完成」：随记事件不参与完成态。 */
-private fun EntryEvent.isTaskEvent(): Boolean = text == null || value != null
+private fun EntryEvent.isTaskEvent(): Boolean = !skip && (text == null || value != null)
 
 /**
  * 把某记录项的事件折算成逐日账本（checks / counts）。
  *
  * 计数型（TARGET / DONE）按天累计：`DONE` 有任意任务事件即达标；
- * `TARGET` 当日累计值 ≥ 目标计入 checks，否则取整后的部分进度放进 counts（上限 target−1）；
- * 步进录入的负向修正从当天累计里扣（至少 0，不写 checks），保留修正历史但不让进度变负。
+ * `TARGET` 当日值（[dayValueOf]：直接录入按 [EntryDailyAggregate]，步进恒为增量求和）≥ 目标计入 checks，
+ * 否则作为部分进度放进 counts；步进负向修正从当天累计里扣（至少 0，不写 checks）。
  */
-fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger = entry.dayLedgerOf(eventsOf(entry.id))
+fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger = ledgerFor(entry)
 
 /** 同上，但直接消费给定的事件集合（如按天查询的当天事件），不要求全量 [EntryConfig]。 */
 fun Entry.dayLedgerOf(events: List<EntryEvent>): EntryDayLedger {
     if (target == EntryTarget.LOG_ONLY || form == EntryForm.NOTE) {
         return EntryDayLedger(checks = emptySet(), counts = emptyMap())
     }
+    val rawSkips = events.filter { it.skip }.mapTo(HashSet()) { it.day }
     val byDay = events.filter { it.isTaskEvent() && it.value != null }
         .groupBy { it.day }
-    val dayTarget = if (target == EntryTarget.DONE) 1 else safeDailyTarget.toInt().coerceAtLeast(1)
     val checks = mutableSetOf<Long>()
-    val counts = mutableMapOf<Long, Int>()
+    val counts = mutableMapOf<Long, Double>()
     byDay.forEach { (day, list) ->
         when (target) {
             EntryTarget.DONE -> if (list.isNotEmpty()) checks += day
 
             EntryTarget.TARGET -> {
-                val sum = list.sumOf { it.value ?: 0.0 }
-                if (sum <= 0.0) return@forEach
+                // 当日值 = 与曲线 / 今日值同一份投影（直接录入按 dailyAggregate，步进恒为增量求和）。
+                val value = dayValueOf(list) ?: return@forEach
+                if (value <= 0.0) return@forEach
                 if (goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
                     // 越低越好：没超上限就是达标（超了就是没做到，不进部分进度）。
-                    if (sum <= safeDailyTarget + 1e-9) checks += day
-                } else if (sum >= safeDailyTarget - 1e-9) {
+                    if (value <= safeDailyTarget + 1e-9) checks += day
+                } else if (value >= safeDailyTarget - 1e-9) {
                     checks += day
                 } else {
-                    val whole = kotlin.math.floor(sum).toInt()
-                    if (whole in 1 until dayTarget) counts[day] = whole
+                    // 未达标：保留当天累计数量（Double，保留小数），用于部分进度展示。
+                    counts[day] = value
                 }
             }
         }
     }
-    return EntryDayLedger(checks = checks, counts = counts)
+    return EntryDayLedger(
+        checks = checks,
+        counts = counts,
+        skips = rawSkips.filterNot { it in checks }.toSet(),
+    )
 }
 
 /** 记录项在 [day] 的当日进度（未完成时的次数 / 已完成取目标）。 */
-fun EntryConfig.dayCountOf(entry: Entry, day: Long): Int {
+fun EntryConfig.dayCountOf(entry: Entry, day: Long): Double {
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
     return ledger.countOf(day, target)
 }
 
@@ -92,19 +99,46 @@ val Entry.hasCalendarSemantics: Boolean
 /** 某天的状态（沿用 [HabitDayState] 五态语义）；`LOG_ONLY` 恒为 [HabitDayState.INACTIVE]。 */
 fun EntryConfig.dayState(entry: Entry, day: Long, today: Long): HabitDayState {
     if (!entry.hasCalendarSemantics) return HabitDayState.INACTIVE
-    return habitDayState(dayLedger(entry).checks, day, entry.interval, today)
+    val ledger = dayLedger(entry)
+    return habitDayState(
+        ledger.checks,
+        day,
+        entry.interval,
+        today,
+        entry.frequencyKind,
+        entry.timesPerWeek,
+        entry.weekdays,
+        ledger.skips,
+    )
 }
 
 /** 当前连击（沿用 [currentStreak] 口径）。 */
 fun EntryConfig.currentStreakOf(entry: Entry, today: Long): Long {
     if (!entry.hasCalendarSemantics) return 0L
-    return currentStreak(dayLedger(entry).checks, today, entry.interval)
+    val ledger = dayLedger(entry)
+    return currentStreak(
+        ledger.checks,
+        today,
+        entry.interval,
+        entry.frequencyKind,
+        entry.timesPerWeek,
+        entry.weekdays,
+        ledger.skips,
+    )
 }
 
 /** 最长连击（按全量事件重算；第一版不裁剪）。 */
 fun EntryConfig.longestStreakOf(entry: Entry): Long {
     if (!entry.hasCalendarSemantics) return 0L
-    return longestStreak(dayLedger(entry).checks, entry.interval)
+    val ledger = dayLedger(entry)
+    return longestStreak(
+        ledger.checks,
+        entry.interval,
+        entry.frequencyKind,
+        entry.timesPerWeek,
+        entry.weekdays,
+        ledger.skips,
+    )
 }
 
 /** 清除某天的全部事件（改历史 / 取消打卡）。 */
@@ -116,11 +150,11 @@ fun EntryConfig.clearDay(entryId: String, day: Long): EntryConfig = copy(
  * 当日「还差多少达标」型进度：0..1，未达标返回已累计 / 目标。
  * 用于卡片进度弧与点阵颜色；`LOG_ONLY` 恒 0。
  */
-fun Entry.progressOf(count: Int, done: Boolean): Float = when {
+fun Entry.progressOf(value: Double, done: Boolean): Float = when {
     target == EntryTarget.LOG_ONLY || form == EntryForm.NOTE -> 0f
     target == EntryTarget.DONE -> if (done) 1f else 0f
     done -> 1f
-    else -> (count.toFloat() / safeDailyTarget.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+    else -> (value / safeDailyTarget.coerceAtLeast(1e-9)).toFloat().coerceIn(0f, 1f)
 }
 
 /** 某天某记录项的事件（时间轴 / 详情用）。 */
@@ -184,8 +218,18 @@ fun noonMillis(day: Long): Long {
 fun EntryConfig.scoreOf(entry: Entry, today: Long): Double {
     if (entry.target == EntryTarget.LOG_ONLY || entry.form == EntryForm.NOTE) return 0.0
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
-    return habitScore(ledger.checks, ledger.counts, target, entry.interval, today)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
+    return habitScore(
+        ledger.checks,
+        ledger.counts,
+        target,
+        entry.interval,
+        today,
+        frequencyKind = entry.frequencyKind,
+        timesPerWeek = entry.timesPerWeek,
+        weekdays = entry.weekdays,
+        skipDays = ledger.skips,
+    )
 }
 
 /** 评分曲线（近 90 天，含预热）。 */
@@ -196,16 +240,37 @@ fun EntryConfig.scoreHistoryOf(
 ): List<Pair<Long, Double>> {
     if (!entry.hasCalendarSemantics) return emptyList()
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
-    return habitScoreHistory(ledger.checks, ledger.counts, target, entry.interval, today, days)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
+    return habitScoreHistory(
+        ledger.checks,
+        ledger.counts,
+        target,
+        entry.interval,
+        today,
+        days,
+        frequencyKind = entry.frequencyKind,
+        timesPerWeek = entry.timesPerWeek,
+        weekdays = entry.weekdays,
+        skipDays = ledger.skips,
+    )
 }
 
 /** 再漏一天会掉多少分。 */
 fun EntryConfig.scoreDropIfMissed(entry: Entry, today: Long): Double {
     if (!entry.hasCalendarSemantics) return 0.0
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
-    return habitScoreDropIfMissed(ledger.checks, ledger.counts, target, entry.interval, today)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
+    return habitScoreDropIfMissed(
+        ledger.checks,
+        ledger.counts,
+        target,
+        entry.interval,
+        today,
+        frequencyKind = entry.frequencyKind,
+        timesPerWeek = entry.timesPerWeek,
+        weekdays = entry.weekdays,
+        skipDays = ledger.skips,
+    )
 }
 
 /** 记录项的统计快照（详情页 / 卡片）：窗口量与长期量都从事件重算，第一版不裁剪。 */
@@ -216,11 +281,34 @@ fun EntryConfig.statsOf(
 ): HabitStats {
     if (!entry.hasCalendarSemantics) return HabitStats()
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
-    val window = habitStats(ledger.checks, today, entry.interval, windowDays)
+    val window = habitStats(
+        ledger.checks,
+        today,
+        entry.interval,
+        windowDays,
+        entry.frequencyKind,
+        entry.timesPerWeek,
+        entry.weekdays,
+        ledger.skips,
+    )
     return window.copy(
-        currentStreak = currentStreak(ledger.checks, today, entry.interval),
-        longestStreak = longestStreak(ledger.checks, entry.interval),
+        currentStreak = currentStreak(
+            ledger.checks,
+            today,
+            entry.interval,
+            entry.frequencyKind,
+            entry.timesPerWeek,
+            entry.weekdays,
+            ledger.skips,
+        ),
+        longestStreak = longestStreak(
+            ledger.checks,
+            entry.interval,
+            entry.frequencyKind,
+            entry.timesPerWeek,
+            entry.weekdays,
+            ledger.skips,
+        ),
         checkCount = ledger.checks.size,
         // 周内分布按全量事件重算（旧 HabitHistory 无时间上限；新模型第一版不裁剪）。
         weekdayCounts = ledger.checks
@@ -238,7 +326,7 @@ fun EntryConfig.lastNDaysDotsOf(
 ): List<HabitDot> {
     if (!entry.hasCalendarSemantics) return emptyList()
     val ledger = dayLedger(entry)
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
     return lastNDaysDots(
         checks = ledger.checks,
         today = today,
@@ -246,15 +334,22 @@ fun EntryConfig.lastNDaysDotsOf(
         n = n,
         counts = ledger.counts,
         target = target,
+        frequencyKind = entry.frequencyKind,
+        timesPerWeek = entry.timesPerWeek,
+        weekdays = entry.weekdays,
+        skipDays = ledger.skips,
     )
 }
 
-/** 数值显示：按小数位 / 单位格式化（计数型不显示小数）。 */
-fun Entry.formatValue(value: Double): String {
-    val decimals = if (isCountTarget) 0 else decimals.coerceIn(0, EntryMaxDecimals)
-    val base = if (decimals == 0) value.roundToLong().toString() else "%.${decimals}f".format(value)
+/** 数值显示：按小数位 / 单位格式化；[integerOnly] 为 true（计数型）不显示小数。 */
+fun formatEntryValue(value: Double, decimals: Int, unit: String, integerOnly: Boolean): String {
+    val safeDecimals = if (integerOnly) 0 else decimals.coerceIn(0, EntryMaxDecimals)
+    val base = if (safeDecimals == 0) value.roundToLong().toString() else "%.${safeDecimals}f".format(value)
     return if (unit.isBlank()) base else "$base$unit"
 }
+
+/** 数值显示：按小数位 / 单位格式化（计数型不显示小数）。 */
+fun Entry.formatValue(value: Double): String = formatEntryValue(value, decimals, unit, isCountTarget)
 
 /** 步进值格式化（步长可能是小数）。 */
 fun Entry.formatStep(step: Double): String {
@@ -267,9 +362,9 @@ fun Entry.formatStep(step: Double): String {
 }
 
 /** 目标进度摘要：`3/8` 或 `—`（只记录型）。 */
-fun Entry.progressText(count: Int, done: Boolean): String? = when {
+fun Entry.progressText(value: Double, done: Boolean): String? = when {
     target == EntryTarget.LOG_ONLY || form == EntryForm.NOTE -> null
     target == EntryTarget.DONE -> null
     done -> "${formatValue(safeDailyTarget)}/${formatValue(safeDailyTarget)}"
-    else -> "${formatValue(count.toDouble())}/${formatValue(safeDailyTarget)}"
+    else -> "${formatValue(value)}/${formatValue(safeDailyTarget)}"
 }

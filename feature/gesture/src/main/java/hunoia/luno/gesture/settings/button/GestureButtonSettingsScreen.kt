@@ -24,8 +24,6 @@ import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.gesture.bounds
 import hunoia.luno.gesture.mirroredButton
 import hunoia.luno.gesture.settings.GestureActionTarget
-import hunoia.luno.gesture.settings.button.GestureButtonSettingsUiEvent
-import hunoia.luno.gesture.settings.button.GestureButtonSettingsUiState
 import hunoia.luno.gesture.settings.subgesture.GestureButtonAngleContent
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage

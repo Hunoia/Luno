@@ -1,7 +1,6 @@
 package hunoia.luno.config.model.appearance
 
 import androidx.annotation.Keep
-import hunoia.luno.config.model.alert.AlertLibrary
 import kotlinx.serialization.Serializable
 
 /** 渐变角度缺省值（0° = 左→右，90° = 上→下）。 */

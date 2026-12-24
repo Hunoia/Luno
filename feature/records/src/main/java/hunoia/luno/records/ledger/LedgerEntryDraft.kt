@@ -7,6 +7,9 @@ import hunoia.luno.config.model.records.LedgerEntryError
 import hunoia.luno.config.model.records.LedgerEntryKind
 import hunoia.luno.config.model.records.LedgerEntryPrefill
 import hunoia.luno.config.model.records.LedgerMaxNoteLength
+import hunoia.luno.config.model.records.LedgerRecurrence
+import hunoia.luno.config.model.records.LedgerRecurrenceUnit
+import hunoia.luno.config.model.records.nextRecurrenceDay
 import hunoia.luno.config.model.records.validateEntry
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -45,6 +48,8 @@ data class LedgerEntryDraft(
     val transferAccountId: String = "",
     val note: String = "",
     val occurredEpochDay: Long = LocalDate.now().toEpochDay(),
+    /** 新建时可选的重复周期；null = 一次性记录。 */
+    val repeatUnit: LedgerRecurrenceUnit? = null,
 ) {
     /** 键盘输入：整数位最多 9 位、小数最多 2 位、总长 12。 */
     fun press(key: LedgerAmountKey): LedgerEntryDraft = copy(amountText = pressAmount(amountText, key))
@@ -70,6 +75,25 @@ data class LedgerEntryDraft(
     fun validate(config: LedgerConfig): LedgerEntryError? {
         if (amountMinor() == null) return LedgerEntryError.AMOUNT_INVALID
         return config.validateEntry(buildEntry())
+    }
+
+    /** 由本次录入生成周期规则（下一期从当前发生日往后推一期）；未选重复返回 null。 */
+    fun buildRecurrence(entry: LedgerEntry, nowMillis: Long = System.currentTimeMillis()): LedgerRecurrence? {
+        val unit = repeatUnit ?: return null
+        val seed = LedgerRecurrence(
+            kind = entry.kind,
+            direction = entry.direction,
+            amountMinor = entry.amountMinor,
+            categoryId = entry.categoryId,
+            accountId = entry.accountId,
+            transferAccountId = entry.transferAccountId,
+            note = entry.note,
+            unit = unit,
+            startEpochDay = entry.occurredEpochDay,
+            nextEpochDay = entry.occurredEpochDay,
+            createdAtMillis = nowMillis,
+        )
+        return seed.copy(nextEpochDay = nextRecurrenceDay(seed, entry.occurredEpochDay)).normalized()
     }
 
     fun switchKind(next: LedgerEntryKind): LedgerEntryDraft = copy(

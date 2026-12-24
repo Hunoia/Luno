@@ -3,7 +3,6 @@ package hunoia.luno.ui.component.actions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.data.GestureButton
-import hunoia.luno.ui.component.actions.actionTextCompose
 @Composable
 fun GestureButton.buttonTextCompose(): String {
     if (name.isNotEmpty()) return name

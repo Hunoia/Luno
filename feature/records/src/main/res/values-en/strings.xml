@@ -31,6 +31,16 @@
     <string name="todo_prune_confirm_action">Confirm</string>
     <string name="todo_group_expand">Expand</string>
     <string name="todo_group_collapse">Collapse</string>
+    <string name="todo_repeat_none">Never</string>
+    <string name="todo_repeat_daily">Daily</string>
+    <string name="todo_repeat_weekdays">Weekdays</string>
+    <string name="todo_repeat_weekly">Weekly</string>
+    <string name="todo_repeat_monthly">Monthly</string>
+    <string name="todo_repeat_monthly_day">day %1$d</string>
+    <string name="todo_repeat_clear">Clear repeat</string>
+    <string name="todo_repeat_add">Set repeat</string>
+    <string name="todo_repeat_edit">Edit repeat</string>
+    <string name="todo_repeat_collapse">Collapse repeat options</string>
     <string name="todo_save">Save</string>
     <string name="todo_text_hint">e.g. Buy milk, pay electricity bill</string>
     <string name="todo_reminder_add">Add reminder</string>
@@ -111,15 +121,19 @@
     <string name="habit_today_uncheck_confirm_title">Undo check-in</string>
     <string name="habit_today_uncheck_confirm_text">Undo today\'s check-in and progress for "%1$s"?</string>
     <string name="habit_today_uncheck_confirm_action">Undo</string>
-    <string name="habit_check_confirm_title">Make up</string>
-    <string name="habit_check_confirm_text">Will add one check-in (+1) for %1$d/%2$d.</string>
+    <string name="entry_check_check_in">Check in</string>
+    <string name="entry_check_day_title">%1$d/%2$d</string>
+    <string name="entry_check_note">Note</string>
+    <string name="entry_check_note_hint">Add a note (optional)</string>
+    <string name="entry_check_uncheck">Undo check-in</string>
     <string name="habit_check_confirm_action">Make up</string>
-    <string name="habit_uncheck_confirm_title">Undo check-in</string>
-    <string name="habit_uncheck_confirm_text">Will clear the check-in and progress for %1$d/%2$d; the streak may change.</string>
-    <string name="habit_uncheck_confirm_action">Undo</string>
     <plurals name="habit_interval_summary">
         <item quantity="one">Once every %1$d day</item>
         <item quantity="other">Once every %1$d days</item>
+    </plurals>
+    <plurals name="habit_weekly_summary">
+        <item quantity="one">%1$d time a week</item>
+        <item quantity="other">%1$d times a week</item>
     </plurals>
     <string name="habit_score">Habit strength</string>
     <string name="habit_score_level_starting">Starting</string>
@@ -143,6 +157,7 @@
         <item quantity="other">%1$d times per due day</item>
     </plurals>
     <string name="habit_streak_badge">Streak %1$d</string>
+    <string name="habit_streak_badge_weeks">%1$d wk streak</string>
     <string name="habit_recent_checks">Last 30 days</string>
     <string name="habit_heatmap">Heatmap</string>
     <string name="habit_heatmap_desc">Check-in heatmap for the last 90 days</string>
@@ -152,6 +167,9 @@
     <string name="habit_stat_completion">1-year completion</string>
     <string name="habit_stat_checks">Total check-ins</string>
     <string name="habit_stat_empty_value">—</string>
+    <plurals name="habit_stat_weeks">
+        <item quantity="one">%1$d week</item><item quantity="other">%1$d weeks</item>
+    </plurals>
     <plurals name="habit_stat_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
@@ -162,6 +180,8 @@
     </plurals>
     <string name="habit_weekday_distribution">Weekday distribution</string>
     <string name="habit_weekday_bar_desc">%1$s: %2$d</string>
+    <string name="habit_reminder_weekdays">Days (none = every day)</string>
+    <string name="habit_reminder_every_day">Every day</string>
     <string name="habit_reminder_time">Reminder time</string>
     <string name="habit_reminder_time_value">%1$02d:%2$02d</string>
     <string name="habit_reminder_add">Add reminder time</string>
@@ -177,9 +197,6 @@
     <string name="trend_edit_formula_syntax">Invalid formula</string>
     <string name="trend_edit_formula_placeholder">Formula refers to a reading that does not exist</string>
     <string name="trend_edit_target_hint">Leave empty to hide the target line</string>
-    <string name="trend_goal_lower">Lower is better</string>
-    <string name="trend_goal_higher">Higher is better</string>
-    <string name="trend_goal_neutral">Reference only</string>
     <string name="trend_detail_no_entries">No records yet</string>
     <string name="trend_delta_from_previous">%1$s vs last</string>
     <string name="trend_chart_target">Target %1$s</string>
@@ -208,10 +225,12 @@
 <string name="habit_reminder_snooze_minutes">Snooze %1$d min</string>
 <string name="habit_reminder_snooze_hours">Snooze %1$d h</string>
 <string name="habit_reminder_snooze_hours_minutes">Snooze %1$d h %2$d min</string>
+<string name="habit_reminder_status_due_weeks">%1$d-week streak · due this week</string>
+<string name="habit_reminder_status_overdue_weeks">%1$d-week streak · not met this week</string>
 <string name="habit_reminder_status_due">%1$d-day streak · due today</string>
 <string name="habit_reminder_status_overdue">%1$d-day streak · missed, can make up</string>
 <string name="habit_reminder_status_inactive">Not started · starts today</string>
-<string name="habit_reminder_status_progress_short">Today %1$d/%2$d</string>
+<string name="habit_reminder_status_progress_short">Today %1$s/%2$s</string>
 <string name="habit_reminder_status_plain">Time to check in</string>
 <string name="habit_reminder_share_content">[%1$s] %2$s</string>
 <string name="habit_reminder_capsule">Check in</string>
@@ -399,6 +418,28 @@
     <string name="ledger_filter_category">Filter: %1$s</string>
     <string name="ledger_pick_month">Pick month</string>
     <string name="ledger_month_short">%1$d</string>
+    <string name="ledger_rules_title">Recurring &amp; budgets</string>
+    <string name="ledger_rules_recurring_title">Recurring entries</string>
+    <string name="ledger_rules_recurring_empty">Pick "Repeat" in the add-entry sheet to create a recurring rule</string>
+    <string name="ledger_rules_budgets_title">Category budgets</string>
+    <string name="ledger_category_budget_unset">No budget</string>
+    <string name="ledger_category_budget_progress">This month %1$s / %2$s</string>
+    <string name="ledger_category_budget_over">over by %1$s</string>
+    <string name="ledger_category_budget_dialog_title">Monthly budget</string>
+    <string name="ledger_category_budget_dialog_hint">Save blank to clear</string>
+    <string name="ledger_rule_edit_title">Edit recurring entry</string>
+    <string name="ledger_rule_amount">Amount</string>
+    <string name="ledger_rule_note">Note</string>
+    <string name="ledger_rule_cycle">Repeat</string>
+    <string name="ledger_rule_delete">Delete rule</string>
+    <string name="ledger_rule_next_date">Next %1$d/%2$d</string>
+    <string name="ledger_rule_disabled">Disabled</string>
+    <string name="ledger_repeat">Repeat</string>
+    <string name="ledger_repeat_none">Never</string>
+    <string name="ledger_repeat_daily">Daily</string>
+    <string name="ledger_repeat_weekly">Weekly</string>
+    <string name="ledger_repeat_monthly">Monthly</string>
+    <string name="ledger_repeat_yearly">Yearly</string>
     <string name="ledger_budget_title">Monthly budget</string>
     <string name="ledger_budget_amount">Budget amount</string>
     <string name="ledger_budget_unset">No budget for this month</string>
@@ -446,6 +487,15 @@
     <string name="grid_panel_habit_missing_reselect">Entry deleted, tap to reselect</string>
 
     <!-- Unified entries (check / step / number / note) -->
+    <string name="entry_export">Export CSV</string>
+    <string name="entry_import">Import CSV</string>
+    <string name="entry_export_done">Entries exported as CSV</string>
+    <string name="entry_export_failed">Export failed</string>
+    <string name="entry_import_failed">Could not read CSV</string>
+    <string name="entry_import_confirm_title">Import entries</string>
+    <string name="entry_import_confirm_text">Will add %1$d entries and %2$d events, skip %3$d rows.</string>
+    <string name="entry_import_confirm_action">Import</string>
+    <string name="entry_import_done">Imported %1$d entries, %2$d events (skipped %3$d rows)</string>
     <string name="entry_list_title">Entries</string>
     <string name="entry_add">New entry</string>
     <string name="entry_empty">No entries yet</string>
@@ -453,6 +503,14 @@
     <string name="entry_edit_title">Edit entry</string>
     <string name="entry_delete">Delete entry</string>
     <string name="entry_delete_confirm">This deletes the entry and all its records. It cannot be undone.</string>
+    <string name="entry_template">Start from a template</string>
+    <string name="entry_template_desc">Pick a common habit template to prefill type and target</string>
+    <string name="entry_template_pick_title">Choose a template</string>
+    <string name="entry_template_water">Drink water</string>
+    <string name="entry_template_wake">Wake up early</string>
+    <string name="entry_template_reading">Reading</string>
+    <string name="entry_template_weight">Weight</string>
+    <string name="entry_template_coffee">Coffee</string>
     <string name="entry_name">Name</string>
     <string name="entry_name_hint">e.g. Run, Water, Weight, Note</string>
     <string name="entry_name_required">Enter a name first</string>
@@ -472,6 +530,8 @@
     <string name="entry_target">Target</string>
     <string name="entry_target_mode">Count as done at target</string>
     <string name="entry_target_mode_hint">Off: log only, no completion state</string>
+    <string name="entry_target_value">Target value</string>
+    <string name="entry_target_invalid">Invalid target</string>
     <string name="entry_target_done">Done once</string>
     <string name="entry_target_done_desc">One tap completes today</string>
     <string name="entry_target_times">N times a day</string>
@@ -486,6 +546,16 @@
     <string name="entry_direction_neutral">Neutral</string>
     <string name="entry_direction_higher">Higher is better</string>
     <string name="entry_direction_lower">Lower is better</string>
+    <string name="entry_frequency_interval">Every N days</string>
+    <string name="entry_frequency_interval_desc">Check in once every N days; days between are rest days</string>
+    <string name="entry_frequency_weekly">N times a week</string>
+    <string name="entry_frequency_weekly_desc">Any N days in a week count; streaks count met weeks</string>
+    <string name="entry_frequency_weekdays">Specific weekdays</string>
+    <string name="entry_frequency_weekdays_desc">Only the selected weekdays need a check-in</string>
+    <string name="entry_weekdays">Check-in days</string>
+    <string name="entry_weekdays_dialog_title">Pick check-in weekdays</string>
+    <string name="entry_check_skip">Skip this day</string>
+    <string name="entry_check_unskip">Unskip this day</string>
     <string name="entry_interval">Interval</string>
     <string name="entry_tags">Tags</string>
     <string name="entry_tag_add">Add tag</string>
@@ -502,8 +572,15 @@
     <string name="entry_group_today_logged">Logged today</string>
     <string name="entry_group_today_skipped">Rest day</string>
     <string name="entry_status_overdue">Overdue</string>
+    <string name="entry_status_archived">Archived</string>
+    <string name="entry_group_archived">Archived</string>
+    <string name="entry_archive">Archive entry</string>
+    <string name="entry_unarchive">Unarchive</string>
+    <string name="entry_archive_desc">Keeps history; hidden from the record center and reminders</string>
     <string name="entry_status_progress">Today %1$s/%2$s</string>
+    <string name="entry_status_over_limit">Today %1$s/%2$s · over limit</string>
     <string name="entry_status_done">Done</string>
+    <string name="entry_status_user_skipped">Skipped today</string>
     <string name="entry_status_skipped">Rest day</string>
     <string name="entry_status_note_empty">No notes today yet</string>
     <string name="entry_status_not_recorded">Not logged today</string>

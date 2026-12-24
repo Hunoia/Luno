@@ -8,8 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.action.model.Action
-import hunoia.luno.config.model.AdvancedSettings
-import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.isHoldType
@@ -34,8 +32,6 @@ data class GestureResolvedActions(
 class GestureState(
     private val coroutineScope: CoroutineScope,
     private val buttons: List<GestureButton>,
-    advancedSettings: AdvancedSettings = AdvancedSettings(),
-    gestureSettings: GestureSettings = GestureSettings(),
     private val touchTargetProvider: (List<GestureButton>, Offset, Int, TouchWindowHint?) -> GestureTouchTarget? = { buttons, offset, imePadding, hint ->
         buttons.findTouchTarget(offset, imePadding, hint)
     },

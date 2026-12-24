@@ -45,14 +45,14 @@ class EntryConfigTest {
         config = config.addEvent(EntryEvent.of("e2", ts = at(0), value = 2.0, day = today))!!
         config = config.addEvent(EntryEvent.of("e2", ts = at(0, 10), value = 2.0, day = today))!!
         assertFalse(config.isDoneOn(entry, today))
-        assertEquals(4, config.dayCountOf(entry, today))
+        assertEquals(4.0, config.dayCountOf(entry, today), 1e-9)
         assertEquals(HabitDayState.INACTIVE, config.dayState(entry, today - 1, today))
 
         config = config.addEvent(EntryEvent.of("e2", ts = at(0, 11), value = 4.0, day = today))!!
         assertTrue(config.isDoneOn(entry, today))
-        assertEquals(8, config.dayCountOf(entry, today))
+        assertEquals(8.0, config.dayCountOf(entry, today), 1e-9)
         assertEquals("8杯/8杯", entry.progressText(config.dayCountOf(entry, today), true))
-        assertEquals("4杯/8杯", entry.progressText(4, false))
+        assertEquals("4杯/8杯", entry.progressText(4.0, false))
     }
 
     @Test
@@ -154,7 +154,14 @@ class EntryConfigTest {
 
     @Test
     fun `day ledger of one day events matches full config ledger`() {
-        val entry = Entry(id = "e8", form = EntryForm.COUNT, target = EntryTarget.TARGET, dailyTarget = 3.0)
+        val entry =
+            Entry(
+                id = "e8",
+                form = EntryForm.COUNT,
+                target = EntryTarget.TARGET,
+                dailyTarget = 3.0,
+                dailyAggregate = EntryDailyAggregate.Sum,
+            )
         val events =
             listOf(
                 EntryEvent.of("e8", ts = at(1), value = 1.0, day = today - 1),
@@ -163,9 +170,9 @@ class EntryConfigTest {
             )
         val full = EntryConfig(entries = listOf(entry), events = events).dayLedger(entry)
         val dayOnly = entry.dayLedgerOf(events.filter { it.day == today })
-        assertEquals(full.countOf(today, 3), dayOnly.countOf(today, 3))
+        assertEquals(full.countOf(today, 3.0), dayOnly.countOf(today, 3.0), 0.0)
         assertTrue(today in dayOnly.checks)
-        assertEquals(1, full.countOf(today - 1, 3))
+        assertEquals(1.0, full.countOf(today - 1, 3.0), 0.0)
         assertFalse((today - 1) in dayOnly.checks)
     }
 
@@ -179,7 +186,7 @@ class EntryConfigTest {
         assertEquals(longestStreak(checks, entry.interval), config.longestStreakOf(entry))
         assertEquals(currentStreak(checks, today, entry.interval), config.currentStreakOf(entry, today))
         assertEquals(
-            habitScore(checks, emptyMap(), 1, entry.interval, today),
+            habitScore(checks, emptyMap(), 1.0, entry.interval, today),
             config.scoreOf(entry, today),
             1e-12,
         )

@@ -51,11 +51,12 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryFrequencyKind
+import hunoia.luno.config.model.records.EntryMaxNoteLength
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitScoreLevel
 import hunoia.luno.config.model.records.HabitStats
-import hunoia.luno.config.model.records.clearDay
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.formatValue
 import hunoia.luno.config.model.records.habitDayState
@@ -70,6 +71,7 @@ import hunoia.luno.records.RecordStatTileMinHeight
 import hunoia.luno.records.RecordTileGrid
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.EntryCenter
+import hunoia.luno.records.domain.EntryDayStateTarget
 import hunoia.luno.records.habit.HabitDayMarkIcon
 import hunoia.luno.records.habit.HabitDayPalette
 import hunoia.luno.records.habit.HabitDayVisual
@@ -85,12 +87,16 @@ import hunoia.luno.records.trend.trendDayTitle
 import hunoia.luno.records.trend.trendTimeText
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumnScope
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.HabitCalendarCellGap
@@ -190,6 +196,7 @@ private fun CompleteDetailScreen(
     val today = rememberTodayEpochDay()
     val scope = rememberCoroutineScope()
     val view = LocalView.current
+    val ledger = remember(config, entry) { config.dayLedger(entry) }
     var pendingDay by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
     // 「记一笔」与外部拉起的快速记录（面板 / 部件 / 通知）走同一条写入路径。
     var checkTrigger by remember { mutableIntStateOf(0) }
@@ -214,31 +221,46 @@ private fun CompleteDetailScreen(
                     icon = LunoIcons.Edit,
                     contentDescription = stringResource(R.string.entry_edit_title),
                 )
-                LunoActionBarItem(
-                    onClick = { checkTrigger++ },
-                    icon = LunoIcons.Add,
-                    contentDescription = stringResource(R.string.entry_today_check_confirm_action),
-                    contentColor = entry.colorSpec.toColor(),
-                )
+                if (!entry.archived) {
+                    LunoActionBarItem(
+                        onClick = { checkTrigger++ },
+                        icon = LunoIcons.Add,
+                        contentDescription = stringResource(R.string.entry_today_check_confirm_action),
+                        contentColor = entry.colorSpec.toColor(),
+                    )
+                }
             }
         },
         dialogs = {
             pendingDay?.let { (day, targetChecked) ->
                 val date = LocalDate.ofEpochDay(day)
-                ConfirmDialogForDay(
-                    targetChecked = targetChecked,
+                val dayEvents = config.eventsOfDay(entry.id, day)
+                val skipped = day in ledger.skips
+                CheckDayDialog(
                     month = date.monthValue,
                     dayOfMonth = date.dayOfMonth,
+                    checked = targetChecked,
+                    skipped = skipped,
+                    initialNote =
+                    dayEvents.lastOrNull { it.text == null && it.value != null }?.note.orEmpty(),
                     onDismiss = { pendingDay = null },
-                    onConfirm = {
+                    onSetChecked = { note ->
                         scope.launch {
-                            if (targetChecked) {
-                                // 补卡 = 对那天记一笔（+1）；次数型按天钳到目标，不一次写满。
-                                EntryCenter.record(entry.id, day = day)
-                            } else {
-                                EntryCenter.clearDay(entry.id, day)
-                            }
+                            EntryCenter.setDayState(
+                                entry.id,
+                                day,
+                                EntryDayStateTarget.CHECKED,
+                                note = note.trim().ifBlank { null },
+                            )
                         }
+                        pendingDay = null
+                    },
+                    onClear = {
+                        scope.launch { EntryCenter.setDayState(entry.id, day, EntryDayStateTarget.CLEARED) }
+                        pendingDay = null
+                    },
+                    onSkip = {
+                        scope.launch { EntryCenter.setDayState(entry.id, day, EntryDayStateTarget.SKIPPED) }
                         pendingDay = null
                     },
                 )
@@ -253,7 +275,7 @@ private fun CompleteDetailScreen(
                             entry = entry,
                             config = config,
                             today = today,
-                            onDayClick = { day, checked -> pendingDay = day to checked },
+                            onDayClick = { day, checked -> if (!entry.archived) pendingDay = day to checked },
                         )
                     }
                 }
@@ -326,30 +348,91 @@ private fun EmptyStateText(message: String) {
     hunoia.luno.ui.component.feedback.EmptyState(message = message)
 }
 
+/** 某天的打卡弹窗：查看 / 编辑备注；未打卡 = 补卡（+备注），已打卡 = 保存备注 / 撤销打卡。 */
 @Composable
-private fun ConfirmDialogForDay(
-    targetChecked: Boolean,
+private fun CheckDayDialog(
     month: Int,
     dayOfMonth: Int,
+    checked: Boolean,
+    skipped: Boolean,
+    initialNote: String,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
+    onSetChecked: (String) -> Unit,
+    onClear: () -> Unit,
+    onSkip: () -> Unit,
 ) {
-    hunoia.luno.ui.component.sheet.ConfirmDialog(
-        title = stringResource(
-            if (targetChecked) R.string.habit_check_confirm_title else R.string.habit_uncheck_confirm_title,
-        ),
-        text = stringResource(
-            if (targetChecked) R.string.habit_check_confirm_text else R.string.habit_uncheck_confirm_text,
-            month,
-            dayOfMonth,
-        ),
-        confirmLabel = stringResource(
-            if (targetChecked) R.string.habit_check_confirm_action else R.string.habit_uncheck_confirm_action,
-        ),
-        destructive = !targetChecked,
-        onDismissRequest = onDismiss,
-        onConfirm = onConfirm,
-    )
+    var note by remember(month, dayOfMonth, checked) { mutableStateOf(initialNote) }
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+        Text(
+            text = stringResource(R.string.entry_check_day_title, month, dayOfMonth),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        LunoDialogField(
+            value = note,
+            onValueChange = { note = it.take(EntryMaxNoteLength) },
+            label = stringResource(R.string.entry_check_note),
+            placeholder = stringResource(R.string.entry_check_note_hint),
+            singleLine = false,
+            minLines = 2,
+        )
+        if (checked) {
+            PressTextButton(
+                onClick = {
+                    onClear()
+                    dismiss()
+                },
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Text(
+                    text = stringResource(R.string.entry_check_uncheck),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            PressTextButton(
+                onClick = {
+                    onSkip()
+                    dismiss()
+                },
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Text(
+                    text = stringResource(R.string.entry_check_skip),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            // 跳过日 / 待打卡日：可直接改为打卡，或取消跳过 / 标为跳过。
+            PressTextButton(
+                onClick = {
+                    if (skipped) onClear() else onSkip()
+                    dismiss()
+                },
+                modifier = Modifier.align(Alignment.Start),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (skipped) R.string.entry_check_unskip else R.string.entry_check_skip,
+                    ),
+                    color = if (skipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onSetChecked(note)
+                dismiss()
+            },
+            confirmLabel = stringResource(
+                when {
+                    checked -> R.string.trend_save
+                    skipped -> R.string.entry_check_check_in
+                    else -> R.string.habit_check_confirm_action
+                },
+            ),
+        )
+    }
 }
 
 /** 打卡 / 步进 / 目标详情：统计 + 补卡网格 + 热力图。 */
@@ -372,13 +455,17 @@ private fun HabitDetailContent(
         config.statsOf(entry, today - 30, windowDays = 30).completionRate
     }
     val ledger = remember(config, entry) { config.dayLedger(entry) }
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
 
     LunoSectionTitle(stringResource(R.string.habit_stats_title))
     if (entry.hasCalendarSemantics) {
         EntryScoreCard(score = score, dropIfMissed = scoreDrop, history = scoreHistory, color = color)
     }
-    EntryStatsOverview(stats = stats, modifier = Modifier.fillMaxWidth())
+    EntryStatsOverview(
+        stats = stats,
+        weekly = entry.frequencyKind == EntryFrequencyKind.WEEKLY,
+        modifier = Modifier.fillMaxWidth(),
+    )
     if (last30 != null && prev30 != null) {
         EntryRateChange(current = last30, previous = prev30)
     }
@@ -421,17 +508,19 @@ private data class EntryStatItem(val label: String, val value: String)
 private fun EntryStatsOverview(
     stats: HabitStats,
     modifier: Modifier = Modifier,
+    weekly: Boolean = false,
 ) {
     val percent = stats.completionRate?.let { "${(it * 100).roundToInt()}%" }
         ?: stringResource(R.string.habit_stat_empty_value)
+    val streakPlural = if (weekly) R.plurals.habit_stat_weeks else R.plurals.habit_stat_days
     val items = listOf(
         EntryStatItem(
             label = stringResource(R.string.habit_stat_current_streak),
-            value = pluralStringResource(R.plurals.habit_stat_days, stats.currentStreak.toInt(), stats.currentStreak),
+            value = pluralStringResource(streakPlural, stats.currentStreak.toInt(), stats.currentStreak),
         ),
         EntryStatItem(
             label = stringResource(R.string.habit_stat_longest_streak),
-            value = pluralStringResource(R.plurals.habit_stat_days, stats.longestStreak.toInt(), stats.longestStreak),
+            value = pluralStringResource(streakPlural, stats.longestStreak.toInt(), stats.longestStreak),
         ),
         EntryStatItem(
             label = stringResource(R.string.habit_stat_completion),
@@ -564,7 +653,7 @@ private fun EntryRecentGrid(
     val outline = MaterialTheme.colorScheme.onSurfaceVariant
     val palette = habitDayPalette(primary = color, neutral = outline)
     val ledger = remember(config, entry) { config.dayLedger(entry) }
-    val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
+    val target = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget
     val weekdays = stringArrayResource(R.array.habit_weekdays)
     // 标准日历：today 在真实星期列（一=0…日=6）；窗口 today-29..today，
     // 前导空格按首日对齐（周一 today 需要 6 行，其余 5 行）。
@@ -613,7 +702,17 @@ private fun EntryRecentGrid(
                                 } else {
                                     val dayOffset = todayPos - pos
                                     val day = today - dayOffset
-                                    val state = habitDayState(ledger.checks, day, entry.interval, today)
+                                    val state = habitDayState(
+                                        ledger.checks,
+                                        day,
+                                        entry.interval,
+                                        today,
+                                        entry.frequencyKind,
+                                        entry.timesPerWeek,
+                                        entry.weekdays,
+                                        ledger.skips,
+                                    )
+                                    val userSkipped = day in ledger.skips
                                     val count = ledger.countOf(day, target)
                                     DayDotCell(
                                         month = LocalDate.ofEpochDay(day).monthValue,
@@ -626,8 +725,8 @@ private fun EntryRecentGrid(
                                         target = target,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
-                                            if (state != HabitDayState.SKIPPED) {
-                                                onDayClick(day, state != HabitDayState.CHECKED)
+                                            if (state != HabitDayState.SKIPPED || userSkipped) {
+                                                onDayClick(day, state == HabitDayState.CHECKED)
                                             }
                                         },
                                     )
@@ -665,8 +764,8 @@ private fun DayDotCell(
     stateLabel: String,
     isToday: Boolean,
     palette: HabitDayPalette,
-    count: Int,
-    target: Int,
+    count: Double,
+    target: Double,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -708,9 +807,9 @@ private fun DayDotCell(
                 modifier = Modifier.size(HabitDayCheckIconSize),
             )
             // 多次习惯的部分完成：与面板点阵 / 桌面部件同一套进度弧语义。
-            if (target > 1 && count in 1 until target) {
+            if (target > 1.0 && count > 0.0 && count < target) {
                 HabitProgressArc(
-                    progress = count.toFloat() / target,
+                    progress = (count / target).toFloat(),
                     color = palette.primary,
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = CanvasStrokeWidth,

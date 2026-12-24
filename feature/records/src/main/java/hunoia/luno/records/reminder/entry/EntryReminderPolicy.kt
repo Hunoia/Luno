@@ -27,25 +27,42 @@ internal object EntryReminderPolicy {
         todayEpochDay: Long,
         now: Long,
         slotMinutes: Int,
+        weekdays: Set<Int> = emptySet(),
+        skipDays: Set<Long> = emptySet(),
     ): Long? {
         val zone = ZoneId.systemDefault()
         if (checks.isEmpty()) {
-            val todayTrigger = triggerAtMillis(todayEpochDay, slotMinutes, zone)
-            return if (todayTrigger > now) {
-                todayTrigger
-            } else {
-                triggerAtMillis(todayEpochDay + 1, slotMinutes, zone)
+            // 未开始：从今天起找最近一个「提醒星期 + 记录项排期」都允许且槽未过的日子。
+            for (offset in 0L..7L) {
+                val day = todayEpochDay + offset
+                if (!weekdayAllowed(day, weekdays) || !entryDayAllowed(entry, day)) continue
+                val trigger = triggerAtMillis(day, slotMinutes, zone)
+                if (trigger > now) return trigger
             }
+            return null
         }
         val interval = entry.interval.coerceAtLeast(1)
         var day = todayEpochDay
         while (day <= todayEpochDay + LOOKAHEAD_DAYS) {
-            // 应打卡日（DUE）与逾期日（OVERDUE，仍可补打）都要提醒；跳过日（SKIPPED）是休整日不提醒。
+            // 应打卡日（DUE）与逾期日（OVERDUE，仍可补打）都要提醒；休整 / 跳过日不提醒。
             // 逾期后每天都提醒（常驻通知按 id 刷新），直到用户补打回到正常周期。
-            when (habitDayState(checks, day, interval, todayEpochDay)) {
+            when (
+                habitDayState(
+                    checks,
+                    day,
+                    interval,
+                    todayEpochDay,
+                    entry.frequencyKind,
+                    entry.timesPerWeek,
+                    entry.weekdays,
+                    skipDays,
+                )
+            ) {
                 HabitDayState.DUE, HabitDayState.OVERDUE -> {
-                    val trigger = triggerAtMillis(day, slotMinutes, zone)
-                    if (trigger > now) return trigger
+                    if (weekdayAllowed(day, weekdays)) {
+                        val trigger = triggerAtMillis(day, slotMinutes, zone)
+                        if (trigger > now) return trigger
+                    }
                 }
 
                 else -> Unit
@@ -55,22 +72,36 @@ internal object EntryReminderPolicy {
         return null
     }
 
+    /** 记录项自身排期是否允许在该日打卡（固定星期 / 每周 N 次周内任意一天）。 */
+    private fun entryDayAllowed(entry: Entry, day: Long): Boolean = when (entry.frequencyKind) {
+        hunoia.luno.config.model.records.EntryFrequencyKind.WEEKDAYS ->
+            LocalDate.ofEpochDay(day).dayOfWeek.value in entry.weekdays
+
+        else -> true
+    }
+
     /** 只记录型（记数 / 随记）：今天没记录则今天该槽提醒，已记录则顺延到明天。 */
     fun nextTriggerMillisQuick(
         recordedToday: Boolean,
         todayEpochDay: Long,
         now: Long,
         slotMinutes: Int,
+        weekdays: Set<Int> = emptySet(),
     ): Long? {
         val zone = ZoneId.systemDefault()
-        val day = if (recordedToday) todayEpochDay + 1 else todayEpochDay
-        val trigger = triggerAtMillis(day, slotMinutes, zone)
-        return if (trigger > now) {
-            trigger
-        } else {
-            triggerAtMillis(day + 1, slotMinutes, zone)
+        val fromDay = if (recordedToday) todayEpochDay + 1 else todayEpochDay
+        var day = fromDay
+        while (day <= todayEpochDay + 7) {
+            if (weekdayAllowed(day, weekdays)) {
+                val trigger = triggerAtMillis(day, slotMinutes, zone)
+                if (trigger > now) return trigger
+            }
+            day++
         }
+        return null
     }
+
+    private fun weekdayAllowed(day: Long, weekdays: Set<Int>): Boolean = weekdays.isEmpty() || LocalDate.ofEpochDay(day).dayOfWeek.value in weekdays
 
     /** 只记录型（记数 / 随记）的补弹槽：今天已记录就不补弹。 */
     fun latestCatchUpSlotQuick(
@@ -82,7 +113,7 @@ internal object EntryReminderPolicy {
         lastNotifiedSlot: Int = Int.MIN_VALUE,
     ): Int? {
         if (recordedToday) return null
-        val slots = entry.reminderTimes
+        val slots = entry.reminderTimes.filter { it.matchesDay(todayEpochDay) }
         if (slots.isEmpty()) return null
         val zone = ZoneId.systemDefault()
         val latestPast = slots.lastOrNull { reminder ->
@@ -103,14 +134,19 @@ internal object EntryReminderPolicy {
         now: Long,
         lastNotifiedDay: Long,
         lastNotifiedSlot: Int = Int.MIN_VALUE,
+        skipDays: Set<Long> = emptySet(),
     ): Int? {
-        val slots = entry.reminderTimes
+        val slots = entry.reminderTimes.filter { it.matchesDay(todayEpochDay) }
         if (slots.isEmpty()) return null
         val state = habitDayState(
             checks,
             todayEpochDay,
             entry.interval.coerceAtLeast(1),
             todayEpochDay,
+            entry.frequencyKind,
+            entry.timesPerWeek,
+            entry.weekdays,
+            skipDays,
         )
         if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) return null
         val zone = ZoneId.systemDefault()

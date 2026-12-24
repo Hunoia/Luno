@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -37,8 +36,6 @@ import hunoia.luno.floatball.settings.CapsuleColorRows
 import hunoia.luno.floatball.settings.CapsuleMaxWidthRow
 import hunoia.luno.floatball.settings.CapsuleOpacityRow
 import hunoia.luno.floatball.settings.GestureBehaviorRow
-import hunoia.luno.floatball.settings.alert.displayName
-import hunoia.luno.floatball.settings.alert.selectedPreset
 import hunoia.luno.floatball.settings.rememberBallIconPickerState
 import hunoia.luno.floatball.settings.resetBallIcon
 import hunoia.luno.ui.component.page.LunoPage
@@ -631,9 +628,3 @@ fun NotificationCapsuleSettingsScreen(
         }
     }
 }
-
-/** 到达提示全局强度 / 速度滑杆（范围由 [AlertLimits] 统一给出）。 */
-private val AlertIntensityRange =
-    hunoia.luno.config.model.alert.AlertLimits.IntensityMin..hunoia.luno.config.model.alert.AlertLimits.IntensityMax
-private val AlertSpeedRange =
-    hunoia.luno.config.model.alert.AlertLimits.SpeedMin..hunoia.luno.config.model.alert.AlertLimits.SpeedMax

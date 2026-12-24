@@ -11,12 +11,8 @@ import hunoia.luno.R
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.recognition.RecognitionSettings
-import hunoia.luno.core.LOG_TAG
-import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.link.LinkSelectionActivity
 import kotlinx.coroutines.launch
-import hunoia.luno.core.LunoLog as Log
 
 /**
  * 链接接收口：Luno 被设为默认浏览器后，其它应用点开的 http(s) 链接、以及「分享到 Luno」
@@ -62,10 +58,6 @@ class LinkDispatchActivity : ComponentActivity() {
             return
         }
         lifecycleScope.launch {
-            val settings =
-                runCatching { TuneConfig.getAction().recognition }
-                    .onFailure { Log.w(LOG_TAG, "recognition: read settings failed: ${it.message}") }
-                    .getOrDefault(RecognitionSettings())
             val urls =
                 hunoia.luno.recognition.RecognitionLinks
                     .extractUrls(text)

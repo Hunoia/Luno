@@ -1,11 +1,9 @@
 package hunoia.luno.config.model.recognition
 
 import androidx.annotation.Keep
-import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationPreset
 import hunoia.luno.config.model.records.LedgerDefaults
 import hunoia.luno.config.model.records.LedgerDirection
-import hunoia.luno.config.model.records.LedgerWritePort
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.Serializable
 import java.util.UUID

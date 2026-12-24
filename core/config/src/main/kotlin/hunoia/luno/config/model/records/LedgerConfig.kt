@@ -134,6 +134,8 @@ data class LedgerEntryPrefill(
 data class LedgerConfig(
     val definitions: List<LedgerDefinition> = emptyList(),
     val entries: List<LedgerEntry> = emptyList(),
+    /** 周期记账规则（Room `ledger_recurrences`；随 LEDGER 备份域带走）。 */
+    val recurrences: List<LedgerRecurrence> = emptyList(),
 ) {
     /** 未归档分类（按方向过滤，选择器用），sortOrder 稳定排序。 */
     fun activeCategories(direction: LedgerDirection): List<LedgerDefinition> = definitions

@@ -7,6 +7,7 @@ import hunoia.luno.config.model.records.LedgerDefaults
 import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerMonthSummary
+import hunoia.luno.config.model.records.LedgerRecurrence
 import hunoia.luno.config.model.records.monthSummary
 import hunoia.luno.config.model.records.planBalanceAdjustment
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +47,13 @@ object LedgerCenter {
         ConfigProvider.updateAdvancedSettings { it.copy(ledgerBudget = it.ledgerBudget.withBudget(month, minor)) }
     }
 
+    /** 设置 / 清除某分类的每月预算（分类 id → 分；null 或 <=0 清除）。 */
+    suspend fun setCategoryLimit(categoryId: String, minor: Long?) {
+        ConfigProvider.updateAdvancedSettings {
+            it.copy(ledgerBudget = it.ledgerBudget.withCategoryLimit(categoryId, minor))
+        }
+    }
+
     /** 返回导航页那一帧的配置兜底：必须是真实值（Room 首查询前的种子态）。 */
     fun latestLedgerConfig(): LedgerConfig = LedgerDefaults.seed()
 
@@ -56,6 +64,17 @@ object LedgerCenter {
     suspend fun updateEntry(entry: LedgerEntry) = ConfigProvider.ledgerRepository.updateEntry(entry)
 
     suspend fun deleteEntry(entryId: String) = ConfigProvider.ledgerRepository.deleteEntry(entryId)
+
+    // ---------- 周期记账 ----------
+
+    suspend fun upsertRecurrence(recurrence: LedgerRecurrence) = ConfigProvider.ledgerRepository.upsertRecurrence(recurrence)
+
+    suspend fun deleteRecurrence(recurrenceId: String) = ConfigProvider.ledgerRepository.deleteRecurrence(recurrenceId)
+
+    /** 进入记账 / 启动时惰性补生成（按游标幂等）。 */
+    suspend fun materializeRecurrences() {
+        ConfigProvider.ledgerRepository.materializeRecurrences(LocalDate.now().toEpochDay())
+    }
 
     /**
      * 把账户余额调整到 [targetBalanceMinor]：差额记为一条普通收入 / 支出。

@@ -1,6 +1,5 @@
 package hunoia.luno.core
 
-import hunoia.luno.core.Paths
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter

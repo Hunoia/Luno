@@ -38,7 +38,6 @@ import hunoia.luno.bridge.system.shareText
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.records.Note
 import hunoia.luno.config.model.records.normalized
-import hunoia.luno.notes.NotesCenter
 import hunoia.luno.notes.R
 import hunoia.luno.notes.markdown.BlockFormat
 import hunoia.luno.notes.markdown.BlockStyle

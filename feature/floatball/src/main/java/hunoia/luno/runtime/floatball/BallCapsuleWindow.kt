@@ -1566,7 +1566,7 @@ internal class BallCapsuleWindow(
         // 现推锚点接管：冻结值只服务一次形变。
         frozenAnchor = null
         refreshBarSafeArea()
-        val anchor = capsuleAnchor()
+        capsuleAnchor()
         val newRowHeight = capsuleRowHeightPx()
         if (newRowHeight != rowHeightPx) rowHeightPx = newRowHeight
         // 有通知行时保留内容驱动宽（LaunchedEffect 收敛），键盘让位/转屏不撑宽；

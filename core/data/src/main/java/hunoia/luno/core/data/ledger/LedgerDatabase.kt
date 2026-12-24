@@ -20,11 +20,13 @@ import hunoia.luno.config.model.records.LedgerDefinitionKind
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerRecurrence
 import hunoia.luno.core.data.entries.EntryDao
 import hunoia.luno.core.data.entries.EntryEntity
 import hunoia.luno.core.data.entries.EntryEventEntity
 import hunoia.luno.core.data.notes.NoteDao
 import hunoia.luno.core.data.notes.NoteEntity
+import hunoia.luno.core.domain.JsonSerializer
 import kotlinx.coroutines.flow.Flow
 
 /** 记账条目表。金额以「分」存（Long），日期 epochDay，见 [LedgerEntry]。 */
@@ -84,6 +86,20 @@ fun LedgerEntryEntity.toModel() = LedgerEntry(
     note = note,
     sourceKey = sourceKey,
 )
+
+/** 周期记账规则表：id + 整条规则 JSON（与记录项 EntryEntity 同形，schema 只加表无迁移旧数据风险）。 */
+@Entity(tableName = "ledger_recurrences")
+data class LedgerRecurrenceEntity(
+    @PrimaryKey val id: String,
+    val spec: String,
+)
+
+fun LedgerRecurrence.toEntity() = LedgerRecurrenceEntity(
+    id = id,
+    spec = JsonSerializer.globalJson.encodeToString(LedgerRecurrence.serializer(), this),
+)
+
+fun LedgerRecurrenceEntity.toModel(): LedgerRecurrence? = runCatching { JsonSerializer.globalJson.decodeFromString(LedgerRecurrence.serializer(), spec) }.getOrNull()
 
 fun LedgerDefinition.toEntity() = LedgerDefinitionEntity(
     id = id,
@@ -168,6 +184,29 @@ interface LedgerDao {
 
     @Query("SELECT COUNT(*) FROM ledger_definitions")
     suspend fun definitionCount(): Int
+
+    // ---------- 周期记账规则 ----------
+
+    @Query("SELECT * FROM ledger_recurrences ORDER BY rowid")
+    fun allRecurrences(): Flow<List<LedgerRecurrenceEntity>>
+
+    @Query("SELECT * FROM ledger_recurrences ORDER BY rowid")
+    suspend fun allRecurrencesOnce(): List<LedgerRecurrenceEntity>
+
+    @Upsert
+    suspend fun upsertRecurrence(recurrence: LedgerRecurrenceEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecurrences(recurrences: List<LedgerRecurrenceEntity>)
+
+    @Query("DELETE FROM ledger_recurrences WHERE id = :recurrenceId")
+    suspend fun deleteRecurrence(recurrenceId: String)
+
+    @Query("DELETE FROM ledger_recurrences")
+    suspend fun clearRecurrences()
+
+    @Query("SELECT id FROM ledger_entries")
+    suspend fun allEntryIdsOnce(): List<String>
 }
 
 /**
@@ -178,11 +217,12 @@ interface LedgerDao {
     entities = [
         LedgerEntryEntity::class,
         LedgerDefinitionEntity::class,
+        LedgerRecurrenceEntity::class,
         NoteEntity::class,
         EntryEntity::class,
         EntryEventEntity::class,
     ],
-    version = 7,
+    version = 9,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -263,6 +303,32 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v7 → v8：只加周期记账规则表（`ledger_recurrences`），不动流水 / 定义 / 笔记 / 记录项旧表。
+         */
+        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `ledger_recurrences` (
+                        `id` TEXT NOT NULL,
+                        `spec` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        /**
+         * v8 → v9：给 `entry_events` 补 `skip` 列（显式跳过日），默认 0；只加列不动旧数据 / 其它表。
+         */
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entry_events ADD COLUMN skip INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile
         private var instance: LedgerDatabase? = null
 
@@ -275,7 +341,7 @@ abstract class LedgerDatabase : RoomDatabase() {
                     NAME,
                 )
                     // 记账 / 笔记 / 统一记录项共库：只允许显式增量迁移，不再用破坏性重建清库。
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()

@@ -53,10 +53,12 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.config.model.records.canCheck
 import hunoia.luno.config.model.records.lastNDaysDots
+import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitDayMark
@@ -129,6 +131,7 @@ class HabitWidget : GlanceAppWidget() {
                     checks = binding.checks,
                     counts = binding.counts,
                     target = binding.target,
+                    skips = binding.skips,
                     interval = binding.interval,
                     today = binding.today,
                     titleText = binding.titleText,
@@ -154,8 +157,9 @@ private fun HabitContent(
     context: Context,
     habit: Entry?,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    skips: Set<Long>,
+    target: Double,
     interval: Int,
     today: Long,
     titleText: String,
@@ -199,6 +203,7 @@ private fun HabitContent(
                     checks = checks,
                     counts = counts,
                     target = target,
+                    skips = skips,
                     interval = interval,
                     today = today,
                     titleText = titleText,
@@ -213,8 +218,9 @@ private fun HabitBody(
     context: Context,
     habit: Entry,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    skips: Set<Long>,
+    target: Double,
     interval: Int,
     today: Long,
     titleText: String,
@@ -235,6 +241,10 @@ private fun HabitBody(
         n = grid.cols * grid.rows,
         counts = counts,
         target = target,
+        frequencyKind = habit.frequencyKind,
+        timesPerWeek = habit.timesPerWeek,
+        weekdays = habit.weekdays,
+        skipDays = skips,
     )
     // Glance 的 TextView 没有 lineHeight 控制，单行高度 ≈ fontMetrics(top..bottom)，
     // 比 fontSize 大；按这个高度留位，避免点阵圆点底部被裁。
@@ -275,25 +285,43 @@ private fun HabitBody(
         }
         Spacer(GlanceModifier.height(HabitTitleGap))
         // 点阵区域：今天可打卡 → 普通确认弹窗；已打卡 / 跳过 → 跳转习惯编辑页。
-        val canCheckToday = canCheck(checks, today, interval, today)
-        val todayCount = if (today in checks) target else (counts[today] ?: 0)
+        val canCheckToday = canCheck(
+            checks,
+            today,
+            habit.interval,
+            today,
+            habit.frequencyKind,
+            habit.timesPerWeek,
+            habit.weekdays,
+            skips,
+        )
+        val todayCount = if (today in checks) target else (counts[today] ?: 0.0)
+        // 打卡 / 步进可直接写一笔；直接录入的计数项事写在事件里是假测量值，只能打开录入弹层。
+        val canAutoRecord = habit.recordAction != EntryRecordAction.OpenRecord
         val gridDescription = context.getString(
-            if (canCheckToday) R.string.widget_habit_check else R.string.widget_habit_edit,
+            when {
+                !canAutoRecord -> R.string.widget_habit_record
+                canCheckToday -> R.string.widget_habit_check
+                else -> R.string.widget_habit_edit
+            },
             habit.name,
         )
-        val gridAction = if (canCheckToday) {
-            actionStartActivity(
-                WidgetConfirmDialogActivity.intent(
-                    context,
-                    WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK,
-                    habit.id,
-                    habit.name,
-                    count = todayCount,
-                    target = target,
-                ),
-            )
-        } else {
-            actionStartActivity(EntryExtras.detailIntent(context, habit.id))
+        val gridAction = when {
+            canCheckToday && !canAutoRecord ->
+                actionStartActivity(EntryExtras.detailIntent(context, habit.id, openRecord = true))
+
+            canCheckToday ->
+                actionStartActivity(
+                    WidgetConfirmDialogActivity.intent(
+                        context,
+                        WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK,
+                        habit.id,
+                        habit.name,
+                        progressText = widgetConfirmProgressText(habit, todayCount, target),
+                    ),
+                )
+
+            else -> actionStartActivity(EntryExtras.detailIntent(context, habit.id))
         }
         Box(
             modifier = GlanceModifier

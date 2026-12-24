@@ -56,15 +56,15 @@ fun habitHeatmapFirstDay(today: Long, cols: Int): Long {
 fun habitHeatmapLevel(
     day: Long,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    target: Double,
 ): Int {
-    val safeTarget = target.coerceAtLeast(1)
+    val safeTarget = target.coerceAtLeast(1e-9)
     val count = when {
         day in checks -> safeTarget
-        else -> counts[day] ?: 0
+        else -> counts[day] ?: 0.0
     }
-    if (count <= 0) return 0
-    if (safeTarget == 1) return 5
-    return ((count.toFloat() / safeTarget) * 5f).roundToInt().coerceIn(1, 5)
+    if (count <= 0.0) return 0
+    if (safeTarget <= 1.0 + 1e-9 && target <= 1.0 + 1e-9) return 5
+    return ((count / safeTarget) * 5.0).roundToInt().coerceIn(1, 5)
 }

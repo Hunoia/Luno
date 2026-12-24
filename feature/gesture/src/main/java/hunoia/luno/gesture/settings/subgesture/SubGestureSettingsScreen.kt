@@ -30,8 +30,6 @@ import hunoia.luno.gesture.settings.button.GestureActionGroup
 import hunoia.luno.gesture.settings.button.GestureSlideTriggerDistanceContent
 import hunoia.luno.gesture.settings.button.actionContentRowShape
 import hunoia.luno.gesture.settings.style.SideGestureSettings
-import hunoia.luno.gesture.settings.subgesture.SubGestureSettingsUiEvent
-import hunoia.luno.gesture.settings.subgesture.SubGestureSettingsUiState
 import hunoia.luno.ui.component.DirectionLabels
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.actions.actionTextCompose

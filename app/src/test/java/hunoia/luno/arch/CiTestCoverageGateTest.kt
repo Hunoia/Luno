@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * CI 单测覆盖门禁：所有带 `src/test` 源码的模块都必须被本地 CI 与 GitHub CI 执行。
+ * CI 单测覆盖门禁：所有带 `src/test` 源码的模块都必须被本地 CI（`scripts/ci.sh`）执行。
  *
  * 之前 CI 只跑 `:app:testDebugUnitTest` 与 `:core:domain:test`，导致各 feature / core 模块与
  * `:core:config` 的单测被静默跳过。这里按 `settings.gradle.kts` 的模块清单对账任务名：
@@ -20,7 +20,6 @@ class CiTestCoverageGateTest {
     private val ciSources: List<Pair<String, String>> =
         listOf(
             "scripts/ci.sh" to File(root, "scripts/ci.sh").readText(),
-            ".github/workflows/ci.yml" to File(root, ".github/workflows/ci.yml").readText(),
         )
 
     @Test

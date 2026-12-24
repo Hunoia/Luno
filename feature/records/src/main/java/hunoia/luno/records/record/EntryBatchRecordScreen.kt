@@ -72,7 +72,7 @@ fun EntryBatchRecordScreen(
 
     val entries = remember(config, onlyPending, today) {
         config.entries
-            .filter { it.form == EntryForm.COUNT && it.inputMode == EntryInputMode.Direct }
+            .filter { !it.archived && it.form == EntryForm.COUNT && it.inputMode == EntryInputMode.Direct }
             .filter { entry -> !onlyPending || config.eventsOfDay(entry.id, today).isEmpty() }
     }
 

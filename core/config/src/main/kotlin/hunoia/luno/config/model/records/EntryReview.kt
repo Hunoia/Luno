@@ -52,8 +52,14 @@ fun reviewDays(today: Long, period: EntryReviewPeriod): List<Long> {
 fun EntryConfig.reviewRows(today: Long, period: EntryReviewPeriod): List<EntryReviewRow> {
     val days = reviewDays(today, period)
     if (days.isEmpty()) return emptyList()
-    return entries.map { entry ->
-        val recorded = eventsOf(entry.id).map { it.day }.toSet()
+    // 只扫周期内事件一次（按记录项归并天集合），不逐记录项扫全量历史。
+    val range = days.first()..days.last()
+    val recordedByEntry = HashMap<String, MutableSet<Long>>()
+    for (event in events) {
+        if (!event.skip && event.day in range) recordedByEntry.getOrPut(event.entryId) { HashSet() }.add(event.day)
+    }
+    return entries.filterNot { it.archived }.map { entry ->
+        val recorded = recordedByEntry[entry.id].orEmpty()
         EntryReviewRow(entry = entry, days = days.map { it in recorded })
     }
 }
@@ -63,9 +69,10 @@ fun EntryConfig.reviewEvents(today: Long, period: EntryReviewPeriod): List<Entry
     val days = reviewDays(today, period).toSet()
     if (days.isEmpty()) return emptyList()
     return events
-        .filter { it.day in days }
+        .filter { !it.skip && it.day in days }
         .mapNotNull { event ->
             val entry = entryById(event.entryId) ?: return@mapNotNull null
+            if (entry.archived) return@mapNotNull null
             EntryReviewEvent(day = event.day, entry = entry, event = event)
         }
         .sortedWith(

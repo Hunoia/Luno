@@ -554,7 +554,7 @@ internal fun islandSubtitleText(spec: IslandNotificationSpec): String {
 /** 岛上文本一律单行：连续空白（含换行）折成单个空格（archive §15「岛上单行文案」）。 */
 private fun islandSingleLine(text: String): String = text.replace(Regex("\\s+"), " ").trim()
 
-/** HTML 转义（payload 内文本统一走它；类内 `escapeHtml` 也委托这里，单一实现）。 */
+/** HTML 转义（payload 内文本统一走它，单一实现）。 */
 internal fun islandEscapeHtml(value: String): String = value
     .replace("&", "&amp;")
     .replace("<", "&lt;")

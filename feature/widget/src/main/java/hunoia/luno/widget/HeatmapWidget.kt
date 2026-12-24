@@ -44,7 +44,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitHeatmapGeometry
@@ -104,6 +106,7 @@ class HeatmapWidget : GlanceAppWidget() {
                     checks = binding.checks,
                     counts = binding.counts,
                     target = binding.target,
+                    skips = binding.skips,
                     interval = binding.interval,
                     today = binding.today,
                     titleText = binding.titleText,
@@ -119,8 +122,9 @@ private fun HeatmapContent(
     context: Context,
     habit: Entry?,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    skips: Set<Long>,
+    target: Double,
     interval: Int,
     today: Long,
     titleText: String,
@@ -163,6 +167,7 @@ private fun HeatmapContent(
                     checks = checks,
                     counts = counts,
                     target = target,
+                    skips = skips,
                     interval = interval,
                     today = today,
                     titleText = titleText,
@@ -177,8 +182,9 @@ private fun HeatmapBody(
     context: Context,
     habit: Entry,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    skips: Set<Long>,
+    target: Double,
     interval: Int,
     today: Long,
     titleText: String,
@@ -228,25 +234,43 @@ private fun HeatmapBody(
             )
         }
         Spacer(GlanceModifier.height(HabitTitleGap))
-        val canCheckToday = canCheck(checks, today, interval, today)
-        val todayCount = if (today in checks) target else (counts[today] ?: 0)
+        val canCheckToday = canCheck(
+            checks,
+            today,
+            habit.interval,
+            today,
+            habit.frequencyKind,
+            habit.timesPerWeek,
+            habit.weekdays,
+            skips,
+        )
+        val todayCount = if (today in checks) target else (counts[today] ?: 0.0)
+        // 打卡 / 步进可直接写一笔；直接录入的计数项事写在事件里是假测量值，只能打开录入弹层。
+        val canAutoRecord = habit.recordAction != EntryRecordAction.OpenRecord
         val gridDescription = context.getString(
-            if (canCheckToday) R.string.widget_habit_check else R.string.widget_habit_edit,
+            when {
+                !canAutoRecord -> R.string.widget_habit_record
+                canCheckToday -> R.string.widget_habit_check
+                else -> R.string.widget_habit_edit
+            },
             habit.name,
         )
-        val gridAction = if (canCheckToday) {
-            actionStartActivity(
-                WidgetConfirmDialogActivity.intent(
-                    context,
-                    WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK,
-                    habit.id,
-                    habit.name,
-                    count = todayCount,
-                    target = target,
-                ),
-            )
-        } else {
-            actionStartActivity(EntryExtras.detailIntent(context, habit.id))
+        val gridAction = when {
+            canCheckToday && !canAutoRecord ->
+                actionStartActivity(EntryExtras.detailIntent(context, habit.id, openRecord = true))
+
+            canCheckToday ->
+                actionStartActivity(
+                    WidgetConfirmDialogActivity.intent(
+                        context,
+                        WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK,
+                        habit.id,
+                        habit.name,
+                        progressText = widgetConfirmProgressText(habit, todayCount, target),
+                    ),
+                )
+
+            else -> actionStartActivity(EntryExtras.detailIntent(context, habit.id))
         }
         Box(
             modifier = GlanceModifier
@@ -295,8 +319,8 @@ private fun buildHeatmapBitmaps(
     geometry: HabitHeatmapGeometry,
     today: Long,
     checks: Set<Long>,
-    counts: Map<Long, Int>,
-    target: Int,
+    counts: Map<Long, Double>,
+    target: Double,
 ): Pair<Bitmap, Bitmap> {
     val requestedDensity = context.resources.displayMetrics.density
     val widthDp = (geometry.step.value * geometry.cols).coerceAtLeast(1f)

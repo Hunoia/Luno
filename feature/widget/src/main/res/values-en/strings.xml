@@ -7,18 +7,19 @@
         <item quantity="one">%1$s · %2$d day</item>
         <item quantity="other">%1$s · %2$d days</item>
     </plurals>
+    <plurals name="widget_habit_streak_weeks">
+        <item quantity="one">"%1$s" %2$d week streak</item><item quantity="other">"%1$s" %2$d week streak</item>
+    </plurals>
     <!-- Unconfigured (config cancelled / old version without id) is separate from deleted: the missing state reuses the built-in panel wording (grid_panel_habit_missing), unconfigured cannot be called "deleted". -->
     <string name="widget_habit_unconfigured">No entry selected</string>
     <string name="widget_habit_missing">Entry deleted</string>
     <string name="widget_habit_check">Check in "%1$s"</string>
+    <string name="widget_habit_record">Log "%1$s"</string>
     <string name="widget_habit_edit">Edit "%1$s"</string>
     <!-- Widget confirm dialog -->
     <string name="widget_habit_check_title">Confirm check-in</string>
     <string name="widget_habit_check_message">Check in "%1$s" today?</string>
-    <plurals name="widget_habit_check_message_progress">
-        <item quantity="one">Check in "%3$s" for the %1$d/%2$d time today?</item>
-        <item quantity="other">Check in "%3$s" for the %1$d/%2$d time today?</item>
-    </plurals>
+    <string name="widget_habit_check_message_progress">Check in "%2$s" today? (%1$s)</string>
     <!-- Dot-matrix state copy: same as built-in habit_day_*. -->
     <string name="widget_habit_day_checked">Checked</string>
     <string name="widget_habit_day_due">Due</string>

@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.blurCapsule

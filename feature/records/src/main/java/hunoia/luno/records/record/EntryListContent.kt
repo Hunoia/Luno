@@ -266,6 +266,7 @@ fun EntryListContent(
                     },
                     onNegativeStep = { onNegativeStep(it) },
                 )
+                archivedGroupItem(groups.archived, onOpenEntry = onOpenEntry)
             }
         }
     }
@@ -323,11 +324,27 @@ fun EntryListContent(
     }
 }
 
-/** 一条打卡事件（值固定 1）。 */
-internal fun checkEvent(entryId: String, day: Long, now: Long = System.currentTimeMillis()): EntryEvent = EntryEvent.of(entryId = entryId, ts = now, value = 1.0, day = day)
-
-/** 一条步进事件（值 = ±步长；负向修正原样保留）。 */
-internal fun stepEvent(entryId: String, day: Long, delta: Double, entry: Entry?, now: Long = System.currentTimeMillis()): EntryEvent = EntryEvent.of(entryId = entryId, ts = now, value = if (entry?.inputMode == EntryInputMode.Step) delta else 1.0, day = day)
+/** 已归档记录项分组：只读展示（点行进详情查看历史 / 在编辑页取消归档），不提供记录动作。 */
+private fun androidx.compose.foundation.lazy.LazyListScope.archivedGroupItem(
+    rows: List<EntryToday>,
+    onOpenEntry: (String) -> Unit,
+) {
+    if (rows.isEmpty()) return
+    item {
+        group(title = stringResource(R.string.entry_group_archived)) {
+            rows.forEach { row ->
+                item { shape ->
+                    EntryRow(
+                        row = row,
+                        subtitle = stringResource(R.string.entry_status_archived),
+                        shape = shape,
+                        onOpen = { onOpenEntry(row.entryId) },
+                    )
+                }
+            }
+        }
+    }
+}
 
 /**
  * 行状态文案：只做「状态 → 文字」的映射，判定在 [EntryToday.rowStatus]。
@@ -335,30 +352,40 @@ internal fun stepEvent(entryId: String, day: Long, delta: Double, entry: Entry?,
  * 记数（`NUMBER`）显示记到的值而不是次数——记数是测量值，不是次数。
  */
 @Composable
-internal fun entryStatusText(row: EntryToday): String = when (val status = row.rowStatus) {
-    EntryRowStatus.NotRecorded -> if (row.form == EntryForm.NOTE) {
-        stringResource(R.string.entry_status_note_empty)
-    } else {
-        stringResource(R.string.entry_status_not_recorded)
-    }
+internal fun entryStatusText(row: EntryToday): String = when {
+    row.userSkipped -> stringResource(R.string.entry_status_user_skipped)
 
-    is EntryRowStatus.Progress -> stringResource(
-        R.string.entry_status_progress,
-        row.entry.formatValue(status.current),
-        row.entry.formatValue(status.target),
-    )
+    else -> when (val status = row.rowStatus) {
+        EntryRowStatus.NotRecorded -> if (row.form == EntryForm.NOTE) {
+            stringResource(R.string.entry_status_note_empty)
+        } else {
+            stringResource(R.string.entry_status_not_recorded)
+        }
 
-    EntryRowStatus.Done -> stringResource(R.string.entry_status_done)
+        is EntryRowStatus.Progress -> stringResource(
+            R.string.entry_status_progress,
+            row.entry.formatValue(status.current),
+            row.entry.formatValue(status.target),
+        )
 
-    EntryRowStatus.Skipped -> stringResource(R.string.entry_status_skipped)
+        is EntryRowStatus.OverLimit -> stringResource(
+            R.string.entry_status_over_limit,
+            row.entry.formatValue(status.current),
+            row.entry.formatValue(status.target),
+        )
 
-    EntryRowStatus.Overdue -> stringResource(R.string.entry_status_overdue)
+        EntryRowStatus.Done -> stringResource(R.string.entry_status_done)
 
-    is EntryRowStatus.Recorded -> if (row.form == EntryForm.COUNT) {
-        // 计数项：显示今天记到的值（步进取当日合计，直接录入取当天末值）。
-        stringResource(R.string.entry_status_today_value, row.entry.formatValue(row.todayValue))
-    } else {
-        stringResource(R.string.entry_today_count, status.count)
+        EntryRowStatus.Skipped -> stringResource(R.string.entry_status_skipped)
+
+        EntryRowStatus.Overdue -> stringResource(R.string.entry_status_overdue)
+
+        is EntryRowStatus.Recorded -> if (row.form == EntryForm.COUNT) {
+            // 计数项：显示今天记到的值（步进取当日合计，直接录入取当天末值）。
+            stringResource(R.string.entry_status_today_value, row.entry.formatValue(row.todayValue))
+        } else {
+            stringResource(R.string.entry_today_count, status.count)
+        }
     }
 }
 
@@ -429,7 +456,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
                             shape = shape,
                             onOpen = { onOpenEntry(row.entryId) },
                             trailing = {
-                                if (row.isCalendar && row.state != HabitDayState.SKIPPED) {
+                                if (row.isCalendar && (row.state != HabitDayState.SKIPPED || row.userSkipped)) {
                                     EntryCheckButton(
                                         row = row,
                                         onClick = { onCheck(row) },
@@ -508,7 +535,7 @@ internal fun EntryRow(
                     )
                     if (row.streak > 0) {
                         Spacer(Modifier.width(CardInnerSpacing))
-                        StreakBadge(streak = row.streak)
+                        StreakBadge(streak = row.streak, weekly = row.streakInWeeks)
                     }
                 }
                 Text(
@@ -535,7 +562,7 @@ internal fun EntryRow(
 
 /** 连续打卡天数小胶囊（弱化、主色）。 */
 @Composable
-internal fun StreakBadge(streak: Long, modifier: Modifier = Modifier) {
+internal fun StreakBadge(streak: Long, modifier: Modifier = Modifier, weekly: Boolean = false) {
     Box(
         modifier =
         modifier
@@ -544,7 +571,10 @@ internal fun StreakBadge(streak: Long, modifier: Modifier = Modifier) {
             .padding(horizontal = StreakBadgeHorizontalPadding, vertical = BadgeVerticalPadding),
     ) {
         Text(
-            text = stringResource(R.string.habit_streak_badge, streak),
+            text = stringResource(
+                if (weekly) R.string.habit_streak_badge_weeks else R.string.habit_streak_badge,
+                streak,
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
@@ -704,9 +734,9 @@ internal fun EntryStepCapsule(
 ) {
     val accent = row.entry.colorSpec.toColor()
     val label = if (row.target > 0) {
-        row.entry.progressText(row.count, row.checkedToday) ?: row.entry.formatValue(row.count.toDouble())
+        row.entry.progressText(row.todayValue, row.checkedToday) ?: row.entry.formatValue(row.todayValue)
     } else {
-        row.entry.formatValue(row.count.toDouble())
+        row.entry.formatValue(row.todayValue)
     }
     val steps = row.entry.safeSteps
     val step = steps.getOrElse(row.stepIndex) { steps.first() }

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.Note
-import hunoia.luno.notes.NotesCenter
 import hunoia.luno.notes.R
 import hunoia.luno.notes.markdown.cardText
 import hunoia.luno.ui.component.PressTextButton

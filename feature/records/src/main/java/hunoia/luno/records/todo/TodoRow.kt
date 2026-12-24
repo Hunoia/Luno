@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.records.R
-import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.SectionBadge
@@ -367,6 +366,7 @@ private fun TodoCardBody(
                         reminder = todo.reminder,
                         nowMillis = nowMillis,
                         today = today,
+                        repeat = todo.repeat,
                     )
                 } else if (expanded) {
                     todo.completedAt?.let { completedAt ->

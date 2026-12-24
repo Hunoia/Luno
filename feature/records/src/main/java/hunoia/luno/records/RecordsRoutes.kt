@@ -54,6 +54,11 @@ data object TrendCompare
 @Serializable
 data object LedgerCategories
 
+/** 记账自动化：周期记账规则 + 分类每月预算。 */
+@Keep
+@Serializable
+data object LedgerRules
+
 /** 记账统计详情；month 为 `yyyy-MM`，空 = 当前月。 */
 @Keep
 @Serializable

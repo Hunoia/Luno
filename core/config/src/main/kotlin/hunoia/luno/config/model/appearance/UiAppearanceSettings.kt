@@ -2,8 +2,6 @@ package hunoia.luno.config.model.appearance
 
 import androidx.annotation.Keep
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.alert.BuiltinAlertPalettes
-import hunoia.luno.config.model.alert.CapsuleShape
 import kotlinx.serialization.Serializable
 
 /**

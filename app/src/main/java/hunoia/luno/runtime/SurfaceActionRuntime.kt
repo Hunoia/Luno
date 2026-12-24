@@ -226,13 +226,12 @@ object SurfaceActionRuntime {
         advancedSettings = { advanced },
         unfreezePackage = { pkg ->
             suspendCancellableCoroutine { cont ->
-                enabler(context).request(pkg) { ok -> if (cont.isActive) cont.resume(ok) }
+                enabler().request(pkg) { ok -> if (cont.isActive) cont.resume(ok) }
             }
         },
     )
 
-    private fun enabler(context: Context): DisabledPackageEnabler = DisabledPackageEnabler(
-        context = context,
+    private fun enabler(): DisabledPackageEnabler = DisabledPackageEnabler(
         scopeProvider = { scope },
         log = { message -> Log.i(LOG_TAG, message) },
     )

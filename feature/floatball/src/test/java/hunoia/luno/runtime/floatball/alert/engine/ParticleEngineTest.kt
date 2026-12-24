@@ -50,7 +50,6 @@ class ParticleEngineTest {
         val a = step(state(0.25f, 0.2f), motionFree, seconds = 0.8f)
         val b = step(state(0.25f, 0.2f), motionDrag, seconds = 0.8f)
         assertTrue("有阻力时速度更小", b.vy < a.vy)
-        assertTrue("终端速度为正", terminalVelocity(1f, 0.6f) > 0f)
     }
 
     @Test
@@ -171,14 +170,6 @@ class ParticleEngineTest {
         val a = spawnParticle(ParticleEmitter(count = 1), frame, null, Random(42))
         val b = spawnParticle(ParticleEmitter(count = 1), frame, null, Random(42))
         assertEquals(a, b)
-    }
-
-    @Test
-    fun `tilt scale stays visible`() {
-        assertEquals(1f, tiltScale(0f), 0.001f)
-        assertEquals(1f, tiltScale(180f), 0.001f)
-        assertTrue(tiltScale(90f) >= 0.15f)
-        assertTrue(tiltScale(270f) >= 0.15f)
     }
 
     @Test

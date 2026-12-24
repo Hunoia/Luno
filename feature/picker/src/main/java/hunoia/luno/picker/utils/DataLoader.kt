@@ -707,7 +707,6 @@ internal suspend fun loadDataBody(
     onUpdateState: (update: (UiState) -> UiState) -> Unit,
 ) {
     val buttons = GestureConfig.getButtons()
-    val gestureSettings = TuneConfig.getGesture()
     val subGestures = GestureConfig.getSubGestures().subGestures
     val actionLibraryEntries = ActionLibrary.getSettings().entries
     // 全局动作面板列表：选择页一行一个具名面板。

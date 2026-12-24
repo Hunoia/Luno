@@ -31,6 +31,16 @@
     <string name="todo_prune_confirm_action">确认</string>
     <string name="todo_group_expand">展开</string>
     <string name="todo_group_collapse">收起</string>
+    <string name="todo_repeat_none">不重复</string>
+    <string name="todo_repeat_daily">每天</string>
+    <string name="todo_repeat_weekdays">工作日</string>
+    <string name="todo_repeat_weekly">每周</string>
+    <string name="todo_repeat_monthly">每月</string>
+    <string name="todo_repeat_monthly_day">%1$d 日</string>
+    <string name="todo_repeat_clear">清除重复</string>
+    <string name="todo_repeat_add">设置重复</string>
+    <string name="todo_repeat_edit">编辑重复</string>
+    <string name="todo_repeat_collapse">收起重复设置</string>
     <string name="todo_save">保存</string>
     <string name="todo_text_hint">如：买牛奶、交电费</string>
     <string name="todo_reminder_add">添加提醒</string>
@@ -109,15 +119,18 @@
     <string name="habit_today_uncheck_confirm_title">取消打卡</string>
     <string name="habit_today_uncheck_confirm_text">撤销今天「%1$s」的打卡与进度？</string>
     <string name="habit_today_uncheck_confirm_action">撤销</string>
-    <string name="habit_check_confirm_title">补卡</string>
-    <string name="habit_check_confirm_text">将为 %1$d 月 %2$d 日补记一次（+1）。</string>
+    <string name="entry_check_check_in">打卡</string>
+    <string name="entry_check_day_title">%1$d 月 %2$d 日</string>
+    <string name="entry_check_note">备注</string>
+    <string name="entry_check_note_hint">记点当时的情况（可选）</string>
+    <string name="entry_check_uncheck">撤销打卡</string>
     <string name="habit_check_confirm_action">补卡</string>
-    <string name="habit_uncheck_confirm_title">取消打卡</string>
-    <string name="habit_uncheck_confirm_text">将清除 %1$d 月 %2$d 日的打卡与进度，连续天数可能变化。</string>
-    <string name="habit_uncheck_confirm_action">确认</string>
     <plurals name="habit_interval_summary">
         <item quantity="one">每 %1$d 天打卡一次</item>
         <item quantity="other">每 %1$d 天打卡一次</item>
+    </plurals>
+    <plurals name="habit_weekly_summary">
+        <item quantity="other">%1$d times a week</item>
     </plurals>
     <string name="habit_score">习惯强度</string>
     <string name="habit_score_level_starting">起步中</string>
@@ -139,6 +152,7 @@
         <item quantity="other">每个应打卡日完成 %1$d 次</item>
     </plurals>
     <string name="habit_streak_badge">连续 %1$d 天</string>
+    <string name="habit_streak_badge_weeks">连续 %1$d 周</string>
     <string name="habit_recent_checks">近 30 天</string>
     <string name="habit_heatmap">热力图</string>
     <string name="habit_heatmap_desc">近 90 天打卡热力图</string>
@@ -148,6 +162,9 @@
     <string name="habit_stat_completion">近一年完成率</string>
     <string name="habit_stat_checks">累计打卡</string>
     <string name="habit_stat_empty_value">—</string>
+    <plurals name="habit_stat_weeks">
+        <item quantity="one">%1$d 周</item><item quantity="other">%1$d 周</item>
+    </plurals>
     <plurals name="habit_stat_days">
         <item quantity="other">%1$d 天</item>
     </plurals>
@@ -156,6 +173,8 @@
     </plurals>
     <string name="habit_weekday_distribution">星期分布</string>
     <string name="habit_weekday_bar_desc">%1$s %2$d 次</string>
+    <string name="habit_reminder_weekdays">提醒日（不选 = 每天）</string>
+    <string name="habit_reminder_every_day">每天</string>
     <string name="habit_reminder_time">提醒时间</string>
     <string name="habit_reminder_time_value">%1$02d:%2$02d</string>
     <string name="habit_reminder_add">添加提醒时间</string>
@@ -171,9 +190,6 @@
     <string name="trend_edit_formula_syntax">公式写法有误</string>
     <string name="trend_edit_formula_placeholder">公式引用了不存在的读数</string>
     <string name="trend_edit_target_hint">留空则不画目标线</string>
-    <string name="trend_goal_lower">越低越好</string>
-    <string name="trend_goal_higher">越高越好</string>
-    <string name="trend_goal_neutral">仅参考</string>
     <string name="trend_detail_no_entries">还没有记录</string>
     <string name="trend_delta_from_previous">较上次 %1$s</string>
     <string name="trend_chart_target">目标 %1$s</string>
@@ -202,10 +218,12 @@
 <string name="habit_reminder_snooze_minutes">推迟 %1$d min</string>
 <string name="habit_reminder_snooze_hours">推迟 %1$d h</string>
 <string name="habit_reminder_snooze_hours_minutes">推迟 %1$d h %2$d min</string>
+<string name="habit_reminder_status_due_weeks">连续 %1$d 周 · 本周待完成</string>
+<string name="habit_reminder_status_overdue_weeks">连续 %1$d 周 · 本周还没达成</string>
 <string name="habit_reminder_status_due">连续 %1$d 天 · 今天待打卡</string>
 <string name="habit_reminder_status_overdue">连续 %1$d 天 · 已断签，可补打</string>
 <string name="habit_reminder_status_inactive">还没开始 · 今天开始第一天</string>
-<string name="habit_reminder_status_progress_short">今日 %1$d/%2$d</string>
+<string name="habit_reminder_status_progress_short">今日 %1$s/%2$s</string>
 <string name="habit_reminder_status_plain">该打卡了</string>
 <string name="habit_reminder_share_content">【%1$s】%2$s</string>
 <string name="habit_reminder_capsule">该打卡</string>
@@ -393,6 +411,28 @@
     <string name="ledger_filter_category">筛选：%1$s</string>
     <string name="ledger_pick_month">选择月份</string>
     <string name="ledger_month_short">%1$d月</string>
+    <string name="ledger_rules_title">周期与预算</string>
+    <string name="ledger_rules_recurring_title">周期记账</string>
+    <string name="ledger_rules_recurring_empty">在「记一笔」里给记录选择「重复」即可创建周期规则</string>
+    <string name="ledger_rules_budgets_title">分类预算</string>
+    <string name="ledger_category_budget_unset">未设预算</string>
+    <string name="ledger_category_budget_progress">本月 %1$s / %2$s</string>
+    <string name="ledger_category_budget_over">超支 %1$s</string>
+    <string name="ledger_category_budget_dialog_title">每月预算</string>
+    <string name="ledger_category_budget_dialog_hint">留空保存即清除</string>
+    <string name="ledger_rule_edit_title">编辑周期记账</string>
+    <string name="ledger_rule_amount">每期金额</string>
+    <string name="ledger_rule_note">备注</string>
+    <string name="ledger_rule_cycle">重复周期</string>
+    <string name="ledger_rule_delete">删除规则</string>
+    <string name="ledger_rule_next_date">下次 %1$d 月 %2$d 日</string>
+    <string name="ledger_rule_disabled">已停用</string>
+    <string name="ledger_repeat">重复</string>
+    <string name="ledger_repeat_none">不重复</string>
+    <string name="ledger_repeat_daily">每天</string>
+    <string name="ledger_repeat_weekly">每周</string>
+    <string name="ledger_repeat_monthly">每月</string>
+    <string name="ledger_repeat_yearly">每年</string>
     <string name="ledger_budget_title">本月预算</string>
     <string name="ledger_budget_amount">预算金额</string>
     <string name="ledger_budget_unset">未设置本月预算</string>
@@ -440,6 +480,15 @@
     <string name="grid_panel_habit_missing_reselect">记录项已删除，点击重选</string>
 
     <!-- 统一记录项（打卡 / 步进 / 记数 / 随记） -->
+    <string name="entry_export">导出 CSV</string>
+    <string name="entry_import">导入 CSV</string>
+    <string name="entry_export_done">已导出记录项 CSV</string>
+    <string name="entry_export_failed">导出失败</string>
+    <string name="entry_import_failed">读取 CSV 失败</string>
+    <string name="entry_import_confirm_title">导入记录项</string>
+    <string name="entry_import_confirm_text">将新增 %1$d 个记录项、%2$d 条事件，跳过 %3$d 行。</string>
+    <string name="entry_import_confirm_action">导入</string>
+    <string name="entry_import_done">已导入 %1$d 个记录项、%2$d 条事件（跳过 %3$d 行）</string>
     <string name="entry_list_title">记录</string>
     <string name="entry_add">新建记录</string>
     <string name="entry_empty">还没有记录项</string>
@@ -447,6 +496,14 @@
     <string name="entry_edit_title">编辑记录</string>
     <string name="entry_delete">删除记录</string>
     <string name="entry_delete_confirm">将删除该记录项及其全部记录，无法恢复</string>
+    <string name="entry_template">从模板开始</string>
+    <string name="entry_template_desc">选择常见习惯模板，自动填好记录方式和目标</string>
+    <string name="entry_template_pick_title">选择模板</string>
+    <string name="entry_template_water">喝水</string>
+    <string name="entry_template_wake">早起</string>
+    <string name="entry_template_reading">阅读</string>
+    <string name="entry_template_weight">体重</string>
+    <string name="entry_template_coffee">咖啡</string>
     <string name="entry_name">名称</string>
     <string name="entry_name_hint">如：跑步、喝水、体重、随记</string>
     <string name="entry_name_required">请先填写名称</string>
@@ -466,6 +523,8 @@
     <string name="entry_target">目标</string>
     <string name="entry_target_mode">达到目标算完成</string>
     <string name="entry_target_mode_hint">关闭则只记录不判断完成</string>
+    <string name="entry_target_value">目标值</string>
+    <string name="entry_target_invalid">目标值无效</string>
     <string name="entry_target_done">完成即止</string>
     <string name="entry_target_done_desc">点一下就算今天做到了</string>
     <string name="entry_target_times">每日 N 次</string>
@@ -480,6 +539,16 @@
     <string name="entry_direction_neutral">不区分好坏</string>
     <string name="entry_direction_higher">越高越好</string>
     <string name="entry_direction_lower">越低越好</string>
+    <string name="entry_frequency_interval">每 N 天</string>
+    <string name="entry_frequency_interval_desc">每 N 天打卡一次，间隔日为休整日</string>
+    <string name="entry_frequency_weekly">每周 N 次</string>
+    <string name="entry_frequency_weekly_desc">一周内任意 N 天完成即可，按达成周计连击</string>
+    <string name="entry_frequency_weekdays">指定星期</string>
+    <string name="entry_frequency_weekdays_desc">只在选中的星期需要打卡</string>
+    <string name="entry_weekdays">打卡日</string>
+    <string name="entry_weekdays_dialog_title">选择打卡星期</string>
+    <string name="entry_check_skip">跳过这天</string>
+    <string name="entry_check_unskip">取消跳过</string>
     <string name="entry_interval">打卡频率</string>
     <string name="entry_tags">标签</string>
     <string name="entry_tag_add">添加标签</string>
@@ -496,8 +565,15 @@
     <string name="entry_group_today_skipped">今日无需记录</string>
     <string name="entry_group_today_logged">今日已记录</string>
     <string name="entry_status_overdue">已断签</string>
+    <string name="entry_status_archived">已归档</string>
+    <string name="entry_group_archived">已归档</string>
+    <string name="entry_archive">归档记录项</string>
+    <string name="entry_unarchive">取消归档</string>
+    <string name="entry_archive_desc">归档后保留历史，不再出现在记录中心与提醒中</string>
     <string name="entry_status_progress">今日 %1$s/%2$s</string>
+    <string name="entry_status_over_limit">今日 %1$s/%2$s · 超出上限</string>
     <string name="entry_status_done">已完成</string>
+    <string name="entry_status_user_skipped">今日已跳过</string>
     <string name="entry_status_skipped">今日无需记录</string>
     <string name="entry_status_note_empty">还没有今天的随记</string>
     <string name="entry_status_not_recorded">今天还没记</string>

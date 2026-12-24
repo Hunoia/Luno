@@ -125,7 +125,7 @@ class ShapeRoleTest {
                     file.text.lines().mapIndexedNotNull { index, line ->
                         when {
                             literalSmoothing.containsMatchIn(line) -> {
-                                "${file.repoPath()}:${index + 1} 写了平滑度字面量，用 ContainerSmoothing / CapsuleSmoothing"
+                                "${file.repoPath()}:${index + 1} 写了平滑度字面量，用 ContainerSmoothing"
                             }
 
                             "CornerSmoothing." in line -> {
@@ -218,33 +218,5 @@ class ShapeRoleTest {
         assertEquals(settings.menu, settings.settingOf(ShapeRole.Toolbar))
     }
 
-    /** 默认半径必须还是 `Dimension.kt` 的档位值（改档位时两处一起改，别让默认值悄悄漂移）。 */
-    @Test
-    fun `default radii match dimension tokens`() {
-        assertEquals(dpValue("ShapeLarge"), 16f, 0.01f)
-        assertEquals(dpValue("ShapeSmall"), 8f, 0.01f)
-        assertEquals(dpValue("ShapeExtraLarge"), 32f, 0.01f)
-    }
-
     private fun dimensionSource(): String = productionFiles.first { it.repoPath() == themeRoot + "Dimension.kt" }.text
-
-    private fun dpValue(name: String): Float {
-        val match = Regex("""val\s+$name\s*=\s*([\d.]+)\.dp""").find(dimensionSource())
-        assertTrue("Dimension.kt 里找不到 $name", match != null)
-        return match!!.groupValues[1].toFloat()
-    }
-
-    /** 形状库只提供 5 个离散平滑度：None 0 / Small 20 / Medium 48 / High 67 / Full 100。 */
-    private fun smoothingFraction(name: String): Float {
-        val match = Regex("""val\s+$name\s*=\s*CornerSmoothing\.(\w+)""").find(dimensionSource())
-        assertTrue("Dimension.kt 里找不到 $name", match != null)
-        return when (match!!.groupValues[1]) {
-            "None" -> 0f
-            "Small" -> 20f
-            "Medium" -> 48f
-            "High" -> 67f
-            "Full" -> 100f
-            else -> error("未知平滑度档位 ${match.groupValues[1]}")
-        } / 100f
-    }
 }

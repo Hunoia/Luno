@@ -16,8 +16,18 @@ import java.time.YearMonth
 @Keep
 data class LedgerBudgetSettings(
     val monthly: Map<String, Long> = emptyMap(),
+    /** 分类每月预算（categoryId → 金额分，>0）；缺省 = 未设，按月循环生效。 */
+    val categoryLimits: Map<String, Long> = emptyMap(),
 ) {
     fun budgetOf(yearMonth: YearMonth): Long? = monthly[keyOf(yearMonth)]
+
+    fun categoryLimitOf(categoryId: String): Long? = categoryLimits[categoryId]?.takeIf { it > 0L }
+
+    fun withCategoryLimit(categoryId: String, minor: Long?): LedgerBudgetSettings {
+        val next = categoryLimits.toMutableMap()
+        if (minor == null || minor <= 0L) next.remove(categoryId) else next[categoryId] = minor
+        return copy(categoryLimits = next)
+    }
 
     fun withBudget(yearMonth: YearMonth, minor: Long?): LedgerBudgetSettings {
         val key = keyOf(yearMonth)

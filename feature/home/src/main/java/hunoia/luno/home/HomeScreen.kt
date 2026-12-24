@@ -54,7 +54,6 @@ import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.missingHomePermissions
-import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.home.R
 import hunoia.luno.home.settings.ActionSettingsTab
 import hunoia.luno.records.RecordCenterScreen
@@ -173,6 +172,7 @@ fun HomeScreen(
     onNavToTodoSettings: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
+    onNavToLedgerRules: () -> Unit = {},
     onNavToLedgerAccountDetail: (accountId: String) -> Unit = {},
     onNavToLedgerStats: (java.time.YearMonth) -> Unit = {},
     onNavToNoteEdit: (noteId: String?) -> Unit = {},
@@ -512,6 +512,7 @@ fun HomeScreen(
                     LedgerTopBarActions(
                         onSearch = { ledgerSearchRequest++ },
                         onCategories = onNavToLedgerCategories,
+                        onOpenRules = onNavToLedgerRules,
                         onOpenAssets = { ledgerAssetsController.settle(open = true, scope) },
                         dataTransfer = ledgerDataTransfer,
                     )

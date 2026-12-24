@@ -13,7 +13,6 @@ import android.os.PersistableBundle
  * `hunoia.luno.clipboard.ClipboardCenter`（读取要 Shizuku 回退、写入要打自写标记、
  * 记录要按规则入库）。`ClipboardSinglePortTest` 守着这条边界。
  */
-fun readClipboardContentDetailed(context: Context): ClipboardContent? = readClipboardRead(context).content
 
 /**
  * 读取结果：内容 + 是否为 Luno 自写（[ClipDescriptionExtras.SELF_WRITE]）。
@@ -28,7 +27,7 @@ data class ClipboardRead(
     val selfWritten: Boolean,
 )
 
-/** 同 [readClipboardContentDetailed]，额外带出自写标记。 */
+/** 读取系统剪贴板：内容 + 是否为 Luno 自写标记。 */
 fun readClipboardRead(context: Context): ClipboardRead = runCatching {
     val clipboard =
         context.getSystemService(ClipboardManager::class.java)

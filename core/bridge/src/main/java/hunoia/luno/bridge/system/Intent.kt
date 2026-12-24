@@ -4,10 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import androidx.core.net.toUri
-import hunoia.luno.bridge.system.queryIntentActivitiesCompat
 import hunoia.luno.core.bridge.R
 import hunoia.luno.bridge.ui.showActionToast as showToast
 

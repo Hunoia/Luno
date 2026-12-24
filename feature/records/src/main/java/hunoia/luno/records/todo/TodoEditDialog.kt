@@ -2,9 +2,13 @@ package hunoia.luno.records.todo
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -46,9 +52,12 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.TodoRepeat
+import hunoia.luno.config.model.records.TodoRepeatKind
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.ui.RecordOptionEntry
+import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.input.WheelColumn
@@ -116,6 +125,15 @@ fun TodoEditDialog(
     var reminderDraft by rememberSaveable(todoId, stateSaver = ReminderSaver) {
         mutableStateOf<TodoReminder?>(null)
     }
+    val repeatState = rememberSaveable(todoId, saver = TodoRepeatEditStateSaver) { TodoRepeatEditState() }
+    LaunchedEffect(existing?.id) {
+        if (!repeatState.filled && existing != null) {
+            repeatState.raw = encodeTodoRepeat(existing.repeat)
+            repeatState.filled = true
+        }
+    }
+    val repeat = decodeTodoRepeat(repeatState.raw)
+    val todayDayOfMonth = remember { LocalDate.now(ZoneId.systemDefault()).dayOfMonth }
     var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.Low) }
     var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
     var dueDraft by rememberSaveable(todoId) { mutableStateOf<Long?>(null) }
@@ -147,6 +165,7 @@ fun TodoEditDialog(
                             reminder = targetReminder,
                             priority = priority,
                             dueDay = targetDue,
+                            repeat = repeat,
                         ),
                     )
                 } else {
@@ -156,6 +175,7 @@ fun TodoEditDialog(
                             reminder = targetReminder,
                             priority = priority,
                             dueDay = targetDue,
+                            repeat = repeat,
                         ),
                     )
                 }
@@ -178,6 +198,7 @@ fun TodoEditDialog(
                     reminderDraft = null
                     reminderExpanded = false
                 }
+                repeatState.expanded = false
                 dueDraft = null
                 dueExpanded = true
             }
@@ -195,8 +216,27 @@ fun TodoEditDialog(
                     dueDraft = null
                     dueExpanded = false
                 }
+                repeatState.expanded = false
                 reminderDraft = null
                 reminderExpanded = true
+            }
+        }
+
+        fun toggleRepeat() {
+            if (repeatState.expanded) {
+                repeatState.expanded = false
+            } else {
+                if (dueExpanded) {
+                    dueDraft?.let { dueDay = it }
+                    dueDraft = null
+                    dueExpanded = false
+                }
+                if (reminderExpanded) {
+                    reminderDraft?.let { reminder = it }
+                    reminderDraft = null
+                    reminderExpanded = false
+                }
+                repeatState.expanded = true
             }
         }
 
@@ -238,6 +278,37 @@ fun TodoEditDialog(
                 priority = if (priority == TodoPriority.High) TodoPriority.Low else TodoPriority.High
             },
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinInteractiveSize),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RecordOptionEntry(
+                imageVector = LunoIcons.Repeat.vector,
+                label = repeat?.let { todoRepeatLabel(it) },
+                expanded = repeatState.expanded,
+                active = repeat != null || repeatState.expanded,
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                onClick = { toggleRepeat() },
+                onClickLabel = stringResource(
+                    when {
+                        repeatState.expanded -> R.string.todo_repeat_collapse
+                        repeat == null -> R.string.todo_repeat_add
+                        else -> R.string.todo_repeat_edit
+                    },
+                ),
+                onClear = if (repeat != null) ({ repeatState.raw = "" }) else null,
+                clearLabel = if (repeat != null) stringResource(R.string.todo_repeat_clear) else null,
+            )
+        }
+        if (repeatState.expanded) {
+            TodoRepeatEditor(
+                repeat = repeat,
+                defaultDayOfMonth = todayDayOfMonth,
+                onSelect = { repeatState.raw = encodeTodoRepeat(it) },
+            )
+        }
         // 展开 / 收起：滚轮留在原卡里，主操作行始终是底部的取消 / 保存。
         if (dueExpanded) {
             TodoDueWheels(
@@ -285,6 +356,153 @@ fun TodoEditDialog(
             cardModifier = cardModifier,
             content = content,
         )
+    }
+}
+
+/** 重复编辑的集中状态（一个状态类型：草稿串 / 是否已回填 / 是否展开）。 */
+@androidx.compose.runtime.Stable
+internal class TodoRepeatEditState {
+    var raw by mutableStateOf("")
+    var filled by mutableStateOf(false)
+    var expanded by mutableStateOf(false)
+}
+
+private val TodoRepeatEditStateSaver = listSaver<TodoRepeatEditState, Any>(
+    save = { listOf(it.raw, it.filled, it.expanded) },
+    restore = {
+        TodoRepeatEditState().apply {
+            raw = it[0] as String
+            filled = it[1] as Boolean
+            expanded = it[2] as Boolean
+        }
+    },
+)
+
+/** 重复规则 → 可随 rememberSaveable 保存的短串（空 = 不重复）。 */
+private fun encodeTodoRepeat(repeat: TodoRepeat?): String = when (repeat?.kind) {
+    null -> ""
+    TodoRepeatKind.DAILY -> "DAILY"
+    TodoRepeatKind.WEEKDAYS -> "WEEKDAYS"
+    TodoRepeatKind.WEEKLY -> "WEEKLY:" + repeat.weekdays.sorted().joinToString(",")
+    TodoRepeatKind.MONTHLY -> "MONTHLY:" + (repeat.dayOfMonth ?: 1)
+}
+
+private fun decodeTodoRepeat(raw: String): TodoRepeat? = when {
+    raw == "DAILY" -> TodoRepeat(TodoRepeatKind.DAILY)
+
+    raw == "WEEKDAYS" -> TodoRepeat(TodoRepeatKind.WEEKDAYS)
+
+    raw.startsWith("WEEKLY:") -> TodoRepeat(
+        kind = TodoRepeatKind.WEEKLY,
+        weekdays = raw.removePrefix("WEEKLY:").split(",").mapNotNull { it.toIntOrNull() }.toSet(),
+    ).normalized()
+
+    raw.startsWith("MONTHLY:") -> TodoRepeat(
+        kind = TodoRepeatKind.MONTHLY,
+        dayOfMonth = raw.removePrefix("MONTHLY:").toIntOrNull() ?: 1,
+    ).normalized()
+
+    else -> null
+}
+
+/** 重复规则内联编辑：类型预设 + 每周选星期 / 每月选日；点选即生效，底部保存提交。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TodoRepeatEditor(
+    repeat: TodoRepeat?,
+    defaultDayOfMonth: Int,
+    onSelect: (TodoRepeat?) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(ListSpacing),
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        ) {
+            PressFilterChip(
+                selected = repeat == null,
+                onClick = { onSelect(null) },
+                label = { Text(stringResource(R.string.todo_repeat_none)) },
+            )
+            PressFilterChip(
+                selected = repeat?.kind == TodoRepeatKind.DAILY,
+                onClick = { onSelect(TodoRepeat(TodoRepeatKind.DAILY)) },
+                label = { Text(stringResource(R.string.todo_repeat_daily)) },
+            )
+            PressFilterChip(
+                selected = repeat?.kind == TodoRepeatKind.WEEKDAYS,
+                onClick = { onSelect(TodoRepeat(TodoRepeatKind.WEEKDAYS)) },
+                label = { Text(stringResource(R.string.todo_repeat_weekdays)) },
+            )
+            PressFilterChip(
+                selected = repeat?.kind == TodoRepeatKind.WEEKLY,
+                onClick = {
+                    onSelect(
+                        TodoRepeat(
+                            kind = TodoRepeatKind.WEEKLY,
+                            weekdays = repeat?.takeIf { it.kind == TodoRepeatKind.WEEKLY }?.weekdays ?: setOf(1),
+                        ),
+                    )
+                },
+                label = { Text(stringResource(R.string.todo_repeat_weekly)) },
+            )
+            PressFilterChip(
+                selected = repeat?.kind == TodoRepeatKind.MONTHLY,
+                onClick = {
+                    onSelect(
+                        TodoRepeat(
+                            kind = TodoRepeatKind.MONTHLY,
+                            dayOfMonth = repeat?.takeIf { it.kind == TodoRepeatKind.MONTHLY }?.dayOfMonth ?: defaultDayOfMonth,
+                        ),
+                    )
+                },
+                label = { Text(stringResource(R.string.todo_repeat_monthly)) },
+            )
+        }
+        when (repeat?.kind) {
+            TodoRepeatKind.WEEKLY -> {
+                val weekdays = repeat.weekdays.ifEmpty { setOf(1) }
+                val labels = stringArrayResource(R.array.habit_weekdays)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                ) {
+                    (1..7).forEach { day ->
+                        PressFilterChip(
+                            selected = day in weekdays,
+                            onClick = {
+                                val next = if (day in weekdays) weekdays - day else weekdays + day
+                                if (next.isNotEmpty()) onSelect(repeat.copy(weekdays = next))
+                            },
+                            label = { Text(labels.getOrElse(day - 1) { day.toString() }) },
+                        )
+                    }
+                }
+            }
+
+            TodoRepeatKind.MONTHLY -> {
+                val selectedDay = repeat.dayOfMonth ?: defaultDayOfMonth
+                val scroll = rememberScrollState()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(scroll),
+                    horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                ) {
+                    (1..31).forEach { day ->
+                        PressFilterChip(
+                            selected = selectedDay == day,
+                            onClick = { onSelect(repeat.copy(dayOfMonth = day)) },
+                            label = { Text(day.toString()) },
+                        )
+                    }
+                }
+            }
+
+            else -> Unit
+        }
     }
 }
 

@@ -131,8 +131,9 @@ class EntryReminderSchedulerTest {
     }
 
     @Test
-    fun `overdue and time passed - reminds tomorrow`() {
-        val checks = setOf(today - 3) // 今天 OVERDUE 且 20:00 已过
+    fun `overdue and time passed - restarts from today`() {
+        // 漏打超期后从当日重排：今天 DUE 且 20:00 已过 → 明天休整 → 后天 DUE。
+        val checks = setOf(today - 3)
         val trigger = EntryReminderPolicy.nextTriggerMillis(
             habit(interval = 2),
             checks,
@@ -140,7 +141,7 @@ class EntryReminderSchedulerTest {
             now(today, 22, 0),
             slot(20, 0),
         )
-        assertEquals(millis(today + 1, 20, 0), trigger)
+        assertEquals(millis(today + 2, 20, 0), trigger)
     }
 
     @Test
@@ -334,7 +335,6 @@ class EntryReminderSchedulerTest {
 
     @Test
     fun `quick path - not recorded today fires today unless time passed`() {
-        val entry = habit(reminders = listOf(EntryReminderTime(20, 0)))
         assertEquals(
             millis(today, 20, 0),
             EntryReminderPolicy.nextTriggerMillisQuick(recordedToday = false, todayEpochDay = today, now = now(today, 10, 0), slotMinutes = slot(20, 0)),

@@ -62,6 +62,7 @@ data class EntryEventEntity(
     val tagsJson: String?,
     val note: String?,
     val recordedAt: Long,
+    val skip: Boolean = false,
 )
 
 fun Entry.toEntity(): EntryEntity {
@@ -87,6 +88,7 @@ fun EntryEvent.toEntity(): EntryEventEntity = EntryEventEntity(
     tagsJson = tags.takeIf { it.isNotEmpty() }?.let { JsonSerializer.globalJson.encodeToString<List<String>>(it) },
     note = note,
     recordedAt = recordedAt,
+    skip = skip,
 )
 
 fun EntryEventEntity.toModel(): EntryEvent = EntryEvent(
@@ -100,6 +102,7 @@ fun EntryEventEntity.toModel(): EntryEvent = EntryEvent(
     tags = tagsJson?.let { runCatching { JsonSerializer.globalJson.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty(),
     note = note,
     recordedAt = recordedAt,
+    skip = skip,
 )
 
 @Dao
@@ -152,6 +155,9 @@ interface EntryDao {
 
     @Query("DELETE FROM entry_events WHERE entryId = :entryId AND day = :day")
     suspend fun deleteEventsOnDay(entryId: String, day: Long)
+
+    @Query("DELETE FROM entry_events WHERE entryId = :entryId AND day = :day AND skip = 1")
+    suspend fun deleteSkipEventsOnDay(entryId: String, day: Long)
 
     @Query("DELETE FROM entry_events")
     suspend fun clearEvents()
@@ -229,8 +235,20 @@ class EntriesRepository private constructor(private val db: LedgerDatabase) {
      */
     suspend fun clearDay(entryId: String, day: Long) = dao.deleteEventsOnDay(entryId, day)
 
+    /** 清除某记录项某天的显式跳过事件（不碰正常记录事件）。 */
+    suspend fun clearSkipOnDay(entryId: String, day: Long) = dao.deleteSkipEventsOnDay(entryId, day)
+
     /** 覆盖单条事件（编辑已保存记录）。 */
     suspend fun updateEvent(event: EntryEvent) = dao.upsertEvent(event.toEntity())
+
+    /** CSV 导入补新增：只插新记录项 / 新事件（不覆盖已有定义），一次事务落盘。 */
+    suspend fun importEntries(entries: List<Entry>, events: List<EntryEvent>) {
+        if (entries.isEmpty() && events.isEmpty()) return
+        db.withTransaction {
+            if (entries.isNotEmpty()) dao.insertEntries(entries.map { it.normalized().toEntity() })
+            if (events.isNotEmpty()) dao.insertEvents(events.map { it.toEntity() })
+        }
+    }
 
     /** 批量写入（迁移用）。 */
     suspend fun insertAll(entries: List<Entry>, events: List<EntryEvent>) {

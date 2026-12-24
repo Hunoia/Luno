@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.actions.select.ActionSelect
@@ -57,7 +56,6 @@ fun ActionPanelEditScreen(
     onPickItem: (ActionSelect) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
     // 这里**不**用 collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())：
     // 兜底帧里 panelById 可能 miss（冷启动还没拿到真值），早先的实现在这里 early-return +
     // popBackStack，于是「点面板行 → 进编辑页 → 首帧判定面板不存在 → 立刻退回列表」，

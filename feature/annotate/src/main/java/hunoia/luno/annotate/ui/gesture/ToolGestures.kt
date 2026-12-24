@@ -1,6 +1,5 @@
 package hunoia.luno.annotate.ui.gesture
 
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.ui.geometry.Offset

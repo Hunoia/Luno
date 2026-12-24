@@ -99,6 +99,9 @@ sealed interface EntryRowStatus {
     /** 进行中：已累计 [current] / [target]（计数项直接录入时是测量值，其余是次数）。 */
     data class Progress(val current: Double, val target: Double) : EntryRowStatus
 
+    /** 超出上限（越低越好目标）：已记录但超过目标上限，不算完成。 */
+    data class OverLimit(val current: Double, val target: Double) : EntryRowStatus
+
     /** 今天已达标。 */
     data object Done : EntryRowStatus
 
@@ -116,18 +119,19 @@ sealed interface EntryRowStatus {
 private fun EntryEvent.scalarOf(entry: Entry): Double? = values["f1"] ?: value
 
 /**
- * 某一天的值（按 [Entry.dailyAggregate] 口径）：曲线、范围条、今日值共用这一份投影。
+ * 某一天的值（按 [Entry.dailyAggregate] 口径）：日账本、曲线、范围条、今日值共用这一份投影。
  *
  * - 步进：当天**增量求和**（`+10` 与 `-10` 相抵），即当天进度。
+ * - 打卡：当天事件值求和（每次 +1，即当日次数；日聚合只对直接录入的测量值有意义）。
  * - 直接录入：末值 / 均值 / 合计（见 [EntryDailyAggregate]）。
  */
 fun Entry.dayValueOf(events: List<EntryEvent>, day: Long): Double? = dayValueOf(events.filter { it.day == day })
 
 /** 同上，但入参已经是「某一天的事件」（调用方自己筛过，避免重复扫全量）。 */
 fun Entry.dayValueOf(dayEvents: List<EntryEvent>): Double? {
-    val numeric = dayEvents.filter { it.text == null && it.value != null }
+    val numeric = dayEvents.filter { it.text == null && it.value != null && !it.skip }
     if (numeric.isEmpty()) return null
-    if (inputMode == EntryInputMode.Step) {
+    if (inputMode == EntryInputMode.Step || form == EntryForm.CHECK) {
         return numeric.sumOf { it.value ?: 0.0 }
     }
     val values = numeric.mapNotNull { it.scalarOf(this) }
@@ -151,7 +155,7 @@ fun Entry.dayValueOf(dayEvents: List<EntryEvent>): Double? {
  * 纯函数：事件是唯一事实源，这里只投影（按天分组一次，不逐天重扫全量）。
  */
 fun Entry.dailyTotalsOf(events: List<EntryEvent>): List<Pair<Long, Double>> {
-    val numeric = events.filter { it.text == null && it.value != null }
+    val numeric = events.filter { it.text == null && it.value != null && !it.skip }
     if (numeric.isEmpty()) return emptyList()
     val byDay = numeric.groupBy { it.day }
     return byDay.keys.sorted().mapNotNull { day ->

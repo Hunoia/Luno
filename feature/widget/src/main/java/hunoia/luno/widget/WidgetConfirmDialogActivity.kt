@@ -13,12 +13,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
+import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.canCheck
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.hasCalendarSemantics
+import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.sheet.ConfirmDialogContent
@@ -50,8 +51,7 @@ class WidgetConfirmDialogActivity : ComponentActivity() {
             return
         }
         val label = intent.getStringExtra(EXTRA_LABEL).orEmpty()
-        val count = intent.getIntExtra(EXTRA_COUNT, 0)
-        val target = intent.getIntExtra(EXTRA_TARGET, 1)
+        val progressText = intent.getStringExtra(EXTRA_PROGRESS)
         // 与 TodoEditDialogActivity 同口径：弹层自己消费 navigationBars ∪ ime inset，
         // 不让 decor 再垫一层（否则卡片会比弹窗族其他成员高出一个导航栏）。
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -61,8 +61,7 @@ class WidgetConfirmDialogActivity : ComponentActivity() {
                     kind = kind,
                     targetId = targetId,
                     label = label,
-                    count = count,
-                    target = target,
+                    progressText = progressText,
                     onFinished = { finish() },
                 )
             }
@@ -89,25 +88,26 @@ class WidgetConfirmDialogActivity : ComponentActivity() {
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_ID = "id"
         private const val EXTRA_LABEL = "label"
-        private const val EXTRA_COUNT = "count"
-        private const val EXTRA_TARGET = "target"
+        private const val EXTRA_PROGRESS = "progress"
 
-        /** 部件点击 → 确认弹窗；[label] 是习惯名 / 待办文本，用于弹窗正文。 */
+        /**
+         * 部件点击 → 确认弹窗；[label] 是习惯名 / 待办文本，用于弹窗正文。
+         *
+         * [progressText] 是已格式化的「本次后进度/目标」（如 `1/8`、`500ml/2000ml`）；单目标传 null。
+         */
         fun intent(
             context: Context,
             kind: ConfirmKind,
             targetId: String,
             label: String,
-            count: Int = 0,
-            target: Int = 1,
+            progressText: String? = null,
         ): Intent = Intent().apply {
             component = ComponentName(context, WidgetConfirmDialogActivity::class.java)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(EXTRA_KIND, kind.value)
             putExtra(EXTRA_ID, targetId)
             putExtra(EXTRA_LABEL, label)
-            putExtra(EXTRA_COUNT, count)
-            putExtra(EXTRA_TARGET, target)
+            putExtra(EXTRA_PROGRESS, progressText)
         }
     }
 }
@@ -117,8 +117,7 @@ private fun ConfirmScreen(
     kind: WidgetConfirmDialogActivity.ConfirmKind,
     targetId: String,
     label: String,
-    count: Int,
-    target: Int,
+    progressText: String?,
     onFinished: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -131,18 +130,10 @@ private fun ConfirmScreen(
         },
     )
     val message = when (kind) {
-        WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK -> {
-            if (target > 1) {
-                pluralStringResource(
-                    R.plurals.widget_habit_check_message_progress,
-                    (count + 1).coerceAtMost(target),
-                    (count + 1).coerceAtMost(target),
-                    target,
-                    label,
-                )
-            } else {
-                stringResource(R.string.widget_habit_check_message, label)
-            }
+        WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK -> if (progressText != null) {
+            stringResource(R.string.widget_habit_check_message_progress, progressText, label)
+        } else {
+            stringResource(R.string.widget_habit_check_message, label)
         }
 
         WidgetConfirmDialogActivity.ConfirmKind.TODO_COMPLETE ->
@@ -171,10 +162,24 @@ private fun ConfirmScreen(
 
 private suspend fun confirmHabitCheck(context: Context, habitId: String) {
     val config = EntryCenter.getConfig()
-    val habit = config.entryById(habitId)?.takeIf { it.hasCalendarSemantics } ?: return
+    val habit = config.entryById(habitId)?.takeIf { it.hasCalendarSemantics && !it.archived } ?: return
+    if (habit.recordAction == EntryRecordAction.OpenRecord) return
     val today = LocalDate.now().toEpochDay()
-    val checks = config.dayLedger(habit).checks
-    if (!canCheck(checks, today, habit.interval, today)) return
+    val ledger = config.dayLedger(habit)
+    if (
+        !canCheck(
+            ledger.checks,
+            today,
+            habit.interval,
+            today,
+            habit.frequencyKind,
+            habit.timesPerWeek,
+            habit.weekdays,
+            ledger.skips,
+        )
+    ) {
+        return
+    }
     // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步），不直接填满今日目标。
     EntryCenter.record(habit.id)
     WidgetSync.updateHabitWidgets(context)

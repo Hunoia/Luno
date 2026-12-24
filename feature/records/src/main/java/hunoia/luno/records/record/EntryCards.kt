@@ -108,7 +108,7 @@ internal fun EntryCheckTile(
                 )
                 if (row.streak > 0) {
                     Spacer(Modifier.width(CardInnerSpacing))
-                    StreakBadge(streak = row.streak)
+                    StreakBadge(streak = row.streak, weekly = row.streakInWeeks)
                 }
             }
             if (!skipDial) {

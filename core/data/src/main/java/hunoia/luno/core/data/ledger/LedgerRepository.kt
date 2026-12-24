@@ -6,11 +6,14 @@ import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.LedgerDefaults
 import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerRecurrence
 import hunoia.luno.config.model.records.deleteArchivedAccount
+import hunoia.luno.config.model.records.materializeLedgerRecurrences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -25,12 +28,20 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
 
     /** 域投影：定义 + 全量条目（个人量级 ≤1 万条，整域投影足够；月查询另有窗口化流）。 */
     val config: Flow<LedgerConfig> =
-        combine(dao.allDefinitions(), dao.allEntries()) { defs, entries ->
+        combine(
+            dao.allDefinitions(),
+            dao.allEntries(),
+            dao.allRecurrences(),
+        ) { defs, entries, recurrences ->
             LedgerConfig(
                 definitions = defs.map { it.toModel() },
                 entries = entries.map { it.toModel() },
+                recurrences = recurrences.mapNotNull { it.toModel() },
             )
-        }.onStart { ensureSeeded() }
+        }.onStart {
+            ensureSeeded()
+            runCatching { materializeRecurrences(LocalDate.now().toEpochDay()) }
+        }
 
     /**
      * 种子惰性写入：定义表为空时写入一次 [LedgerDefaults.seed]。
@@ -47,6 +58,7 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
     fun entriesOfMonth(month: YearMonth): Flow<List<LedgerEntry>> {
         val range = hunoia.luno.config.model.records.ledgerMonthRange(month)
         return dao.entriesInRange(range.startEpochDay, range.endEpochDay)
+            .onStart { runCatching { materializeRecurrences(LocalDate.now().toEpochDay()) } }
             .map { list -> list.map { it.toModel() } }
     }
 
@@ -55,6 +67,7 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
         return LedgerConfig(
             definitions = dao.allDefinitionsOnce().map { it.toModel() },
             entries = dao.allEntriesOnce().map { it.toModel() },
+            recurrences = dao.allRecurrencesOnce().mapNotNull { it.toModel() },
         )
     }
 
@@ -72,14 +85,40 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
         db.withTransaction {
             dao.clearEntries()
             dao.clearDefinitions()
+            dao.clearRecurrences()
             dao.insertEntries(config.entries.map { it.toEntity() })
             dao.insertDefinitions(config.definitions.map { it.toEntity() })
+            if (config.recurrences.isNotEmpty()) {
+                dao.insertRecurrences(config.recurrences.map { it.toEntity() })
+            }
         }
     }
 
     /** 整域清空（resetAll 用）：回到「种子定义 + 空条目」。 */
     suspend fun resetToSeed() {
         replaceAll(LedgerDefaults.seed())
+    }
+
+    // ---------- 周期记账 ----------
+
+    suspend fun upsertRecurrence(recurrence: LedgerRecurrence) = dao.upsertRecurrence(recurrence.normalized().toEntity())
+
+    suspend fun deleteRecurrence(recurrenceId: String) = dao.deleteRecurrence(recurrenceId)
+
+    /**
+     * 把所有启用规则补生成到今天（含）；按游标推进、确定性 id 幂等，事务内写条目与更新后的规则。
+     * 返回本次新增条目数。
+     */
+    suspend fun materializeRecurrences(today: Long, nowMillis: Long = System.currentTimeMillis()): Int {
+        val current = dao.allRecurrencesOnce().mapNotNull { it.toModel() }
+        if (current.isEmpty()) return 0
+        val plan = materializeLedgerRecurrences(current, dao.allEntryIdsOnce().toSet(), today, nowMillis)
+        if (plan.added == 0 && plan.recurrences == current) return 0
+        db.withTransaction {
+            if (plan.entries.isNotEmpty()) dao.insertEntries(plan.entries.map { it.toEntity() })
+            plan.recurrences.forEach { dao.upsertRecurrence(it.toEntity()) }
+        }
+        return plan.added
     }
 
     // ---------- 定义写入 ----------

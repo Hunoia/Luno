@@ -32,6 +32,7 @@ import hunoia.luno.records.EntryList
 import hunoia.luno.records.EntryReview
 import hunoia.luno.records.LedgerAccountDetail
 import hunoia.luno.records.LedgerCategories
+import hunoia.luno.records.LedgerRules
 import hunoia.luno.records.LedgerStats
 import hunoia.luno.records.NoteEdit
 import hunoia.luno.records.NotesArchive
@@ -125,6 +126,9 @@ object HomeFeature :
                 },
                 onNavToLedgerCategories = {
                     guardedNavigate(LedgerCategories)
+                },
+                onNavToLedgerRules = {
+                    guardedNavigate(LedgerRules)
                 },
                 onNavToLedgerAccountDetail = { accountId ->
                     guardedNavigate(LedgerAccountDetail(accountId))

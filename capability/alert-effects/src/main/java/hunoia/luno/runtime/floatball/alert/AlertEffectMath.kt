@@ -90,12 +90,6 @@ fun starPath(
     return path
 }
 
-/** 归一化周长差：环面最小距离（0..0.5）。 */
-fun perimeterDist(a: Float, b: Float): Float {
-    val d = kotlin.math.abs(a - b) % 1f
-    return minOf(d, 1f - d)
-}
-
 /** 首尾淡入淡出包络：整段时长的 [share] 比例内从 0 升到 1、再从 1 落到 0。 */
 fun envelopeAt(now: Float, totalMillis: Int, share: Float): Float {
     val fade = (totalMillis * share).coerceAtLeast(1f)

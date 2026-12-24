@@ -34,10 +34,15 @@ class EntryCountTimesGateTest {
     fun `补卡只记一笔且按天钳到目标`() {
         val code = codeOf(detailScreen)
         assertTrue(
-            "$detailScreen 的补卡没有走 EntryCenter.record(day = …)：补卡应与记一笔同口径（+1）",
-            code.contains("EntryCenter.record(entry.id, day = day)"),
+            "$detailScreen 的补卡没有走 EntryCenter.setDayState(CHECKED)：补卡 / 跳过 / 清除应收敛到同一写入口",
+            code.contains("EntryCenter.setDayState(") && code.contains("EntryDayStateTarget.CHECKED"),
         )
         val centerCode = codeOf(entryCenter)
+        val setDayStateBody = centerCode.substringAfter("suspend fun setDayState(").substringBefore("private suspend fun addSkipEvent")
+        assertTrue(
+            "$entryCenter 的 setDayState(CHECKED) 没有走 record(day = …)：补卡应与记一笔同口径（+1）",
+            setDayStateBody.contains("record(entryId, day = day, note = note)"),
+        )
         assertTrue(
             "$entryCenter 还留着 markDone：补卡不应一次写满目标次数",
             !centerCode.contains("suspend fun markDone("),

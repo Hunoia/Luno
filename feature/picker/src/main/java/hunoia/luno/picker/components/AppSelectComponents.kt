@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.picker.R
@@ -139,6 +138,3 @@ internal fun CreateShortcutChildRow(
         shape = shape,
     )
 }
-
-/** 子行整体右移一档：列表缩进表达层级，同时保留行内圆角与分割线几何。 */
-internal val NestedRowIndent = 16.dp

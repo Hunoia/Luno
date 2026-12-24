@@ -509,9 +509,6 @@ class LunoNotifier private constructor(context: Context) {
     companion object {
         private const val LOG_TAG = "LunoNotifier"
 
-        /** 岛 / 通知动作上限（系统侧也按 2 个渲染）。 */
-        private const val MAX_ACTIONS = 2
-
         /** Toast 模式上限：再长就不是 Toast 了。 */
         private const val MAX_TOAST_SECONDS = 10
 

@@ -75,6 +75,21 @@ class EntryReviewTest {
     }
 
     @Test
+    fun `归档记录项不进回顾概览与流水`() {
+        val config = EntryConfig(
+            entries = listOf(check("a"), check("archived").copy(archived = true)),
+            events = listOf(
+                event("a", today, today * 86_400_000L, value = 1.0),
+                event("archived", today, today * 86_400_000L + 10, value = 1.0),
+            ),
+        )
+        val rows = config.reviewRows(today, EntryReviewPeriod.Week)
+        assertEquals(listOf("a"), rows.map { it.entry.id })
+        val events = config.reviewEvents(today, EntryReviewPeriod.Week)
+        assertEquals(listOf("a"), events.map { it.entry.id })
+    }
+
+    @Test
     fun `记录项被删了的事件不进入流水`() {
         val config = EntryConfig(
             entries = listOf(check("a")),

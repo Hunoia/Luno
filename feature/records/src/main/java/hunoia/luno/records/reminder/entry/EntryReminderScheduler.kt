@@ -115,7 +115,7 @@ object EntryReminderScheduler {
         val today = LocalDate.now().toEpochDay()
         synchronized(engine.lock) {
             val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val reminderEntries = config.entries.filter { it.reminderTimes.isNotEmpty() }
+            val reminderEntries = config.entries.filter { !it.archived && it.reminderTimes.isNotEmpty() }
             val currentIds = reminderEntries.map { it.id }.toSet()
             val knownIds = prefs.getStringSet(KEY_KNOWN_IDS, emptySet()).orEmpty()
             val scheduledIds = prefs.all.keys
@@ -144,7 +144,16 @@ object EntryReminderScheduler {
                     it.text != null || it.value != null || it.values.isNotEmpty()
                 }
                 if (isCalendar) {
-                    val state = habitDayState(ledger.checks, today, entry.interval, today)
+                    val state = habitDayState(
+                        ledger.checks,
+                        today,
+                        entry.interval,
+                        today,
+                        entry.frequencyKind,
+                        entry.timesPerWeek,
+                        entry.weekdays,
+                        ledger.skips,
+                    )
                     if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) {
                         EntryReminderNotifier.cancel(app, entry.id)
                         cancelSnooze(app, entry.id)
@@ -165,7 +174,15 @@ object EntryReminderScheduler {
                 val catchUpSlot = if (EntryReminderNotifier.isShowing(app, entry.id)) {
                     null
                 } else if (isCalendar) {
-                    EntryReminderPolicy.latestCatchUpSlot(entry, ledger.checks, today, now, lastNotified, lastSlot)
+                    EntryReminderPolicy.latestCatchUpSlot(
+                        entry,
+                        ledger.checks,
+                        today,
+                        now,
+                        lastNotified,
+                        lastSlot,
+                        ledger.skips,
+                    )
                 } else {
                     EntryReminderPolicy.latestCatchUpSlotQuick(entry, recordedToday, today, now, lastNotified, lastSlot)
                 }
@@ -175,9 +192,17 @@ object EntryReminderScheduler {
                     val trigger = if (slot == catchUpSlot) {
                         now + CATCH_UP_DELAY_MS
                     } else if (isCalendar) {
-                        EntryReminderPolicy.nextTriggerMillis(entry, ledger.checks, today, now, slot)
+                        EntryReminderPolicy.nextTriggerMillis(
+                            entry,
+                            ledger.checks,
+                            today,
+                            now,
+                            slot,
+                            reminder.weekdays,
+                            ledger.skips,
+                        )
                     } else {
-                        EntryReminderPolicy.nextTriggerMillisQuick(recordedToday, today, now, slot)
+                        EntryReminderPolicy.nextTriggerMillisQuick(recordedToday, today, now, slot, reminder.weekdays)
                     }
                     if (trigger == null) return@forEach
                     setAlarm(app, entry.id, slot, trigger)

@@ -23,10 +23,6 @@ class IdempotencyCacheTest {
 
     private fun cache(windowMs: Long = 2_000L, maxEntries: Int = 64) = IdempotencyCache(windowMs = windowMs, maxEntries = maxEntries, clock = { now })
 
-    private fun success(): ExecuteSettlement = settlement(ActionResult.Success())
-
-    private fun failed(): ExecuteSettlement = settlement(ActionResult.Failed(ActionFailure.ExecutionFailed))
-
     private fun settlement(result: ActionResult): ExecuteSettlement = ExecuteSettlement(
         request = ActionRequest(StoredAction.of("test.idempotency"), DispatchOrigin.PANEL),
         typeId = "test.idempotency",

@@ -2,7 +2,6 @@ package hunoia.luno.ui.theme
 
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import hunoia.luno.ui.theme.UiAppearance
 
 /** 下拉 / 长按菜单 LunoDropdownMenu 的尺寸与手势常量。 */
 

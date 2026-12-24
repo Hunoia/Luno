@@ -83,6 +83,11 @@ enum class EntryTarget {
     LOG_ONLY,
 }
 
+/** 打卡排期模式：每 N 天（现状）/ 每周 N 次 / 指定星期（周一..周日）。 */
+@Serializable
+@Keep
+enum class EntryFrequencyKind { INTERVAL, WEEKLY, WEEKDAYS }
+
 /** 目标方向：只影响涨跌颜色与「是否达标」，不影响数值本身。 */
 @Serializable
 @Keep
@@ -156,6 +161,12 @@ data class Entry(
      * 打卡频率：每 [interval] 日滑动式判定（沿用习惯口径）；`LOG_ONLY` 忽略。
      */
     val interval: Int = 1,
+    /** 排期模式：默认 [EntryFrequencyKind.INTERVAL]（沿用 `interval` 口径）。 */
+    val frequencyKind: EntryFrequencyKind = EntryFrequencyKind.INTERVAL,
+    /** [EntryFrequencyKind.WEEKLY]：每周目标次数（1..7）。 */
+    val timesPerWeek: Int = 3,
+    /** [EntryFrequencyKind.WEEKDAYS]：应打卡星期（1=周一…7=周日，非空）。 */
+    val weekdays: Set<Int> = emptySet(),
     /** 记数高级配置：1..[EntryMaxMeasuredFields] 测量字段 + 0..[EntryMaxDerivedFields] 派生字段。 */
     val fields: List<EntryField> = emptyList(),
     /** 随记可用标签（记录项级定义一组固定标签，单条事件勾选）。 */
@@ -166,6 +177,8 @@ data class Entry(
     /** 推迟时长（分钟）。 */
     val snoozeMinutes: Int = EntryDefaultSnoozeMinutes,
     val createdAt: Long = 0L,
+    /** 归档：保留历史事件，不出现在记录中心 / 提醒 / 部件候选；可取消归档。 */
+    val archived: Boolean = false,
 ) {
     /** 渲染端统一入口：按 [colorSource] 解析，主题切换时实时跟随。 */
     val colorSpec: ColorSpec
@@ -229,6 +242,14 @@ data class Entry(
             },
             decimals = base.decimals.coerceIn(0, EntryMaxDecimals),
             interval = base.interval.coerceIn(1, 30),
+            timesPerWeek = base.timesPerWeek.coerceIn(1, 7),
+            weekdays = base.weekdays.filterTo(LinkedHashSet()) { it in 1..7 }.let { days ->
+                if (base.frequencyKind == EntryFrequencyKind.WEEKDAYS && days.isEmpty()) {
+                    linkedSetOf(1)
+                } else {
+                    days
+                }
+            },
             steps = if (base.form == EntryForm.COUNT) {
                 base.steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
             } else {
@@ -282,6 +303,8 @@ data class EntryEvent(
     val note: String? = null,
     /** 保存时刻（epoch millis）。 */
     val recordedAt: Long = ts,
+    /** 显式跳过日（不算记录 / 完成，不扣分不破连击）；不占数值或文本。 */
+    val skip: Boolean = false,
 ) {
     /** 是否补录（事件时间明显早于保存时间）。 */
     val isBackfill: Boolean
@@ -392,4 +415,11 @@ data class EntryConfig(
         entries = entries.map { it.normalized() },
         events = events,
     )
+
+    /** 日账本缓存：同一份配置内所有派生统计复用（详情页多处取数只扫一次事件）。 */
+    private val ledgersByEntry: Map<Entry, Lazy<EntryDayLedger>> by lazy {
+        entries.associateWith { entry -> lazy { entry.dayLedgerOf(eventsOf(entry.id)) } }
+    }
+
+    internal fun ledgerFor(entry: Entry): EntryDayLedger = ledgersByEntry[entry]?.value ?: entry.dayLedgerOf(eventsOf(entry.id))
 }

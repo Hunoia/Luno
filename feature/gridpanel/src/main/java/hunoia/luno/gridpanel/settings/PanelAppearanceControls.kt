@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.GridPanelDefaults
 import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.gridpanel.R

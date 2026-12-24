@@ -94,7 +94,7 @@ internal fun parseEntryWidgetParams(params: String?): EntryWidgetParams? {
 }
 
 /** 记录项能否作为部件目标：随记不参与；计数始终可绑，其余需要打卡 / 目标语义。 */
-internal fun Entry.supportsEntryWidget(): Boolean = form != EntryForm.NOTE && (form == EntryForm.COUNT || hasCalendarSemantics)
+internal fun Entry.supportsEntryWidget(): Boolean = !archived && form != EntryForm.NOTE && (form == EntryForm.COUNT || hasCalendarSemantics)
 
 /**
  * 记录项面板部件统一入口：按绑定的 [Entry.form] 分派到历史点阵 / 数值卡渲染。
@@ -165,7 +165,16 @@ private fun EntryHistoryWidgetContent(
     // 点标题进编辑页后把面板一起关掉（镜像 InternalRecentsWidget 的 closePanel）。
     val closePanel = LocalGridPanelClose.current
     // 点阵区：今天可打卡 → 内联倒计时环确认；已打 / 跳过 → 打开详情页（与桌面部件同口径）。
-    val canCheckToday = canCheck(checks, today, entry.interval, today)
+    val canCheckToday = canCheck(
+        checks,
+        today,
+        entry.interval,
+        today,
+        entry.frequencyKind,
+        entry.timesPerWeek,
+        entry.weekdays,
+        ledger.skips,
+    )
     var pending by remember { mutableStateOf(false) }
     val progress = rememberConfirmProgress(
         key = true.takeIf { pending },
@@ -189,7 +198,7 @@ private fun EntryHistoryWidgetContent(
         val contentW = (maxWidth - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
         val contentH = (maxHeight - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
         val grid = habitGridGeometry(contentW, contentH)
-        val target = entry.safeDailyTarget.toInt().coerceAtLeast(1)
+        val target = entry.safeDailyTarget
         val dots = lastNDaysDots(
             checks = checks,
             today = today,
@@ -197,6 +206,10 @@ private fun EntryHistoryWidgetContent(
             n = grid.cols * grid.rows,
             counts = ledger.counts,
             target = target,
+            frequencyKind = entry.frequencyKind,
+            timesPerWeek = entry.timesPerWeek,
+            weekdays = entry.weekdays,
+            skipDays = ledger.skips,
         )
         // sp → dp 需要 fontScale；圆点高度限制用实际日期文本高度，避免大字体下裁剪。
         val dateTextHeight = with(LocalDensity.current) { grid.dateSizeSp.sp.toDp() }
@@ -231,7 +244,16 @@ private fun EntryHistoryWidgetContent(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = pluralStringResource(R.plurals.grid_panel_habit_title, streak.toInt(), entry.name, streak),
+                    text = pluralStringResource(
+                        if (entry.frequencyKind == hunoia.luno.config.model.records.EntryFrequencyKind.WEEKLY) {
+                            R.plurals.grid_panel_habit_title_weeks
+                        } else {
+                            R.plurals.grid_panel_habit_title
+                        },
+                        streak.toInt(),
+                        entry.name,
+                        streak,
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = onCard,
                     fontSize = (contentW.value * 0.11f).coerceIn(10f, 14f).sp,
@@ -322,8 +344,8 @@ private fun EntryHistoryWidgetContent(
 @Composable
 private fun HabitDotView(
     state: HabitDayState,
-    count: Int,
-    target: Int,
+    count: Double,
+    target: Double,
     palette: HabitDayPalette,
     day: Int,
     dateSizeSp: Float,
@@ -333,7 +355,7 @@ private fun HabitDotView(
     val visual = state.visual()
     val stateLabel = state.label()
     val dayDescription = stringResource(R.string.grid_panel_habit_day_description, day, stateLabel)
-    val partial = target > 1 && count in 1 until target
+    val partial = target > 1.0 && count > 0.0 && count < target
     Column(
         modifier = modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -365,7 +387,7 @@ private fun HabitDotView(
             )
             if (partial) {
                 HabitProgressArc(
-                    progress = count.toFloat() / target,
+                    progress = (count / target).toFloat(),
                     color = palette.primary,
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = (dotSize.value * 0.12f).dp.coerceIn(1.5.dp, 3.dp),

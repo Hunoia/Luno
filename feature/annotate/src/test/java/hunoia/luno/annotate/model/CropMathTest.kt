@@ -32,7 +32,6 @@ class CropMathTest {
 
     @Test
     fun `zoom to fit shrinks for bottom inset`() {
-        val image = PxRect(0f, 0f, 1000f, 2000f)
         val full = ContainFit.of(1000f, 2000f, 1000f, 2000f)
         val bounds = cropSafeBounds(1000f, 2000f, density)
         val zoom = zoomToFitBounds(full, bounds)

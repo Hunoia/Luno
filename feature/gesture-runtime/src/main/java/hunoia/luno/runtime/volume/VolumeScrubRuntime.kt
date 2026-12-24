@@ -5,7 +5,6 @@ import hunoia.luno.config.model.data.VolumeScrubConfig
 import hunoia.luno.core.runtime.Events
 import hunoia.luno.core.runtime.PanelDismissedEvent
 import hunoia.luno.core.runtime.PanelShownEvent
-import hunoia.luno.runtime.volume.VolumeScrubOverlay
 
 class VolumeScrubRuntime(
     private val context: Context,

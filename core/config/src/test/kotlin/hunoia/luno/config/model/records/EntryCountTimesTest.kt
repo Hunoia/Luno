@@ -38,7 +38,7 @@ class EntryCountTimesTest {
         val entry = check(5)
         val config = configOf(entry, listOf(1.0, 1.0, 1.0))
         assertFalse(config.isDoneOn(entry, today))
-        assertEquals(3, config.dayCountOf(entry, today))
+        assertEquals(3.0, config.dayCountOf(entry, today), 1e-9)
     }
 
     @Test
@@ -46,14 +46,14 @@ class EntryCountTimesTest {
         val entry = check(5)
         val config = configOf(entry, listOf(1.0, 1.0, 1.0, 1.0, 1.0))
         assertTrue(config.isDoneOn(entry, today))
-        assertEquals(5, config.dayCountOf(entry, today))
+        assertEquals(5.0, config.dayCountOf(entry, today), 1e-9)
     }
 
     @Test
     fun `未做满时保留部分进度`() {
         val entry = check(5)
         val ledger = configOf(entry, listOf(1.0, 1.0)).dayLedger(entry)
-        assertEquals(2, ledger.counts[today])
+        assertEquals(2.0, ledger.counts.getValue(today), 1e-9)
         assertFalse(today in ledger.checks)
     }
 
@@ -75,8 +75,8 @@ class EntryCountTimesTest {
     @Test
     fun `次数型打卡一律整数展示`() {
         assertTrue(check(5).isCountTarget)
-        assertEquals("3/5", check(5).progressText(3, false))
-        assertEquals("5/5", check(5).progressText(5, true))
+        assertEquals("3/5", check(5).progressText(3.0, false))
+        assertEquals("5/5", check(5).progressText(5.0, true))
         // 计数项的直接录入是测量值：按小数位展示，不受打卡口径影响。
         val measurement = Entry(
             id = "w",
