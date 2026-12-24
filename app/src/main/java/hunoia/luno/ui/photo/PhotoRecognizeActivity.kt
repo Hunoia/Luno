@@ -4,10 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -16,11 +12,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.capability.ocr.OcrText
 import hunoia.luno.config.model.recognition.OcrScript
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.ocr.OcrEngineHolder
+import hunoia.luno.domain.ocr.ocrTextLoader
 import hunoia.luno.ui.ocr.OcrResultActivity
 import hunoia.luno.ui.ocr.OcrResultPayload
 import kotlinx.coroutines.Dispatchers
@@ -148,7 +145,7 @@ class PhotoRecognizeActivity : ComponentActivity() {
     /** 解码 → 开 OCR 结果页（先看图、拖框再识别）。位图所有权交给结果页，由它回收。 */
     private fun openOcr(uri: Uri) {
         lifecycleScope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decode(uri) }
+            val bitmap = withContext(Dispatchers.IO) { BitmapDecode.decodeSampled(this@PhotoRecognizeActivity, uri, MAX_DECODE_PX) }
             if (bitmap == null) {
                 showToast(R.string.photo_recognize_decode_failed)
                 return@launch
@@ -161,26 +158,7 @@ class PhotoRecognizeActivity : ComponentActivity() {
                         .ifEmpty { listOf(OcrScript.Chinese) }
                 }.getOrDefault(listOf(OcrScript.Chinese))
             val engine = OcrEngineHolder.get(this@PhotoRecognizeActivity)
-            val loader: suspend (Bitmap) -> String? = { input ->
-                val source =
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                            if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
-                        }.getOrNull()
-                    }
-                if (source == null) {
-                    null
-                } else {
-                    try {
-                        val result = engine.recognize(source, scripts)
-                        OcrText.join(result.blocks).ifBlank { null }
-                    } catch (_: Throwable) {
-                        null
-                    } finally {
-                        if (!source.isRecycled) source.recycle()
-                    }
-                }
-            }
+            val loader = ocrTextLoader(engine, scripts)
             val opened =
                 OcrResultActivity.start(
                     this@PhotoRecognizeActivity,
@@ -199,30 +177,4 @@ class PhotoRecognizeActivity : ComponentActivity() {
             }
         }
     }
-
-    /** 走 [ImageDecoder]：按 EXIF 方向旋转（[BitmapFactory] 不处理，竖拍会横着进结果页）。 */
-    private fun decode(uri: Uri): Bitmap? = runCatching {
-        val source = ImageDecoder.createSource(contentResolver, uri)
-        val drawable =
-            ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-                val longest = maxOf(info.size.width, info.size.height)
-                var sample = 1
-                while (longest / sample > MAX_DECODE_PX) sample *= 2
-                decoder.setTargetSampleSize(sample)
-                // 恒用软件位图：结果页裁剪要 getPixel，HARDWARE 位图不支持。
-                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-            }
-        (drawable as? BitmapDrawable)?.bitmap ?: decodeWithBitmapFactory(uri)
-    }.getOrNull()
-
-    /** [ImageDecoder] 不可用时保底出图（不处理 EXIF，仅作兜底）。 */
-    private fun decodeWithBitmapFactory(uri: Uri): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > MAX_DECODE_PX) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull()
 }

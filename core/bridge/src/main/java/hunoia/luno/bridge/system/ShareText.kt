@@ -1,6 +1,7 @@
 package hunoia.luno.bridge.system
 
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.core.LOG_TAG
@@ -16,16 +17,21 @@ fun shareText(
     context: Context,
     text: String,
     label: String = "Luno",
+    mimeType: String = "text/plain",
+    excludeComponents: List<ComponentName> = emptyList(),
 ): Boolean = runCatching {
     val send =
         Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
+            type = mimeType
             putExtra(Intent.EXTRA_TEXT, text)
             clipData = ClipData.newPlainText(label, text)
         }
     val chooser =
         Intent.createChooser(send, null).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (excludeComponents.isNotEmpty()) {
+                putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, excludeComponents.toTypedArray())
+            }
         }
     context.startActivity(chooser)
 }.onFailure {

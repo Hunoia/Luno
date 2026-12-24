@@ -1,8 +1,8 @@
 package hunoia.luno.bridge.ui
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
+import hunoia.luno.bridge.system.BitmapDecode
 import java.io.File
 
 /**
@@ -24,26 +24,5 @@ fun loadNotificationIconBitmap(
     if (path.isNullOrEmpty()) return null
     val file = File(path)
     if (!file.isFile) return null
-    return runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, maxPx)
-        }
-        BitmapFactory.decodeFile(path, options)
-    }.getOrNull()
-}
-
-/** 2 的幂降采样：解码后的长边不小于 [maxPx]。 */
-private fun sampleSizeFor(
-    width: Int,
-    height: Int,
-    maxPx: Int,
-): Int {
-    if (maxPx <= 0) return 1
-    val longest = maxOf(width, height)
-    var sample = 1
-    while (longest / (sample * 2) >= maxPx) sample *= 2
-    return sample
+    return BitmapDecode.decodeFileSampled(path, maxPx, keepAtLeast = true)
 }

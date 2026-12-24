@@ -378,9 +378,11 @@ fun QuickSearchIndex.ensureCalls() {
     }
 }
 
-/** 通话/日历行的时间格式化：不缓存静态 SDF（非线程安全，且 Locale 变化后要跟着变）。 */
+/** 通话/日历行的时间格式化：不缓存静态 formatter（Locale 变化后要跟着变）。 */
 private fun QuickSearchIndex.formatTime(millis: Long): String = runCatching {
-    java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
+    java.time.Instant.ofEpochMilli(millis)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(java.time.format.DateTimeFormatter.ofPattern("M月d日 HH:mm", java.util.Locale.getDefault()))
 }.getOrDefault("")
 
 /**

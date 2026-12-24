@@ -1,7 +1,6 @@
 package hunoia.luno.home
 
 import androidx.lifecycle.viewModelScope
-import com.aaron.compose.base.BaseComposeVM
 import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.AdvancedSettings
@@ -21,6 +20,7 @@ import hunoia.luno.facade.Facades
 import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.home.R
 import hunoia.luno.shizuku.ShizukuManager
+import hunoia.luno.ui.component.udf.UdfViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -31,8 +31,7 @@ import kotlinx.coroutines.withContext
 
 class HomeVM(
     private val facades: Facades,
-) : BaseComposeVM<UiState, UiEvent>() {
-    override val initialState: UiState = UiState()
+) : UdfViewModel<UiState, UiEvent>(UiState()) {
 
     /**
      * 配置流是否已完成首次同步。首帧之后不再用持久化值覆盖内存中的手势开关，

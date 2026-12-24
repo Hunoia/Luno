@@ -25,13 +25,13 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`CapsuleDismissTargetTest`、`CapsuleRowsTest`、`CapsuleSlotTest`、`CapsuleGeometryTest`、`CapsulePileTest`、`CapsuleRowMenuTest`、`CapsuleGroupsTest`、`CapsuleViewTest`、`NotificationBlocklistTest`、`BlocklistDeltaTest`、`LruSlotsTest`、`WebCardGeometryTest`、`OverlayWindowLogLevelGateTest`、`NotificationSinglePortTest`；阴影相关两条为人工项（ui-guidelines §4.6）。
+`CapsuleDismissTargetTest`、`CapsuleRowsTest`、`CapsuleSlotTest`、`CapsuleGeometryTest`、`CapsuleRowMenuTest`、`CapsuleGroupsTest`、`CapsuleViewTest`、`NotificationBlocklistTest`、`BlocklistDeltaTest`、`LruSlotsTest`、`WebCardGeometryTest`、`OverlayWindowLogLevelGateTest`、`NotificationSinglePortTest`；阴影相关两条为人工项（ui-guidelines §4.6）。
 
 ## 已知债务
 
 - 巨型文件：先拆**纯几何 / 包络计算**到独立文件并补纯函数测试，再动窗口与服务编排（`docs/archive.md` §1「可复用结论」）。
 - `safeAddView` 偶发 `BadTokenException` 已兜住不崩，但该窗口当轮不会出现（`docs/archive.md` §8）。
-- 胶囊窗口的**形变 / 命中**规则目前没有自动门禁；收起圆姿态与拖删几何已由 `CapsuleGeometryTest` / `CapsuleDismissTargetTest` 覆盖（ui-guidelines §4.6 标 `[待补门禁]`）。
+- 胶囊窗口的**形变 / 命中**规则目前没有自动门禁；收起圆姿态与拖删几何已由 `CapsuleGeometryTest` / `CapsuleDismissTargetTest` 覆盖（ui-guidelines §4.6 为 `[人工]` 项）。
 
 ## 胶囊窗口与收起圆（原 architecture §7.2 / ui-guidelines §4.6）
 

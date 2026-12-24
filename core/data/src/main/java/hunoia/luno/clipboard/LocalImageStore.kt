@@ -2,16 +2,16 @@ package hunoia.luno.clipboard
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.config.model.ClipboardImageMaxBytes
 import hunoia.luno.config.model.ClipboardImageMaxPx
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.common.sha256Hex
 import hunoia.luno.shizuku.ShizukuClipboard
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-import java.security.MessageDigest
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -125,16 +125,7 @@ internal object LocalImageStore {
     }
 
     /** 按长边上限采样解码：只需要预览与 OCR，不解满分辨率。 */
-    private fun decode(bytes: ByteArray): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > ClipboardImageMaxPx) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-    }.getOrNull()
+    private fun decode(bytes: ByteArray): Bitmap? = BitmapDecode.decodeBytesSampled(bytes, ClipboardImageMaxPx)
 }
 
 /**
@@ -144,7 +135,4 @@ internal object LocalImageStore {
  * 的图片去重键（`"i:文件名"`）才能命中，避免「同一张图复制两次出现两条记录」。
  * 纯函数，JVM 单测覆盖（同字节同名 / 异字节异名 / 后缀与长度）。
  */
-internal fun clipboardImageName(bytes: ByteArray): String = MessageDigest
-    .getInstance("SHA-256")
-    .digest(bytes)
-    .joinToString("") { "%02x".format(it) } + ".jpg"
+internal fun clipboardImageName(bytes: ByteArray): String = sha256Hex(bytes) + ".jpg"

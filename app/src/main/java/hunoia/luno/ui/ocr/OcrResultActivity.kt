@@ -110,6 +110,7 @@ import androidx.core.graphics.createBitmap
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.bridge.system.ImageOutput
+import hunoia.luno.bridge.system.shareText
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.ocr.OcrLine
 import hunoia.luno.capability.ocr.OcrTokenizer
@@ -348,16 +349,7 @@ class OcrResultActivity : ComponentActivity() {
     }
 
     /** 系统分享面板；失败返回 false，由结果页提示。 */
-    private fun share(text: String): Boolean {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        val chooser = Intent.createChooser(send, null).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        return runCatching { startActivity(chooser) }.isSuccess
-    }
+    private fun share(text: String): Boolean = shareText(this, text)
 
     companion object {
         internal const val EXTRA_SESSION = "hunoia.luno.ocr.extra.SESSION"

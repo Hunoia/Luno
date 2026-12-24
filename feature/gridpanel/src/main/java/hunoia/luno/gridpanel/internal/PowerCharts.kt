@@ -46,7 +46,9 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
@@ -530,5 +532,7 @@ private fun clockLabel(context: Context, millis: Long): String = DateFormat.getT
 private fun dateMinuteLabel(context: Context, millis: Long): String {
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
     val pattern = DateFormat.getBestDateTimePattern(locale, "MdHm")
-    return SimpleDateFormat(pattern, locale).format(Date(millis))
+    return Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern(pattern, locale))
 }

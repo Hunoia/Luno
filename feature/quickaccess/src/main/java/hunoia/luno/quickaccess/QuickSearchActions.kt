@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import hunoia.luno.bridge.system.shareUri as bridgeShareUri
 import hunoia.luno.core.LunoLog as Log
 
 /** 直拷文本 + 已复制 toast：计算器/网址/引擎长按共用。 */
@@ -224,19 +225,9 @@ internal fun QuickSearchActivity.toggleResultPin(query: String, key: String) {
 
 /** P3：分享文件（图片/视频/文档长按）。 */
 internal fun QuickSearchActivity.shareUri(uri: String, mime: String) {
-    val ok = runCatching {
-        startActivity(
-            Intent.createChooser(
-                Intent(Intent.ACTION_SEND).apply {
-                    type = mime.ifBlank { "*/*" }
-                    putExtra(Intent.EXTRA_STREAM, uri.toUri())
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                },
-                null,
-            ),
-        )
-    }.isSuccess
-    if (!ok) showToast(R.string.quick_search_no_handler)
+    if (!bridgeShareUri(this, uri.toUri(), mime)) {
+        showToast(R.string.quick_search_no_handler)
+    }
 }
 
 /**

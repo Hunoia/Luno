@@ -9,6 +9,7 @@ import hunoia.luno.config.model.notification.NotificationPreset
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.common.LocalImageFiles
 import hunoia.luno.core.domain.NotificationPostResult
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.IconRasterizer
@@ -135,13 +136,13 @@ internal object NotificationPresetEditorUseCase {
         val bitmap = IconPalette.byKey(key)
             ?.let { IconRasterizer.vector(IconPacks.current(it)) }
             ?: IconRasterizer.text(key)
-        NotificationIconFiles.save(context, bitmap, key)
+        LocalImageFiles.saveBitmap(context, "notification_icon", bitmap, key, stableName = false)
     }
 
     suspend fun deleteIcons(paths: Set<String>) {
         if (paths.isEmpty()) return
         withContext(Dispatchers.IO) {
-            paths.forEach { NotificationIconFiles.delete(it) }
+            paths.forEach { LocalImageFiles.delete(it) }
         }
     }
 }

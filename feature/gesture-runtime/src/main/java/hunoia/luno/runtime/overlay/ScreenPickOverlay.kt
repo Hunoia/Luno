@@ -2,7 +2,6 @@ package hunoia.luno.runtime.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.net.Uri
@@ -57,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import hunoia.luno.bridge.system.ImageOutput
+import hunoia.luno.bridge.system.shareText
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.safeAddView
@@ -1165,16 +1165,7 @@ class ScreenPickOverlay(
 
     /** 「发送到应用」：纯文本走系统分享面板（与图片分享同一出口口径）。 */
     private fun shareText(text: String) {
-        val context = host.context
-        val share = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        val chooser = Intent.createChooser(share, null).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        runCatching { context.startActivity(chooser) }
-            .onFailure { showToast(R.string.screen_pick_failed) }
+        if (!shareText(host.context, text)) showToast(R.string.screen_pick_failed)
     }
 
     fun close() {

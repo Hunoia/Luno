@@ -1,7 +1,6 @@
 package hunoia.luno.picker
 
 import androidx.lifecycle.viewModelScope
-import com.aaron.compose.base.BaseComposeVM
 import hunoia.luno.action.model.actions.ActionDeepLink
 import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.bridge.launcher.LauncherInfo
@@ -15,16 +14,15 @@ import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.picker.R
 import hunoia.luno.quickaccess.model.qualifiedName
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
+import hunoia.luno.ui.component.udf.UdfViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class ActionSelectVM(
     private val actionSelect: ActionSelect,
-) : BaseComposeVM<UiState, UiEvent>() {
-
-    override val initialState: UiState = UiState(
-        title = createTitle(actionSelect),
-    )
+) : UdfViewModel<UiState, UiEvent>(
+    UiState(title = createTitle(actionSelect)),
+) {
 
     init {
         loadData()
@@ -219,7 +217,7 @@ class ActionSelectVM(
     }
 
     fun updateShortcutInfos() {
-        viewModelScope.launchWithLoading {
+        viewModelScope.launch {
             updateShortcutInfosBody(
                 getUiState = { uiState },
                 updateUiState = { transform -> updateUiState(transform) },
@@ -229,7 +227,7 @@ class ActionSelectVM(
     }
 
     fun updateAppInfos(visibility: SystemAppsVisibility = SystemAppsVisibility()) {
-        viewModelScope.launchWithLoading {
+        viewModelScope.launch {
             updateAppInfosBody(
                 getUiState = { uiState },
                 updateUiState = { transform -> updateUiState(transform) },

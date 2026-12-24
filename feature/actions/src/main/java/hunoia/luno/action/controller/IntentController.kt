@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
+import hunoia.luno.bridge.system.shareText as bridgeShareText
 import hunoia.luno.core.LunoLog as Log
 
 class IntentController(private val context: Context) {
@@ -21,23 +22,10 @@ class IntentController(private val context: Context) {
         ActionResult.Failed(ActionFailure.ExecutionFailed, e.message ?: e.javaClass.name)
     }
 
-    fun shareText(text: String, mimeType: String = "text/plain"): ActionResult = try {
-        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(android.content.Intent.EXTRA_TEXT, text)
-            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        startChooser(share)
+    fun shareText(text: String, mimeType: String = "text/plain"): ActionResult = if (bridgeShareText(context, text, mimeType = mimeType)) {
         ActionResult.Success()
-    } catch (e: Exception) {
-        Log.e(LOG_TAG, "shareText failed", e)
-        ActionResult.Failed(ActionFailure.ExecutionFailed, e.message ?: e.javaClass.name)
-    }
-
-    private fun startChooser(target: android.content.Intent) {
-        val chooser = android.content.Intent.createChooser(target, null)
-        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+    } else {
+        ActionResult.Failed(ActionFailure.ExecutionFailed)
     }
 
     fun launchAssist(): ActionResult = try {

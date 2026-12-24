@@ -3,9 +3,6 @@ package hunoia.luno.annotate
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,7 +28,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +64,7 @@ import hunoia.luno.annotate.ui.AnnotatePanelCard
 import hunoia.luno.annotate.ui.AnnotatePanelContent
 import hunoia.luno.annotate.ui.AnnotatePanelKind
 import hunoia.luno.annotate.ui.AnnotateToolbar
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.cutout.CutoutEngineProvider
 import hunoia.luno.ui.component.PressTextButton
@@ -157,7 +154,7 @@ class ImageAnnotateActivity : ComponentActivity() {
             return@registerForActivityResult
         }
         lifecycleScope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decode(uri) }
+            val bitmap = withContext(Dispatchers.IO) { BitmapDecode.decodeSampled(this@ImageAnnotateActivity, uri, MAX_DECODE_PX) }
             if (bitmap == null) {
                 showToast(AnnotateR.string.annotate_image_load_failed)
                 finish()
@@ -321,7 +318,7 @@ class ImageAnnotateActivity : ComponentActivity() {
                 // B8：picker 模式按原图全分辨率重解码，坐标从预览尺寸映射过去；
                 // payload 模式交接位图就是原始尺寸，直接导出。
                 val decodeResult = if (uri != null && !isPreviewFullResolution(uri)) {
-                    withContext(Dispatchers.IO) { decodeFull(uri) }
+                    withContext(Dispatchers.IO) { BitmapDecode.decodeSampledDetailed(this@ImageAnnotateActivity, uri, MAX_FULL_DECODE_PX)?.let { DecodedFull(it.bitmap, it.capped) } }
                 } else {
                     null
                 }
@@ -421,87 +418,11 @@ class ImageAnnotateActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    /**
-     * 解码选中图片。
-     *
-     * 走 `ImageDecoder`：它按 EXIF 方向旋转（`BitmapFactory` 不会，竖拍照片会横着进编辑器），
-     * 原生支持 HEIF/WebP，采样也只需一次解码。返回非位图（动图等）或抛错时回退老路径。
-     */
-    private fun decode(uri: Uri): Bitmap? = runCatching {
-        val source = ImageDecoder.createSource(contentResolver, uri)
-        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val longest = maxOf(info.size.width, info.size.height)
-            var sample = 1
-            while (longest / sample > MAX_DECODE_PX) sample *= 2
-            decoder.setTargetSampleSize(sample)
-            // 恒用软件位图：与老路径一致，马赛克要 getPixel，HARDWARE 位图不支持。
-            // （SDK 37 起常量扁平化为 ALLOCATOR_SOFTWARE=1，与 API 33 的 MEMORY=1 同义，
-            //   static final int 编译期内联，运行时不存在字段兼容问题。）
-            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-        }
-        (drawable as? BitmapDrawable)?.bitmap ?: decodeWithBitmapFactory(uri)
-    }.getOrElse { decodeWithBitmapFactory(uri) }
-
-    /** 老路径兜底（不处理 EXIF）：仅在 ImageDecoder 不可用时保底出图。 */
-    private fun decodeWithBitmapFactory(uri: Uri): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > MAX_DECODE_PX) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }.getOrNull()
-
-    /**
-     * 原分辨率解码（B8）：导出时用。
-     *
-     * 与 [decode] 走同一套 ImageDecoder（EXIF 方向一致，坐标映射才对得上），
-     * 失败再回退 BitmapFactory 全量解码。超过 [MAX_FULL_DECODE_PX] 长边时降采样，
-     * 并置 [DecodedFull.capped] 供调用方提示。
-     */
-    private fun decodeFull(uri: Uri): DecodedFull? = runCatching {
-        val source = ImageDecoder.createSource(contentResolver, uri)
-        var capped = false
-        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val longest = maxOf(info.size.width, info.size.height)
-            var sample = 1
-            while (longest / sample > MAX_FULL_DECODE_PX) {
-                sample *= 2
-                capped = true
-            }
-            decoder.setTargetSampleSize(sample)
-            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-        }
-        (drawable as? BitmapDrawable)?.bitmap?.let { DecodedFull(it, capped) }
-            ?: decodeFullWithBitmapFactory(uri)
-    }.getOrElse { decodeFullWithBitmapFactory(uri) }
-
-    private fun decodeFullWithBitmapFactory(uri: Uri): DecodedFull? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        var capped = false
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > MAX_FULL_DECODE_PX) {
-            sample *= 2
-            capped = true
-        }
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?.let { DecodedFull(it, capped) }
-    }.getOrNull()
-
-    /**
-     * 预览是否已是全分辨率：原图长边 ≤ [MAX_DECODE_PX] 时 [decode] 不采样，
-     * 导出无需再解码（P1）。EXIF 旋转只交换长宽，不影响「≤ 上限」的判断。
-     */
-    private fun isPreviewFullResolution(uri: Uri): Boolean = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        bounds.outWidth > 0 && bounds.outHeight > 0 &&
-            maxOf(bounds.outWidth, bounds.outHeight) <= MAX_DECODE_PX
-    }.getOrDefault(false)
+    /** 预览是否已是全分辨率：原图长边 ≤ [MAX_DECODE_PX] 时无需再解码。 */
+    private fun isPreviewFullResolution(uri: Uri): Boolean {
+        val longest = BitmapDecode.longestSideOf(this, uri) ?: return false
+        return longest <= MAX_DECODE_PX
+    }
 }
 
 private data class DecodedFull(val bitmap: Bitmap, val capped: Boolean)

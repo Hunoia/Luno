@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.floatball.inbox
 
 import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.core.common.sha256PrefixHex
 import hunoia.luno.core.domain.StoredAction
-import java.security.MessageDigest
 
 /**
  * 智能球收件箱的内容来源。
@@ -128,8 +128,7 @@ internal data class ResultItem(
 
 /** 内容指纹哈希（sha-256 前 16 位十六进制），稳定且不落原文。 */
 internal fun stableHash(raw: String): String = runCatching {
-    val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
-    digest.take(8).joinToString("") { "%02x".format(it) }
+    sha256PrefixHex(raw)
 }.getOrDefault((raw.hashCode().toLong() and 0xFFFFFFFFL).toString(16))
 
 // ---- 情景识别（同一屏）在收件箱里的查询谓词 ----

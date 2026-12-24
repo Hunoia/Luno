@@ -1,6 +1,5 @@
 package hunoia.luno.clipboard.ui
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,6 +82,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.clipboard.R
@@ -1345,17 +1345,7 @@ private fun ClipboardDetailSheet(
 /** 图片宽高比：只读文件头（不解码像素），读不到 / 异常时返回 null（卡按方形兜底）。 */
 private fun imageAspectRatio(path: String?): Float? = path
     ?.let { ClipboardCenter.imageFile(it) }
-    ?.let { file ->
-        runCatching {
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, options)
-            if (options.outWidth > 0 && options.outHeight > 0) {
-                options.outWidth.toFloat() / options.outHeight
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
+    ?.let { file -> BitmapDecode.aspectRatioOfFile(file.absolutePath) }
 
 /** 上限调整：滑杆粒度太细，这里用 10 条一档的“减 / 加”按钮。 */
 @Composable

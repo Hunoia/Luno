@@ -2,9 +2,8 @@ package hunoia.luno.domain.ocr
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import hunoia.luno.capability.ocr.OcrText
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.config.model.recognition.OcrScript
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
@@ -60,26 +59,7 @@ object ClipboardOcrLauncher {
     suspend fun payloadFor(context: Context, uri: Uri): OcrResultPayload? {
         val bitmap = withContext(Dispatchers.IO) { decode(context, uri) } ?: return null
         val engine = OcrEngineHolder.get(context)
-        val loader: suspend (Bitmap) -> String? = { input ->
-            val source =
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
-                    }.getOrNull()
-                }
-            if (source == null) {
-                null
-            } else {
-                try {
-                    val result = engine.recognize(source, listOf(OcrScript.Chinese))
-                    OcrText.join(result.blocks).ifBlank { null }
-                } catch (_: Throwable) {
-                    null
-                } finally {
-                    if (!source.isRecycled) source.recycle()
-                }
-            }
-        }
+        val loader = ocrTextLoader(engine, listOf(OcrScript.Chinese))
         return OcrResultPayload(
             image = bitmap,
             ocrLoader = loader,
@@ -92,18 +72,5 @@ object ClipboardOcrLauncher {
     private fun decode(
         context: Context,
         uri: Uri,
-    ): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > MAX_DECODE_PX) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        }
-    }.getOrNull()
+    ): Bitmap? = BitmapDecode.decodeSampled(context, uri, MAX_DECODE_PX)
 }

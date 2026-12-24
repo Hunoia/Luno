@@ -143,8 +143,8 @@ composeCompiler {
 
 dependencies {
     constraints {
-        // 锁死 M3 的解析版本为 catalog 里那一个：传递依赖（fastcompose 声明 1.3.1、squircle 侧
-        // JetBrains 侧声明 alpha）不得改写它，避免 M3 与 foundation 的二进制签名错配。
+        // 锁死 M3 的解析版本为 catalog 里那一个：传递依赖（squircle 侧 JetBrains 侧声明 alpha）
+        // 不得改写它，避免 M3 与 foundation 的二进制签名错配。
         implementation("androidx.compose.material3:material3:${libs.versions.material3.get()}")
     }
     implementation(project(":core:common"))
@@ -189,31 +189,11 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     // coil 直接 import：AsyncImage 在 compose 包，imageLoader/ImageLoaderFactory 在单例包，两个都要。
-    // 此前全靠 fastcompose 传递带入，显式声明防其变更时断裂。
     implementation(libs.coil)
     implementation(libs.coil.compose)
     // coil-gif：悬浮球自定义动图解码（AnimatedImageDecoder.Factory 注册到 :app 的
     // SingletonImageLoader，:service 进程复用同一 Application 类，单例 ImageLoader 全局生效）。
     implementation(libs.coil.gif)
-    // fastcompose 挂名的传递依赖 app 字节码零引用（hilt/accompanist/zoomable），排除收敛解析图；
-    // utilcodex（UDFComponentDefaults 基类）与 coil 为 fastcompose 类真实引用，不能排。
-    // com.google.android.material 不能排：app 启动图标的 ic_launcher_background res 引用其
-    // material_dynamic_* 颜色（字节码虽零引用，但 res 链接需要）。
-    // androidx.constraintlayout 不能排：material 的 timepicker layout 引用其 constraint 属性。
-    implementation(libs.com.aaronzzx.fastcompose.compose) {
-        exclude(group = "androidx.hilt")
-        exclude(group = "com.google.dagger")
-        exclude(group = "com.google.accompanist")
-        exclude(group = "net.engawapg.lib")
-    }
-    implementation(libs.com.aaronzzx.fastcompose.compose.accessibility) {
-        exclude(group = "androidx.hilt")
-        exclude(group = "com.google.dagger")
-        exclude(group = "com.google.accompanist")
-        exclude(group = "net.engawapg.lib")
-    }
-    // App.attachBaseContext 里 Reflection.unseal() 解封隐藏 API，Shizuku 反射调用要用。
-    implementation(libs.com.tiann.freereflection)
     implementation(libs.jetbrains.kotlin.serialization)
     implementation(libs.androidx.datastore)
     // 自动备份定时任务：Worker / 周期入队只在主进程使用（见 AutoBackupScheduler 注释）。

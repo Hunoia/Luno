@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.common.sha256PrefixHex
 import hunoia.luno.core.runtime.ScreenSceneEvent
 import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
@@ -15,7 +16,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.security.MessageDigest
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -353,13 +353,9 @@ class ScreenSceneScanner(
         return builder.toString()
     }
 
-    private fun fingerprint(packageName: String, text: String): String {
-        val digest = runCatching {
-            MessageDigest.getInstance("SHA-256")
-                .digest("$packageName|$text".toByteArray(Charsets.UTF_8))
-        }.getOrNull() ?: return text.hashCode().toString(16)
-        return digest.take(8).joinToString("") { "%02x".format(it) }
-    }
+    private fun fingerprint(packageName: String, text: String): String = runCatching {
+        sha256PrefixHex("$packageName|$text")
+    }.getOrDefault(text.hashCode().toString(16))
 
     companion object {
         /** 参与规则匹配的文本上限：再长也只是多付一次正则成本，规则抓不到更多。 */

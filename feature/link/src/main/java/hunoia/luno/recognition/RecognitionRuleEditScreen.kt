@@ -47,6 +47,7 @@ import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.config.model.recognition.removeRule
 import hunoia.luno.config.model.recognition.upsertRule
 import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.core.common.LocalImageFiles
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.isCapturedInputText
@@ -247,7 +248,7 @@ fun RecognitionRuleEditScreen(
             facade.updateRecognition { it.upsertRule(finalRule) }
             if (initial.directPromptIconPath != null && initial.directPromptIconPath != iconPath) {
                 withContext(Dispatchers.IO) {
-                    RecognitionIconFiles.delete(initial.directPromptIconPath)
+                    LocalImageFiles.delete(initial.directPromptIconPath)
                 }
             }
             onBack()
@@ -305,7 +306,7 @@ fun RecognitionRuleEditScreen(
                         scope.launch {
                             facade.updateRecognition { it.removeRule(ruleId) }
                             withContext(Dispatchers.IO) {
-                                RecognitionIconFiles.delete(initial.directPromptIconPath)
+                                LocalImageFiles.delete(initial.directPromptIconPath)
                             }
                             onBack()
                         }
@@ -1296,7 +1297,7 @@ private fun resolvePromptIconPath(
     val bitmap = IconPalette.byKey(key)
         ?.let { IconRasterizer.vector(IconPacks.current(it)) }
         ?: IconRasterizer.text(key)
-    return RecognitionIconFiles.save(context, bitmap, draft.id)
+    return LocalImageFiles.saveBitmap(context, "recognition_icon", bitmap, draft.id, stableName = false, maxKeyLength = 48)
 }
 
 /** 组内的纯文字动作（快捷选择）：可点即用，不可点时降级为说明文字。 */

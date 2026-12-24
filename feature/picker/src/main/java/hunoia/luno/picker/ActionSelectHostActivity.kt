@@ -52,8 +52,8 @@ class ActionSelectHostActivity : ComponentActivity() {
         applyIntent(intent)
         setContent {
             SideGestureTheme {
-                // UDFComponentDefaults 组合期无条件读 LocalNavController（Finish 默认
-                // navigateUp）；本宿主自己接了 Finish→finish()，默认分支不可达但不给会崩。
+                // UDFComponent 组合期无条件读 LocalNavController（Finish 默认 navigateUp）；
+                // 本宿主自己接了 Finish→finish()，默认分支不可达但不给会崩。
                 val navController = rememberNavController()
                 val actionSettings by TuneConfig.action
                     .collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())

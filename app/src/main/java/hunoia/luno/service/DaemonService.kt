@@ -33,8 +33,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
@@ -228,7 +228,7 @@ class DaemonService : Service() {
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             newValue,
         )
-        updateNotification("已恢复无障碍服务", SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+        updateNotification("已恢复无障碍服务", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())))
     }
 
     private fun hasWriteSecureSettings(): Boolean = checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==

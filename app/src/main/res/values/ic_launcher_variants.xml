@@ -5,7 +5,7 @@
     <color name="ic_launcher_system_fg">#FF000000</color>
 
     <!-- 「纯色主题底」变体底色；「反向渐变」secondary40 → tertiary40（values-night 取亮色阶）。 -->
-    <color name="ic_launcher_solid_bg">@color/material_dynamic_primary40</color>
-    <color name="ic_launcher_background_reverse_start">@color/material_dynamic_secondary40</color>
-    <color name="ic_launcher_background_reverse_end">@color/material_dynamic_tertiary40</color>
+    <color name="ic_launcher_solid_bg">#FF6750A4</color>
+    <color name="ic_launcher_background_reverse_start">#FF625B71</color>
+    <color name="ic_launcher_background_reverse_end">#FF7D5260</color>
 </resources>

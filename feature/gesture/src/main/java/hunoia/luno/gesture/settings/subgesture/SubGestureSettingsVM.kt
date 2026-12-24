@@ -3,7 +3,6 @@ package hunoia.luno.gesture.settings.subgesture
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.aaron.compose.base.BaseComposeVM
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MaxSubGestureLongSlideTriggerDistance
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MaxSubGestureTriggerDistance
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MinGestureSlideDistanceGap
@@ -16,6 +15,7 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gesture.settings.SubGestureEditor
 import hunoia.luno.gesture.settings.button.GestureActionGroup
+import hunoia.luno.ui.component.udf.UdfViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import hunoia.luno.gesture.R as GestureR
@@ -31,11 +31,11 @@ data class SubGestureSettingsUiState(
 
 sealed interface SubGestureSettingsUiEvent
 
-class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<SubGestureSettingsUiState, SubGestureSettingsUiEvent>() {
-
+class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) :
+    UdfViewModel<SubGestureSettingsUiState, SubGestureSettingsUiEvent>(
+        SubGestureSettingsUiState(),
+    ) {
     private val subGestureEditor = savedStateHandle.toRoute<SubGestureEditor>()
-
-    override val initialState: SubGestureSettingsUiState = SubGestureSettingsUiState()
 
     init {
         loadData()

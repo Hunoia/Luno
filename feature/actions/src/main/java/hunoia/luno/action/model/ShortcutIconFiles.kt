@@ -1,11 +1,10 @@
 package hunoia.luno.action.model.actions
 
+import hunoia.luno.core.common.LocalImageFiles
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.longPressVariant
-import hunoia.luno.core.sanitizeFileNameSegment
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import java.io.File
 
 /**
  * 快捷方式位图图标的落盘与清理。图标必须存文件（`iconPath` 会被序列化进动作），
@@ -15,8 +14,6 @@ object ShortcutIconFiles {
 
     private const val SHORTCUT_TYPE = "app.launchShortcut"
     private const val ICON_DIR = "shortcut_icons"
-
-    fun directory(context: android.content.Context): File = File(context.filesDir, ICON_DIR)
 
     fun iconPathOf(action: StoredAction?): String? {
         if (action == null || action.typeId != SHORTCUT_TYPE) return null
@@ -38,19 +35,14 @@ object ShortcutIconFiles {
         )
     }
 
-    fun delete(path: String?) {
-        if (path.isNullOrEmpty()) return
-        runCatching { File(path).delete() }
-    }
+    fun delete(path: String?) = LocalImageFiles.delete(path)
 
     fun deleteFor(actions: Iterable<StoredAction>) {
         actions.forEach { action -> iconPathsOf(action).forEach(::delete) }
     }
 
     /** 清空整个图标目录（全量 reset 用）。 */
-    fun deleteAll(context: android.content.Context) {
-        runCatching { directory(context).listFiles()?.forEach { it.delete() } }
-    }
+    fun deleteAll(context: android.content.Context) = LocalImageFiles.deleteAll(context, ICON_DIR)
 
     /**
      * 把动态快捷方式图标落成 PNG，返回绝对路径。
@@ -62,34 +54,8 @@ object ShortcutIconFiles {
         context: android.content.Context,
         bitmap: android.graphics.Bitmap?,
         key: String,
-    ): String? {
-        if (bitmap == null || key.isBlank()) return null
-        return runCatching {
-            val dir = directory(context)
-            dir.mkdirs()
-            val file = File(dir, "${safeName(key)}.png")
-            file.outputStream().use { out ->
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
-            }
-            file.absolutePath
-        }.getOrNull()
-    }
-
-    private fun safeName(key: String): String {
-        val cleaned = sanitizeFileNameSegment(key).take(96)
-        // 截断后可能撞名（长包名 / 长 shortcut id）：附稳定哈希保证一一对应。
-        return "${cleaned}_${key.hashCode().toUInt().toString(16)}"
-    }
+    ): String? = LocalImageFiles.saveBitmap(context, ICON_DIR, bitmap, key, stableName = true, maxKeyLength = 96)
 
     /** 只保留仍被引用的路径（恢复备份后清掉上一份配置遗留的孤儿文件）。 */
-    fun deleteUnreferenced(context: android.content.Context, referenced: Set<String>) {
-        // 同时按文件名匹配：备份跨安装/跨设备恢复时，JSON 里的绝对路径前缀
-        // 可能与当前 filesDir 不同，仅按全路径比较会把刚恢复的图标误删。
-        val referencedNames = referenced.mapTo(HashSet()) { File(it).name }
-        runCatching {
-            directory(context).listFiles()?.forEach { file ->
-                if (file.absolutePath !in referenced && file.name !in referencedNames) file.delete()
-            }
-        }
-    }
+    fun deleteUnreferenced(context: android.content.Context, referenced: Set<String>) = LocalImageFiles.deleteUnreferenced(context, ICON_DIR, referenced)
 }

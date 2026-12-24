@@ -2,7 +2,6 @@ package hunoia.luno.runtime.floatball
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +24,6 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import kotlin.math.roundToInt
@@ -164,23 +162,5 @@ private fun decodeFirstFrame(context: Context, model: Any, targetPx: Int): Bitma
 
         else -> return null
     }
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    open()?.use { BitmapFactory.decodeStream(BufferedInputStream(it), null, bounds) }
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, targetPx)
-    }
-    return open()?.use { BitmapFactory.decodeStream(BufferedInputStream(it), null, options) }
-}
-
-/**
- * 2 的幂降采样系数，使解码后的长边不小于 [targetPx]（`BitmapFactory` 的 `inSampleSize`
- * 只认 2 的幂，其它值会被向下取整）。[targetPx] ≤ 0 表示尺寸未知，不解采样。
- */
-private fun sampleSizeFor(width: Int, height: Int, targetPx: Int): Int {
-    if (targetPx <= 0) return 1
-    val longest = maxOf(width, height)
-    var sampleSize = 1
-    while (longest / (sampleSize * 2) >= targetPx) sampleSize *= 2
-    return sampleSize
+    return hunoia.luno.bridge.system.BitmapDecode.decodeStreamSampled(open, targetPx, keepAtLeast = true)
 }

@@ -32,8 +32,9 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** 页面唯一状态（architecture §8.4）：历史 / 设置 / 筛选 / 批量选择 / 弹层都在这。 */
@@ -316,7 +317,13 @@ class ClipboardVM : ViewModel() {
             prettyPrint = true
         }
 
-        // 不缓存：SimpleDateFormat 非线程安全，且 Locale.getDefault() 会随系统语言切换变化。
-        fun formatTime(time: Long): String = if (time <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(time))
+        // 不缓存：Locale.getDefault() 会随系统语言切换变化。
+        fun formatTime(time: Long): String = if (time <= 0L) {
+            ""
+        } else {
+            Instant.ofEpochMilli(time)
+                .atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MM-dd HH:mm", Locale.getDefault()))
+        }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.annotate.R
 import hunoia.luno.annotate.model.Pt
+import hunoia.luno.bridge.system.BitmapDecode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,7 +72,7 @@ class StickerPickActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             val bitmap = withContext(Dispatchers.IO) {
-                AnnotateImageDecoder.decodeSampled(this@StickerPickActivity, uri, MAX_STICKER_PX)
+                BitmapDecode.decodeSampled(this@StickerPickActivity, uri, MAX_STICKER_PX)
             }
             if (bitmap != null) {
                 StickerPickCenter.deliver(bitmap)
@@ -89,40 +90,4 @@ class StickerPickActivity : ComponentActivity() {
                 .onFailure { finish() }
         }
     }
-}
-
-/**
- * 标注模块共用图片解码（P2e）：ImageDecoder 优先（按 EXIF 方向旋转、原生
- * HEIF/WebP、一次采样），失败回退 BitmapFactory。统一恒出软件位图
- * （马赛克取样要 getPixel；贴纸缩放也不依赖 HARDWARE）。
- */
-object AnnotateImageDecoder {
-
-    /** 解码 [uri] 并采样到长边 ≤ [maxLongestPx]。失败返回 null。 */
-    fun decodeSampled(context: Context, uri: android.net.Uri, maxLongestPx: Int): Bitmap? = runCatching {
-        val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
-        val drawable = android.graphics.ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val longest = maxOf(info.size.width, info.size.height)
-            var sample = 1
-            while (longest / sample > maxLongestPx) sample *= 2
-            decoder.setTargetSampleSize(sample)
-            decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE)
-        }
-        (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: decodeFallback(context, uri, maxLongestPx)
-    }.getOrElse { decodeFallback(context, uri, maxLongestPx) }
-
-    /** 老路径兜底（不处理 EXIF）：仅在 ImageDecoder 不可用时保底出图。 */
-    private fun decodeFallback(context: Context, uri: android.net.Uri, maxLongestPx: Int): Bitmap? = runCatching {
-        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            android.graphics.BitmapFactory.decodeStream(it, null, bounds)
-        }
-        var sample = 1
-        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-        while (longest / sample > maxLongestPx) sample *= 2
-        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
-        context.contentResolver.openInputStream(uri)?.use {
-            android.graphics.BitmapFactory.decodeStream(it, null, options)
-        }
-    }.getOrNull()
 }

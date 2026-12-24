@@ -26,7 +26,7 @@
 
 ## 已知债务
 
-- 包根是 `hunoia.luno.action.*` / `hunoia.luno.actions.*` / `hunoia.luno.domain.action` 三套并存，且含 `hunoia.luno.ui.navigation`（审查记录 A1 / A3）；按「动作定义 / 动作库页 / 契约」归位，不新增第四套前缀。
+- 包根是 `hunoia.luno.action.*` / `hunoia.luno.actions.*` / `hunoia.luno.domain.action` 三套并存，且含 `hunoia.luno.ui.navigation`（见 `docs/archive.md` 包根治理挂账）；按「动作定义 / 动作库页 / 契约」归位，不新增第四套前缀。
 - `IconPackBoundaryTest` 要求新增图标先加 `LunoIcons` 常量再补两个映射表。
 
 参见 `icon-packs/README.md`（图标包生成）与 `ui/icon`（图标单口）。

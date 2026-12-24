@@ -1,6 +1,5 @@
 package hunoia.luno.gridpanel.internal
 
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.bridge.system.FileOutput
 import hunoia.luno.bridge.system.shareText
 import hunoia.luno.clipboard.ClipboardCenter
@@ -543,21 +543,11 @@ private fun HistoryCell(
     }
     ghost?.onActionById = { id -> runTool(id) }
     // 图片缩略图高度：按宽高比推（宽图 → 扁条、方图 → 方形、长图 → 高），夹到上下限；
-    // 比例用 BitmapFactory 只读文件头（不解码像素），按路径缓存；读不到/异常兜底方形。
+    // 比例只读文件头（不解码像素），按路径缓存；读不到/异常兜底方形。
     val imageHeight = remember(entry.imagePath) {
         entry.imagePath
             ?.let { ClipboardCenter.imageFile(it) }
-            ?.let { file ->
-                runCatching {
-                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(file.absolutePath, opts)
-                    if (opts.outWidth > 0 && opts.outHeight > 0) {
-                        opts.outWidth.toFloat() / opts.outHeight
-                    } else {
-                        null
-                    }
-                }.getOrNull()
-            }
+            ?.let { file -> BitmapDecode.aspectRatioOfFile(file.absolutePath) }
             ?.let { aspect -> (cardW / aspect).coerceIn(ClipboardImageMinHeight, ClipboardImageMaxHeight) }
             ?: cardW
     }

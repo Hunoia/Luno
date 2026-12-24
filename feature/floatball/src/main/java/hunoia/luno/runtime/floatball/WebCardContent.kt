@@ -64,10 +64,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
+import hunoia.luno.bridge.system.shareText
 import hunoia.luno.bridge.ui.hapticMove
 import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.common.openHttpConnection
+import hunoia.luno.core.common.readLimitedBytes
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -87,8 +90,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.math.roundToInt
 import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
@@ -302,22 +303,30 @@ internal fun WebCardContent(
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
-                    val conn = URL(imageUrl).openConnection() as HttpURLConnection
-                    conn.connectTimeout = 10_000
-                    conn.readTimeout = 15_000
-                    conn.instanceFollowRedirects = true
-                    // 带上 WebView 的 UA + 页面 Referer + 该域 Cookie：部分图床三者都校验。
-                    conn.setRequestProperty("User-Agent", userAgent)
-                    referer?.takeIf { it.isNotBlank() }?.let { conn.setRequestProperty("Referer", it) }
-                    cookies?.takeIf { it.isNotBlank() }?.let { conn.setRequestProperty("Cookie", it) }
-                    if (conn.contentLengthLong > MaxImageBytes) return@runCatching false
-                    val bytes = conn.inputStream.use { it.readBytes() }
-                    if (bytes.isEmpty() || bytes.size > MaxImageBytes) return@runCatching false
-                    val path = imageUrl.substringBefore('#').substringBefore('?')
-                    val mime = conn.contentType?.substringBefore(';')?.trim()?.takeIf { it.isNotBlank() }
-                        ?: guessImageMime(path)
-                        ?: "image/jpeg"
-                    ImageOutput.saveToGallery(appContext, bytes, mime) != null
+                    val headers = buildMap {
+                        put("User-Agent", userAgent)
+                        referer?.takeIf { it.isNotBlank() }?.let { put("Referer", it) }
+                        cookies?.takeIf { it.isNotBlank() }?.let { put("Cookie", it) }
+                    }
+                    val conn = openHttpConnection(
+                        url = imageUrl,
+                        connectTimeoutMs = 10_000,
+                        readTimeoutMs = 15_000,
+                        headers = headers,
+                        maxRedirects = 10,
+                    )
+                    try {
+                        if (conn.contentLengthLong > MaxImageBytes) return@runCatching false
+                        val path = imageUrl.substringBefore('#').substringBefore('?')
+                        val mime = conn.contentType?.substringBefore(';')?.trim()?.takeIf { it.isNotBlank() }
+                            ?: guessImageMime(path)
+                            ?: "image/jpeg"
+                        val bytes = conn.inputStream.use { it.readLimitedBytes(MaxImageBytes) }
+                        if (bytes.isEmpty()) return@runCatching false
+                        ImageOutput.saveToGallery(appContext, bytes, mime) != null
+                    } finally {
+                        conn.disconnect()
+                    }
                 }.onFailure {
                     Log.w(LOG_TAG, "web card save image failed: ${it.javaClass.simpleName}: ${it.message}")
                 }.getOrDefault(false)
@@ -347,17 +356,9 @@ internal fun WebCardContent(
     fun sharePage() {
         val current = webView.url
         if (current.isNullOrBlank()) return
-        runCatching {
-            context.startActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, current)
-                    },
-                    null,
-                ),
-            )
-        }.onFailure { showToast(hunoia.luno.core.bridge.R.string.launch_no_handler) }
+        if (!shareText(context, current)) {
+            showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
+        }
     }
 
     val hostView = LocalView.current

@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.savedstate)
+    implementation(libs.androidx.collection)
     testImplementation(libs.junit)
 }
 

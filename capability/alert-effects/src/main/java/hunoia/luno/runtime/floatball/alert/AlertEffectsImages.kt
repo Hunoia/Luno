@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball.alert
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.createBitmap
+import hunoia.luno.bridge.system.BitmapDecode
 import hunoia.luno.config.model.alert.AlertParticleShape
 import hunoia.luno.config.model.alert.ParticleLook
 import kotlinx.coroutines.Dispatchers
@@ -101,30 +101,13 @@ private suspend fun decodeParticleImage(
 /** 自定义形状文件：只存文件名，文件固定在 `ParticleLook.ImageDirName` 下。 */
 private fun decodeShapeFile(context: Context, stored: String): androidx.compose.ui.graphics.ImageBitmap? {
     val file = resolveShapeFile(context, stored)?.takeIf { it.isFile } ?: return null
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.absolutePath, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight)
-        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
-    }
-    return BitmapFactory.decodeFile(file.absolutePath, options)?.asImageBitmap()
+    return BitmapDecode.decodeFileSampled(file.absolutePath, ParticleImageMaxPx, keepAtLeast = true)?.asImageBitmap()
 }
 
 private fun resolveShapeFile(context: Context, stored: String): File? {
     val name = stored.removePrefix("file://")
     if (name.isBlank() || name.contains('/')) return null
     return File(File(context.filesDir, ParticleLook.ImageDirName), name)
-}
-
-private fun sampleSizeFor(width: Int, height: Int): Int {
-    var maxEdge = maxOf(width, height)
-    var sample = 1
-    while (maxEdge / 2 >= ParticleImageMaxPx) {
-        maxEdge /= 2
-        sample *= 2
-    }
-    return sample
 }
 
 private fun decodeAppIcon(context: Context, appPackage: String?): androidx.compose.ui.graphics.ImageBitmap? {

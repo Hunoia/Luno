@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import com.aaron.compose.ktx.onSingleClick
 import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureZone
 import hunoia.luno.config.model.data.SubGesture
@@ -219,7 +218,7 @@ private fun SmallIconAction(
     Box(
         modifier = Modifier
             .size(touchSize)
-            .onSingleClick(enableRipple = false) { onClick() },
+            .pressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

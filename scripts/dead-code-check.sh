@@ -8,12 +8,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DETEKT_VERSION="1.23.8"
+DETEKT_SHA256="2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1"
 JAR="${DETEKT_JAR:-.gradle/luno-detekt/detekt-cli-${DETEKT_VERSION}-all.jar}"
 if [ ! -f "$JAR" ]; then
     mkdir -p "$(dirname "$JAR")"
     echo "== 下载 detekt-cli ${DETEKT_VERSION}（首次运行，缓存到 $JAR）=="
     curl -fsSL -o "$JAR" \
         "https://github.com/detekt/detekt/releases/download/v${DETEKT_VERSION}/detekt-cli-${DETEKT_VERSION}-all.jar"
+fi
+if ! printf '%s  %s\n' "$DETEKT_SHA256" "$JAR" | sha256sum -c - >/dev/null 2>&1; then
+    echo "error: detekt-cli ${DETEKT_VERSION} sha256 校验失败：$JAR" >&2
+    echo "请删除该文件后重试（rm -f \"$JAR\"）" >&2
+    exit 1
 fi
 
 exec java -jar "$JAR" \

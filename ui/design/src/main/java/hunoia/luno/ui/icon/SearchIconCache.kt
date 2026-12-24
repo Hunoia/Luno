@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import androidx.collection.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
@@ -26,26 +27,14 @@ object SearchIconCache {
      */
     private const val MAX_BYTES = 8 * 1024 * 1024
 
-    /** accessOrder = true：迭代顺序即 LRU 序，队首最早使用。 */
-    private val lock = Any()
-    private val cache = LinkedHashMap<String, ImageBitmap>(64, 0.75f, true)
-    private var bytes = 0
+    private val cache = object : LruCache<String, ImageBitmap>(MAX_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = byteSize(value)
+    }
 
-    fun get(packageName: String, sizePx: Int, userId: Int = 0): ImageBitmap? = synchronized(lock) { cache[keyOf(Key(packageName, userId), sizePx)] }
+    fun get(packageName: String, sizePx: Int, userId: Int = 0): ImageBitmap? = cache.get(keyOf(Key(packageName, userId), sizePx))
 
     private fun cachePut(key: String, bitmap: ImageBitmap) {
-        synchronized(lock) {
-            cache.put(key, bitmap)?.let { bytes -= byteSize(it) }
-            bytes += byteSize(bitmap)
-            val iterator = cache.entries.iterator()
-            // 只淘汰比刚放入的这张更早使用的；单张超预算时保留它（否则等于缓存全空）。
-            while (bytes > MAX_BYTES && iterator.hasNext()) {
-                val entry = iterator.next()
-                if (entry.key == key) continue
-                bytes -= byteSize(entry.value)
-                iterator.remove()
-            }
-        }
+        cache.put(key, bitmap)
     }
 
     /** ARGB_8888：宽 × 高 × 4 字节。 */
@@ -53,10 +42,7 @@ object SearchIconCache {
 
     /** 内存吃紧时丢弃图标缓存；下次搜索按需重新解码。 */
     fun clear() {
-        synchronized(lock) {
-            cache.clear()
-            bytes = 0
-        }
+        cache.evictAll()
     }
 
     /**

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
+import hunoia.luno.bridge.system.shareText
 import hunoia.luno.config.model.recognition.RecognitionMatch
 import hunoia.luno.config.model.recognition.RecognitionRule
 import hunoia.luno.config.model.recognition.RecognitionSettings
@@ -194,11 +195,9 @@ class LinkDispatcher(private val ports: AppLinkPorts) {
 
     /** 系统分享面板。 */
     fun share(context: Context, url: String) {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, url)
-        }
-        startExternalIntent(context, Intent.createChooser(send, null))
+        val excluded = ComponentName(context.packageName, LinkExtras.ACTIVITY_DISPATCH)
+        val launched = shareText(context, url, excludeComponents = listOf(excluded))
+        if (!launched) showToast(R.string.link_dispatch_open_failed)
     }
 
     /** 用外部浏览器直接打开：优先 [preferredPackage]，否则自动挑（都避开 Luno 自己）。 */
@@ -278,17 +277,6 @@ class LinkDispatcher(private val ports: AppLinkPorts) {
 
     private fun viewIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, url.toUri())
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    private fun startExternalIntent(context: Context, intent: Intent) {
-        val chooser = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // 组件名用字面量：link 层不反向依赖 ui 层（分发流程要能在 :service 进程里跑）。
-        val excluded = ComponentName(context.packageName, LinkExtras.ACTIVITY_DISPATCH)
-        chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(excluded))
-        val launched = runCatching { context.startActivity(chooser) }
-            .onFailure { Log.w(LOG_TAG, "link chooser launch failed", it) }
-            .isSuccess
-        if (!launched) showToast(R.string.link_dispatch_open_failed)
-    }
 }
 
 /** 一次链接选路的结果：Resolve 只产出动作请求，不执行。 */

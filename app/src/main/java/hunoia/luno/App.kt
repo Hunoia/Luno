@@ -9,7 +9,6 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.memory.MemoryCache
-import com.aaron.compose.component.UDFComponentDefaults
 import hunoia.luno.BuildConfig
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.isMainThread
@@ -21,7 +20,6 @@ import hunoia.luno.core.LunoLog
 import hunoia.luno.core.runtime.Events
 import hunoia.luno.quickaccess.icon.AppIconFetcherFactory
 import hunoia.luno.quickaccess.icon.AppIconKeyer
-import hunoia.luno.ui.UDFComponentDefaultsImpl
 import hunoia.luno.ui.theme.toProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import me.weishu.reflection.Reflection
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.ShizukuProvider
 
 class App :
@@ -76,7 +74,7 @@ class App :
         if (!isProviderProcess && base != null) {
             ShizukuProvider.requestBinderForNonProviderProcess(base)
         }
-        Reflection.unseal(base)
+        HiddenApiBypass.addHiddenApiExemptions("L")
     }
 
     // CrashHandler 在对象初始化时已捕获旧的 defaultHandler 并在末尾转发；
@@ -334,8 +332,6 @@ class App :
                     hunoia.luno.widget.WidgetSync.refreshAll(applicationContext)
                 }
             }.launchIn(appScope)
-
-        UDFComponentDefaults.set(UDFComponentDefaultsImpl())
 
         // 两进程都连分发 Binder：主进程靠它转发，:service 靠它自查就绪。
         // 执行口不认识宿主组件，服务类与同进程就绪判断由这里注入。

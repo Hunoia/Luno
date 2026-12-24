@@ -40,8 +40,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aaron.compose.component.UDFComponent
-import com.aaron.compose.component.UiBaseEvent
 import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.ui.showToast
@@ -64,6 +62,8 @@ import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.search.QuickLaunchFacade
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.udf.UDFComponent
+import hunoia.luno.ui.component.udf.UiBaseEvent
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.permission.rememberPermissionState
 import hunoia.luno.ui.theme.PageGutter
@@ -115,8 +115,6 @@ fun ActionSelectContent(
                     showToast(baseEvent.text)
                     true
                 }
-
-                else -> false
             }
         },
     ) { uiState ->

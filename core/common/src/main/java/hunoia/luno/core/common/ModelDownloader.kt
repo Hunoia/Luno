@@ -3,9 +3,6 @@ package hunoia.luno.core.common
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 
 /**
  * 通用模型文件下载器（OCR / 抠图共用）：把一组 [Spec] 拉到 [dir]，逐个 sha256 校验后原子落盘。
@@ -32,7 +29,7 @@ object ModelDownloader {
             if (!dir.isDirectory && !dir.mkdirs()) error("无法创建模型目录：$dir")
             val pending = specs.filterNot { spec ->
                 val target = File(dir, spec.name)
-                target.isFile && target.length() == spec.bytes && sha256(target) == spec.sha256
+                target.isFile && target.length() == spec.bytes && sha256Hex(target) == spec.sha256
             }
             val total = pending.sumOf { it.bytes }.coerceAtLeast(1L)
             var done = 0L
@@ -73,66 +70,30 @@ object ModelDownloader {
         val target = File(dir, spec.name)
         val part = File(dir, "${spec.name}.part")
         part.delete()
-        // 手动跟随重定向：不同 CDN / 镜像会返回 302/307/308（含跨主机），
-        // HttpURLConnection 自带的跟随对 307/308 不可靠，这里统一自己处理。
-        var current = url
-        var redirects = 0
-        while (true) {
-            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20_000
-                readTimeout = 60_000
-                instanceFollowRedirects = false
-                requestMethod = "GET"
-            }
-            try {
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val location = conn.getHeaderField("Location")
-                    require(!location.isNullOrBlank()) { "redirect $code without Location: $current" }
-                    if (++redirects > 10) error("too many redirects: ${spec.name}")
-                    current = URL(URL(current), location).toString()
-                    continue
-                }
-                require(code in 200..299) { "HTTP $code for $current" }
-                val totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: spec.bytes
-                var read = 0L
-                conn.inputStream.use { input ->
-                    part.outputStream().use { output ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            output.write(buf, 0, n)
-                            read += n
-                            onBytes((read.toFloat() / totalBytes * spec.bytes).toLong().coerceAtMost(spec.bytes))
-                        }
+        val conn = openHttpConnection(url, connectTimeoutMs = 20_000, readTimeoutMs = 60_000, maxRedirects = 10)
+        try {
+            val code = conn.responseCode
+            require(code in 200..299) { "HTTP $code for $url" }
+            val totalBytes = conn.contentLengthLong.takeIf { it > 0L } ?: spec.bytes
+            conn.inputStream.use { input ->
+                part.outputStream().use { output ->
+                    input.copyLimitedTo(output, maxBytes = spec.bytes) { read ->
+                        onBytes((read.toFloat() / totalBytes * spec.bytes).toLong().coerceAtMost(spec.bytes))
                     }
                 }
-                break
-            } finally {
-                conn.disconnect()
             }
+        } finally {
+            conn.disconnect()
         }
         require(part.length() == spec.bytes) {
             "size mismatch ${spec.name}: ${part.length()} != ${spec.bytes}"
         }
-        require(sha256(part) == spec.sha256) { "sha256 mismatch ${spec.name}" }
+        require(sha256Hex(part) == spec.sha256) { "sha256 mismatch ${spec.name}" }
         if (target.exists()) target.delete()
         require(part.renameTo(target)) { "rename failed ${spec.name}" }
         if (part.exists()) part.delete()
     }
 
     /** 流式计算文件 sha256（小写十六进制）。 */
-    fun sha256(file: File): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-                val n = input.read(buf)
-                if (n < 0) break
-                md.update(buf, 0, n)
-            }
-        }
-        return md.digest().joinToString("") { "%02x".format(it) }
-    }
+    fun sha256(file: File): String = sha256Hex(file)
 }

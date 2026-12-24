@@ -28,12 +28,11 @@ object PaletteExtractor {
 
     /** 相册图片 → 主色（IO 线程调用）。失败返回空。 */
     fun extractFromUri(context: Context, uri: Uri): List<Int> = runCatching {
-        val source = ImageDecoderSource(context, uri, QuantizeMaxDim)
-        val bitmap = source.decode() ?: return@runCatching emptyList()
+        val bitmap = BitmapDecode.decodeSampled(context, uri, QuantizeMaxDim) ?: return@runCatching emptyList()
         try {
             extractFromBitmap(bitmap)
         } finally {
-            bitmap.recycle()
+            if (!bitmap.isRecycled) bitmap.recycle()
         }
     }.onFailure { Log.w(Tag, "extract uri failed", it) }.getOrDefault(emptyList())
 
@@ -70,9 +69,7 @@ object PaletteExtractor {
     }
 
     /** 解码照片页预览：长边不超过 [maxDim]，软件位图（可取像素）。IO 线程调用。 */
-    fun decodePreview(context: Context, uri: Uri, maxDim: Int = 1024): Bitmap? = runCatching {
-        ImageDecoderSource(context, uri, maxDim).decode()
-    }.onFailure { Log.w(Tag, "decode preview failed", it) }.getOrNull()
+    fun decodePreview(context: Context, uri: Uri, maxDim: Int = 1024): Bitmap? = BitmapDecode.decodeSampled(context, uri, maxDim)
 
     /** 读取预览图上的一个像素（越界返回 null）。 */
     fun pixelAt(bitmap: Bitmap, x: Int, y: Int): Int? = if (x in 0 until bitmap.width && y in 0 until bitmap.height) {
@@ -86,29 +83,5 @@ object PaletteExtractor {
         if (longest <= maxDim) return bitmap
         val scale = maxDim.toFloat() / longest
         return bitmap.scale((bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1))
-    }
-
-    /** ImageDecoder 的薄封装：统一软件位图 + 长边上限，避免 HARDWARE 位图取不到像素。 */
-    private class ImageDecoderSource(
-        private val context: Context,
-        private val uri: Uri,
-        private val maxDim: Int,
-    ) {
-        fun decode(): Bitmap? {
-            val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
-            return android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val width = info.size.width
-                val height = info.size.height
-                val longest = maxOf(width, height)
-                if (longest > maxDim) {
-                    val scale = maxDim.toFloat() / longest
-                    decoder.setTargetSize(
-                        (width * scale).toInt().coerceAtLeast(1),
-                        (height * scale).toInt().coerceAtLeast(1),
-                    )
-                }
-                decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE)
-            }
-        }
     }
 }

@@ -24,8 +24,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastForEachIndexed
-import com.aaron.compose.ktx.toDp
-import com.aaron.compose.ktx.toPx
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.data.ArcStyle
 import hunoia.luno.ui.theme.panelSpec
@@ -38,10 +36,10 @@ internal fun AnimatedVisibilityScope.ArcActionPanel(
     modifier: Modifier = Modifier,
     gestureSettings: GestureSettings? = null,
 ) {
-    val itemSize = actionPanelStyle.itemSize.toDp()
-    val actionCount = actionPanelState.actions.size
-    val itemSizePx = itemSize.toPx()
     val density = LocalDensity.current
+    val itemSizePx = actionPanelStyle.itemSize.toFloat()
+    val itemSize = with(density) { itemSizePx.toDp() }
+    val actionCount = actionPanelState.actions.size
     // 边距滑杆只改 style，insets 随 placement/密度重算并参与每次布局。
     val insets = remember(actionPanelStyle.placement, density) {
         actionPanelStyle.panelInsets(density.density)

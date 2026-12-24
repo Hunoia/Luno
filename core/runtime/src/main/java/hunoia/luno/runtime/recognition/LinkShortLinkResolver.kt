@@ -1,11 +1,14 @@
 package hunoia.luno.runtime.recognition
 
+import androidx.collection.LruCache
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.common.HttpRedirectBlockedException
+import hunoia.luno.core.common.httpCharsetOf
+import hunoia.luno.core.common.openHttpConnection
+import hunoia.luno.core.common.readLimitedBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.net.HttpURLConnection
-import java.net.URL
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -63,89 +66,51 @@ object LinkShortLinkResolver {
      * 只缓存成功结果，且只在进程存活期有效（短链目标可能变，但一次会话内足够稳定）。
      */
     private const val CacheCap = 32
-    private val cache = object : LinkedHashMap<String, List<String>>(CacheCap, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>) = size > CacheCap
-    }
+    private val cache = LruCache<String, List<String>>(CacheCap)
 
-    private fun cached(url: String): List<String>? = synchronized(cache) {
-        cache[url]?.toList()
-    }
+    private fun cached(url: String): List<String>? = cache.get(url)?.toList()
 
-    private fun remember(url: String, result: List<String>) = synchronized(cache) {
-        cache[url] = result.toList()
+    private fun remember(url: String, result: List<String>) {
+        cache.put(url, result.toList())
     }
 
     private fun fetch(rawUrl: String): List<String> {
-        var current = rawUrl
-        var hop = 0
-        while (hop <= MaxRedirects) {
-            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
-                connectTimeout = ConnectTimeoutMs
-                readTimeout = ReadTimeoutMs
-                // 必须关掉 JDK 自动跟随：它最多跟 20 跳且不校验内网地址，
-                // 会绕过 MaxRedirects 与 [LinkUrls.isPrivateHost] 两道闸。
-                instanceFollowRedirects = false
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", UserAgent)
-                setRequestProperty("Accept", "text/html,application/xhtml+xml")
-            }
-            try {
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val location = conn.getHeaderField("Location") ?: return emptyList()
-                    val next = URL(URL(current), location).toString()
-                    if (LinkUrls.isPrivateHost(LinkUrls.hostOf(next))) {
-                        Log.i(LOG_TAG, "short link redirect to private host, stop: ${next.take(80)}")
-                        return emptyList()
-                    }
-                    current = next
-                    hop++
-                    continue
-                }
-                val finalUrl = conn.url.toString()
-                val out = LinkedHashSet<String>()
-                if (finalUrl != rawUrl) out += finalUrl
-                if (code in 200..299) {
-                    val body = readBody(conn)
-                    if (body.isNotEmpty()) out += ShortLinkScan.urlsInHtml(body)
-                }
-                return out.take(MaxCandidates)
-            } finally {
-                conn.disconnect()
-            }
+        val conn = try {
+            openHttpConnection(
+                url = rawUrl,
+                connectTimeoutMs = ConnectTimeoutMs,
+                readTimeoutMs = ReadTimeoutMs,
+                headers = mapOf(
+                    "User-Agent" to UserAgent,
+                    "Accept" to "text/html,application/xhtml+xml",
+                ),
+                maxRedirects = MaxRedirects,
+                allowRedirect = { next -> !LinkUrls.isPrivateHost(LinkUrls.hostOf(next)) },
+            )
+        } catch (blocked: HttpRedirectBlockedException) {
+            Log.i(LOG_TAG, "short link redirect to private host, stop: ${blocked.url.take(80)}")
+            return emptyList()
         }
-        return emptyList()
+        try {
+            val finalUrl = conn.url.toString()
+            val out = LinkedHashSet<String>()
+            if (finalUrl != rawUrl) out += finalUrl
+            if (conn.responseCode in 200..299) {
+                val body = readBody(conn)
+                if (body.isNotEmpty()) out += ShortLinkScan.urlsInHtml(body)
+            }
+            return out.take(MaxCandidates)
+        } finally {
+            conn.disconnect()
+        }
     }
 
-    private fun readBody(conn: HttpURLConnection): String {
+    private fun readBody(conn: java.net.HttpURLConnection): String {
         val stream = runCatching { conn.inputStream }.getOrNull() ?: return ""
         return runCatching {
-            val buffer = ByteArray(MaxBodyBytes)
-            var total = 0
-            while (total < MaxBodyBytes) {
-                val read = stream.read(buffer, total, MaxBodyBytes - total)
-                if (read <= 0) break
-                total += read
-            }
-            stream.close()
-            val charset = charsetOf(conn.contentType)
-            String(buffer, 0, total, charset)
+            val bytes = stream.use { it.readLimitedBytes(MaxBodyBytes.toLong()) }
+            String(bytes, httpCharsetOf(conn.contentType))
         }.getOrDefault("")
-    }
-
-    private fun charsetOf(contentType: String?): java.nio.charset.Charset {
-        if (contentType != null) {
-            val marker = "charset="
-            val index = contentType.lowercase().indexOf(marker)
-            if (index >= 0) {
-                val name = contentType.substring(index + marker.length)
-                    .trim()
-                    .substringBefore(';')
-                    .trim('"', ' ')
-                runCatching { return java.nio.charset.Charset.forName(name) }
-            }
-        }
-        return Charsets.UTF_8
     }
 
     private const val MaxCandidates = 20

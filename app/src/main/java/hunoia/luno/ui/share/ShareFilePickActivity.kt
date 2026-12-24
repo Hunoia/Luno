@@ -1,13 +1,13 @@
 package hunoia.luno.ui.share
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import hunoia.luno.R
+import hunoia.luno.bridge.system.shareUri
 import hunoia.luno.bridge.ui.showToast
 
 class ShareFilePickActivity : Activity() {
@@ -68,17 +68,10 @@ class ShareFilePickActivity : Activity() {
     }
 
     private fun perform(uri: Uri) {
-        val send =
-            Intent(Intent.ACTION_SEND).apply {
-                type = resolveMime(uri) ?: "*/*"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-        try {
-            startActivity(Intent.createChooser(send, null))
+        if (shareUri(this, uri, resolveMime(uri) ?: "*/*")) {
             dispatched = true
             lostFocusAfterDispatch = false
-        } catch (ignored: ActivityNotFoundException) {
+        } else {
             showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
             finish()
         }

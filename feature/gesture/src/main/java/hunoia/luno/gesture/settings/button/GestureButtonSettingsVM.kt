@@ -3,7 +3,6 @@ package hunoia.luno.gesture.settings.button
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.aaron.compose.base.BaseComposeVM
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MaxGestureButtonArea
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MaxLongSlideTriggerDistance
 import hunoia.luno.config.defaults.data.SettingsUiDefaults.MaxSlideTriggerDistance
@@ -15,6 +14,7 @@ import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GestureButtonAngle
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gesture.settings.GestureButtonSettings
+import hunoia.luno.ui.component.udf.UdfViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -33,11 +33,11 @@ data class GestureButtonSettingsUiState(
 
 sealed interface GestureButtonSettingsUiEvent
 
-class GestureButtonSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<GestureButtonSettingsUiState, GestureButtonSettingsUiEvent>() {
-
+class GestureButtonSettingsVM(savedStateHandle: SavedStateHandle) :
+    UdfViewModel<GestureButtonSettingsUiState, GestureButtonSettingsUiEvent>(
+        GestureButtonSettingsUiState(savedStateHandle.toRoute<GestureButtonSettings>()),
+    ) {
     private val gestureButtonSettings = savedStateHandle.toRoute<GestureButtonSettings>()
-
-    override val initialState: GestureButtonSettingsUiState = GestureButtonSettingsUiState(gestureButtonSettings)
 
     private var loadDataJob: Job? = null
 

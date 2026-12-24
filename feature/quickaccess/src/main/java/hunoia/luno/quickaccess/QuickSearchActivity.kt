@@ -36,6 +36,7 @@ import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.UiAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import hunoia.luno.bridge.system.shareUri as bridgeShareUri
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -249,19 +250,11 @@ class QuickSearchActivity : ComponentActivity() {
             }
 
             is SearchAction.ShareImage -> {
-                val ok = runCatching {
-                    val uri = action.uri.toUri()
-                    val mime = contentResolver.getType(uri) ?: "image/*"
-                    startActivity(
-                        Intent(Intent.ACTION_SEND).apply {
-                            type = mime
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            if (action.packageName.isNotBlank()) setPackage(action.packageName)
-                        },
-                    )
-                }.isSuccess
-                if (!ok) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
+                val uri = action.uri.toUri()
+                val mime = contentResolver.getType(uri) ?: "image/*"
+                if (!bridgeShareUri(this, uri, mime, packageName = action.packageName)) {
+                    showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
+                }
                 requestClose()
             }
 

@@ -1,12 +1,17 @@
 package hunoia.luno.service
 
+import android.accessibilityservice.AccessibilityService
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
-import com.aaron.composeaccessibility.ComponentAccessibilityService
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
 import hunoia.luno.action.controller.ImageInserter
 import hunoia.luno.action.controller.TextInserter
 import hunoia.luno.clipboard.ClipboardCapture
@@ -35,8 +40,18 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class SideGestureService :
-    ComponentAccessibilityService(),
+    AccessibilityService(),
     GestureHost {
+    private val lifecycleRegistry = LifecycleRegistry(this)
+    override val lifecycle: Lifecycle get() = lifecycleRegistry
+
+    private val store = ViewModelStore()
+    override val viewModelStore: ViewModelStore get() = store
+
+    private val savedStateController = SavedStateRegistryController.create(this)
+    override val savedStateRegistry: SavedStateRegistry
+        get() = savedStateController.savedStateRegistry
+
     companion object {
         private var currentRef: java.lang.ref.WeakReference<SideGestureService>? = null
         var current: SideGestureService?
@@ -435,7 +450,13 @@ class SideGestureService :
     /** 分发链就绪：coordinator 已初始化。供 DispatchService 跨进程查询。 */
     fun isDispatchReady(): Boolean = ::gestureCoordinator.isInitialized
 
-    override fun onSetOverlay() {
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        lifecycleRegistry.currentState = Lifecycle.State.STARTED
+        onSetOverlay()
+    }
+
+    private fun onSetOverlay() {
         current = this
         hunoia.luno.runtime.overlay.core.AccessibilityOverlayHost
             .attach(this)
@@ -632,6 +653,8 @@ class SideGestureService :
     }
 
     override fun onCreate() {
+        savedStateController.performRestore(null)
+        lifecycleRegistry.currentState = Lifecycle.State.CREATED
         super.onCreate()
         // 后台电量历史采集：与 DaemonService 共用引用计数，最后一个停止才注销。
         BatteryHistoryRecorder.start(this)
@@ -643,6 +666,8 @@ class SideGestureService :
             unregisterReceiver(speechResultReceiver)
             speechReceiverRegistered = false
         }
+        lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
+        store.clear()
         super.onDestroy()
         hunoia.luno.runtime.overlay.core.AccessibilityOverlayHost
             .detach()

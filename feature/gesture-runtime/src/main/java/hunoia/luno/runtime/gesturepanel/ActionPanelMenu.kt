@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
@@ -49,8 +50,6 @@ import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.imageLoader
-import com.aaron.compose.ktx.clipToBackground
-import com.aaron.compose.ktx.toPx
 import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.GestureSettings
@@ -102,7 +101,7 @@ fun ActionPanelMenu(
         }
         var parentSize by remember { mutableStateOf(Size.Zero) }
         val resolvedStyle = actionPanelState.actionPanelStyle ?: actionPanelStyle
-        val itemSizePx = (resolvedStyle as? ArcStyle)?.itemSize?.toFloat() ?: 48.dp.toPx()
+        val itemSizePx = (resolvedStyle as? ArcStyle)?.itemSize?.toFloat() ?: with(LocalDensity.current) { 48.dp.toPx() }
         val density = LocalDensity.current
         // 与 ArcActionPanel 同一份边距：背景光晕、扇区与文字胶囊都用它定位。
         val insets = remember((resolvedStyle as? ArcStyle)?.placement, density) {
@@ -295,10 +294,11 @@ internal fun AnimatedVisibilityScope.ActionPanelSelectableItem(
                 translationY = targetAnimOffset.y
                 alpha = itemAlpha
             }
-            .clipToBackground(
+            .background(
                 color = if (applicationIcon) Color.Transparent else actionPanelItemColor(accentColor),
                 shape = shape,
             )
+            .clip(shape)
             .border(
                 width = if (selected) 2.dp else 0.dp,
                 color = if (selected) accentColor.copy(alpha = 0.88f) else Color.Transparent,

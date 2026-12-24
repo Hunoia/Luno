@@ -51,12 +51,6 @@ dependencies {
     implementation(libs.androidx.savedstate)
     implementation(libs.coil.compose)
     implementation(libs.coil)
-    implementation(libs.com.aaronzzx.fastcompose.compose) {
-        exclude(group = "androidx.hilt")
-        exclude(group = "com.google.dagger")
-        exclude(group = "com.google.accompanist")
-        exclude(group = "net.engawapg.lib")
-    }
 
     testImplementation(libs.junit)
 }

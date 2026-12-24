@@ -19,7 +19,7 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`（records 不得反向 import `hunoia.luno.gridpanel`）、`luno.arch` 构建期模块规则（`ModuleRules`，`gridpanel → records` 等边的唯一权威清单）。面板底栏的几何与冻结规则目前**没有自动门禁**（ui-guidelines §4.2 标 `[待补门禁]`）。
+`RecordsBoundaryTest`（records 不得反向 import `hunoia.luno.gridpanel`）、`luno.arch` 构建期模块规则（`ModuleRules`，`gridpanel → records` 等边的唯一权威清单）。面板底栏的几何与冻结规则目前**没有自动门禁**（ui-guidelines §4.2 为 `[人工]` 项）。
 
 ## 已知债务
 

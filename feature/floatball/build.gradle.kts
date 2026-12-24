@@ -29,13 +29,8 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)
-    implementation(libs.com.aaronzzx.fastcompose.compose) {
-        exclude(group = "androidx.hilt")
-        exclude(group = "com.google.dagger")
-        exclude(group = "com.google.accompanist")
-        exclude(group = "net.engawapg.lib")
-    }
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.collection)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
