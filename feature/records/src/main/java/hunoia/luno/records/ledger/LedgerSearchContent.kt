@@ -4,10 +4,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -43,11 +45,12 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.page.LunoPageRaw
+import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DockCapsuleHeight
+import hunoia.luno.ui.theme.DockMaxWidth
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
-import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
 import java.time.LocalDate
 
@@ -91,6 +94,14 @@ internal fun LedgerSearchContent(
     val incomeMinor = remember(results) {
         results.sumOf { if (!it.isTransfer && it.direction == LedgerDirection.INCOME) it.amountMinor else 0L }
     }
+    // 内联组合 lambda 不捕获裸 Long（Kotlin 2.4 inliner 缺陷），摘要文案在外层先算好再传进 LunoPageList。
+    val resultSummary = pluralStringResource(
+        R.plurals.ledger_search_results,
+        results.size,
+        results.size,
+        formatMinorAmount(expenseMinor),
+        formatMinorAmount(incomeMinor),
+    )
     val categoryOptions = remember(config) {
         config.definitions.filter { it.isCategory && !it.archived }.sortedBy { it.sortOrder }
     }
@@ -101,84 +112,66 @@ internal fun LedgerSearchContent(
     LunoPageRaw(modifier = modifier.fillMaxSize()) { env ->
         // 键盘收起后统一清焦点，本内容不自己 clearFocus。
         hunoia.luno.ui.component.input.ClearFocusOnImeHidden()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = env.topPadding),
-        ) {
-            LunoCapsuleSearch(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(R.string.ledger_search_hint),
-                onCancel = onDismiss,
-                cancelContentDescription = stringResource(R.string.ledger_search_cancel),
-                hazeState = env.hazeState,
-                focusRequester = focusRequester,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding)
-                    .height(DockCapsuleHeight),
-            )
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding),
-                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                verticalAlignment = Alignment.CenterVertically,
+        // 搜索胶囊浮在结果列表之上、列表从它下面穿过：Haze 才有内容可糊（与主页停靠栏同观感）。
+        val headerTopPadding = env.topPadding + DockCapsuleHeight + FilterRowVerticalPadding * 2
+        Box(modifier = Modifier.fillMaxSize()) {
+            LunoPageList(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                topPadding = headerTopPadding,
+                bottomContentPadding = ContentBottom,
             ) {
-                LedgerSearchScope.entries.forEach { option ->
-                    PressFilterChip(
-                        selected = scope == option,
-                        onClick = { scope = option },
-                        label = { Text(scopeLabel(option)) },
-                    )
+                block(key = "search-filters") {
+                    Column(verticalArrangement = Arrangement.spacedBy(FilterRowVerticalPadding)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            LedgerSearchScope.entries.forEach { option ->
+                                PressFilterChip(
+                                    selected = scope == option,
+                                    onClick = { scope = option },
+                                    label = { Text(scopeLabel(option)) },
+                                )
+                            }
+                            FilterMenuChip(
+                                label = categoryId?.let { id -> categoryOptions.firstOrNull { it.id == id }?.name }
+                                    ?: stringResource(R.string.ledger_filter_category),
+                                selected = categoryId != null,
+                                options = listOf(
+                                    stringResource(R.string.ledger_filter_category_all) to { categoryId = null },
+                                ) + categoryOptions.map { definition ->
+                                    definition.name to { categoryId = definition.id }
+                                },
+                            )
+                            FilterMenuChip(
+                                label = accountId?.let { id -> accountOptions.firstOrNull { it.id == id }?.name }
+                                    ?: stringResource(R.string.ledger_filter_account),
+                                selected = accountId != null,
+                                options = listOf(
+                                    stringResource(R.string.ledger_filter_account_all) to { accountId = null },
+                                ) + accountOptions.map { definition ->
+                                    definition.name to { accountId = definition.id }
+                                },
+                            )
+                        }
+                        Text(
+                            text = resultSummary,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                FilterMenuChip(
-                    label = categoryId?.let { id -> categoryOptions.firstOrNull { it.id == id }?.name }
-                        ?: stringResource(R.string.ledger_filter_category),
-                    selected = categoryId != null,
-                    options = listOf(
-                        stringResource(R.string.ledger_filter_category_all) to { categoryId = null },
-                    ) + categoryOptions.map { definition ->
-                        definition.name to { categoryId = definition.id }
-                    },
-                )
-                FilterMenuChip(
-                    label = accountId?.let { id -> accountOptions.firstOrNull { it.id == id }?.name }
-                        ?: stringResource(R.string.ledger_filter_account),
-                    selected = accountId != null,
-                    options = listOf(
-                        stringResource(R.string.ledger_filter_account_all) to { accountId = null },
-                    ) + accountOptions.map { definition ->
-                        definition.name to { accountId = definition.id }
-                    },
-                )
-            }
-            Text(
-                text = pluralStringResource(
-                    R.plurals.ledger_search_results,
-                    results.size,
-                    results.size,
-                    formatMinorAmount(expenseMinor),
-                    formatMinorAmount(incomeMinor),
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (results.isEmpty()) {
-                EmptyState(message = stringResource(R.string.ledger_search_empty))
-            } else {
-                // 搜索胶囊 / 筛选 / 计数固定，结果列表自己滚动；topPadding = 0 避免重复让状态栏。
-                LunoPageList(
-                    modifier = Modifier.weight(1f),
-                    state = listState,
-                    topPadding = NoSpacing,
-                    bottomContentPadding = ContentBottom,
-                ) {
+                if (results.isEmpty()) {
+                    block(key = "search-empty") {
+                        EmptyState(message = stringResource(R.string.ledger_search_empty))
+                    }
+                } else {
                     val currentYear = LocalDate.now().year
                     resultsByDay.forEach { (day, dayEntries) ->
                         val date = LocalDate.ofEpochDay(day)
@@ -200,6 +193,34 @@ internal fun LedgerSearchContent(
                         }
                     }
                 }
+            }
+            // 搜索胶囊浮层：居中限宽与停靠栏 / 底栏搜索同几何；只拦胶囊矩形，胶囊外 gutter 透给列表。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        top = env.topPadding + FilterRowVerticalPadding,
+                        start = PageGutter,
+                        end = PageGutter,
+                        bottom = FilterRowVerticalPadding,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                LunoCapsuleSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.ledger_search_hint),
+                    onCancel = onDismiss,
+                    cancelContentDescription = stringResource(R.string.ledger_search_cancel),
+                    hazeState = env.hazeState,
+                    focusRequester = focusRequester,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = DockMaxWidth)
+                        .height(DockCapsuleHeight)
+                        .swallowTouches(),
+                )
             }
         }
     }

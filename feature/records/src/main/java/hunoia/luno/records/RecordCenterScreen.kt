@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +52,6 @@ import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.records.todo.TodoUrgency
 import hunoia.luno.records.todo.groupPending
 import hunoia.luno.records.todo.rememberNow
-import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoUndoHost
 import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPageList
@@ -98,7 +95,6 @@ fun RecordCenterScreen(
     onOpenEntryList: () -> Unit,
     onOpenReview: () -> Unit = {},
     onOpenTodosTab: () -> Unit,
-    onNewEntry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLedger: () -> Unit = {},
     onQuickAddLedger: () -> Unit = onOpenLedger,
@@ -209,7 +205,6 @@ fun RecordCenterScreen(
     val recordingEntry = recordingEntryId?.let { entryConfig.entryById(it) }
     val hasSummary = checkTotal > 0 || valueEntries.isNotEmpty() ||
         pendingTodos.isNotEmpty() || todoDoneToday > 0
-    val hasAny = hasSummary || entryConfig.entries.isNotEmpty()
     // 方形卡列数：常规两列，大字号单列（判据见 recordGridColumns）。
     val gridColumns = recordGridColumns(LocalDensity.current.fontScale)
 
@@ -289,17 +284,6 @@ fun RecordCenterScreen(
                                 )
                             }
                         }
-                    }
-                } else if (!hasAny) {
-                    item(key = "record_empty") {
-                        EmptyState(
-                            message = stringResource(R.string.record_center_empty),
-                            action = {
-                                PressTextButton(onClick = onNewEntry) {
-                                    Text(stringResource(R.string.entry_add))
-                                }
-                            },
-                        )
                     }
                 }
                 if (todoConfig.calendarAgendaEnabled) {

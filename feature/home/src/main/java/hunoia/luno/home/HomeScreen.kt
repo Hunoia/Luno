@@ -888,7 +888,6 @@ fun HomeScreen(
                             // 记录中心的聚合卡 / 全部入口都是页内跳转：记下来源页，
                             // 从打开的 tab（含其二级页）返回时先回记录页，而不是配置主页。
                             onOpenTodosTab = { selectTab(MainTab.Todos, origin = MainTab.Records) },
-                            onNewEntry = { onNavToEntryEdit(null) },
                             onOpenLedger = { selectTab(MainTab.Ledger, origin = MainTab.Records) },
                             onOpenNotes = { selectTab(MainTab.Notes, origin = MainTab.Records) },
                             // 快记：切到记账 tab 并直接弹录入层。

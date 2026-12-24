@@ -200,7 +200,7 @@
     <string name="trend_range_all">全部</string>
     <string name="trend_record_add">记录一次</string>
     <string name="entry_pick_title">选择记录项</string>
-    <string name="entry_pick_empty">还没有记录项，请先创建</string>
+    <string name="entry_pick_hint">还没有记录项，请先创建</string>
     <string name="trend_slot_value">值 %1$d</string>
     <string name="trend_chart_empty_range">该范围内没有记录</string>
     <plurals name="trend_chart_description">
@@ -233,7 +233,6 @@
 <string name="habit_reminder_test_name">测试提醒</string>
 <string name="habit_reminder_test_title">习惯提醒（测试）</string>
 <string name="habit_reminder_test_body">测试通知 · 60 s 后自动收起</string>
-    <string name="record_center_empty">今天还没有要记录的内容</string>
     <string name="record_center_view_all_badge">全部 %1$d</string>
     <string name="trend_field_default_derived">计算值</string>
     <string name="trend_field_edit_measured">编辑测量字段</string>
@@ -413,7 +412,7 @@
     <string name="ledger_month_short">%1$d月</string>
     <string name="ledger_rules_title">周期与预算</string>
     <string name="ledger_rules_recurring_title">周期记账</string>
-    <string name="ledger_rules_recurring_empty">在「记一笔」里给记录选择「重复」即可创建周期规则</string>
+    <string name="ledger_rules_recurring_hint">在「记一笔」里给记录选择「重复」即可创建周期规则</string>
     <string name="ledger_rules_budgets_title">分类预算</string>
     <string name="ledger_category_budget_unset">未设预算</string>
     <string name="ledger_category_budget_progress">本月 %1$s / %2$s</string>
@@ -599,13 +598,12 @@
     <string name="entry_note_add">记一条</string>
     <string name="entry_missing">记录项已删除</string>
     <string name="entry_note_empty">还没有随记，去列表里写一条</string>
-    <string name="entry_note_card_empty">还没有随记，点右侧加号写一条</string>
     <string name="entry_backfill">补录</string>
     <string name="entry_expand_to_note">展开为笔记</string>
     <string name="entry_expand_to_note_saved">已保存为笔记</string>
     <string name="entry_import_from_note">从笔记导入</string>
     <string name="entry_import_note_title">选择笔记</string>
-    <string name="entry_import_note_empty">还没有笔记，先到笔记页写一条</string>
+    <string name="entry_import_note_hint">还没有笔记，先到笔记页写一条</string>
     <string name="entry_import_note_truncated">笔记正文过长，已截断导入</string>
     <string name="entry_day_today">今天</string>
     <string name="entry_day_yesterday">昨天</string>

@@ -1,10 +1,12 @@
 package hunoia.luno.notes
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
@@ -31,11 +34,12 @@ import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.page.LunoPageRaw
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DockCapsuleHeight
+import hunoia.luno.ui.theme.DockMaxWidth
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
-import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
 
 /**
@@ -62,42 +66,31 @@ internal fun NotesSearchContent(
     LunoPageRaw(modifier = modifier.fillMaxSize()) { env ->
         // 键盘收起后统一清焦点，本内容不自己 clearFocus（与记账搜索同口径）。
         ClearFocusOnImeHidden()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = env.topPadding),
-        ) {
-            LunoCapsuleSearch(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(R.string.note_search_hint),
-                onCancel = onDismiss,
-                cancelContentDescription = stringResource(R.string.note_search_cancel),
-                hazeState = env.hazeState,
-                focusRequester = focusRequester,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding)
-                    .height(DockCapsuleHeight),
-            )
-            when {
-                query.isBlank() -> EmptyState(
-                    message = stringResource(R.string.note_search_idle),
-                    icon = hunoia.luno.ui.icon.LunoIcons.Search,
-                )
+        // 搜索胶囊浮在结果列表之上、列表从它下面穿过：Haze 才有内容可糊（与主页停靠栏同观感）。
+        val headerTopPadding = env.topPadding + DockCapsuleHeight + FilterRowVerticalPadding * 2
+        Box(modifier = Modifier.fillMaxSize()) {
+            LunoPageList(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                topPadding = headerTopPadding,
+                bottomContentPadding = ContentBottom,
+            ) {
+                when {
+                    query.isBlank() -> block(key = "note-search-idle") {
+                        EmptyState(
+                            message = stringResource(R.string.note_search_idle),
+                            icon = hunoia.luno.ui.icon.LunoIcons.Search,
+                        )
+                    }
 
-                results.isEmpty() -> EmptyState(
-                    message = stringResource(R.string.note_search_empty),
-                    icon = hunoia.luno.ui.icon.LunoIcons.Search,
-                )
+                    results.isEmpty() -> block(key = "note-search-empty") {
+                        EmptyState(
+                            message = stringResource(R.string.note_search_empty),
+                            icon = hunoia.luno.ui.icon.LunoIcons.Search,
+                        )
+                    }
 
-                else -> LunoPageList(
-                    modifier = Modifier.weight(1f),
-                    state = listState,
-                    topPadding = NoSpacing,
-                    bottomContentPadding = ContentBottom,
-                ) {
-                    section(key = "note-search-results") {
+                    else -> section(key = "note-search-results") {
                         results.forEach { note ->
                             item(key = "note-search-${note.id}") { shape ->
                                 NoteSearchRow(
@@ -111,6 +104,34 @@ internal fun NotesSearchContent(
                         }
                     }
                 }
+            }
+            // 搜索胶囊浮层：居中限宽与停靠栏 / 底栏搜索同几何；只拦胶囊矩形，胶囊外 gutter 透给列表。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        top = env.topPadding + FilterRowVerticalPadding,
+                        start = PageGutter,
+                        end = PageGutter,
+                        bottom = FilterRowVerticalPadding,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                LunoCapsuleSearch(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.note_search_hint),
+                    onCancel = onDismiss,
+                    cancelContentDescription = stringResource(R.string.note_search_cancel),
+                    hazeState = env.hazeState,
+                    focusRequester = focusRequester,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = DockMaxWidth)
+                        .height(DockCapsuleHeight)
+                        .swallowTouches(),
+                )
             }
         }
     }

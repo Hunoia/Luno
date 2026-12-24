@@ -36,6 +36,7 @@ import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.trend.trendTimeText
 import hunoia.luno.ui.component.PressFilterChip
+import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
@@ -107,12 +108,7 @@ fun EntryReviewScreen(
             }
             if (rows.isEmpty()) {
                 block {
-                    Text(
-                        text = stringResource(R.string.entry_review_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = PageGutter),
-                    )
+                    EmptyState(message = stringResource(R.string.entry_review_empty))
                 }
             } else {
                 block { LunoSectionTitle(stringResource(R.string.entry_review_overview)) }

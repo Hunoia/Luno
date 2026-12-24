@@ -277,7 +277,7 @@ private fun NotesImportDialog(
         )
         if (notes.isEmpty()) {
             Text(
-                text = stringResource(R.string.entry_import_note_empty),
+                text = stringResource(R.string.entry_import_note_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {

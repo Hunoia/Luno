@@ -137,14 +137,8 @@ fun LedgerStatsScreen(
                 },
             ) {
                 if (shares.isEmpty()) {
-                    item(key = "stats-shares-empty") {
-                        Text(
-                            text = stringResource(R.string.ledger_stats_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
-                        )
-                    }
+                    // 说明放进行的 title 槽（禁用行），不裸 Text 成独立说明行（ui-guidelines §7）。
+                    row(title = stringResource(R.string.ledger_stats_empty), enabled = false)
                 } else {
                     val otherLabel = stringResource(R.string.ledger_share_other)
                     val rows = buildShareRows(shares, otherLabel)

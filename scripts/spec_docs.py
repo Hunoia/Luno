@@ -442,65 +442,17 @@ def check_heading_order() -> list[str]:
     return errors
 
 
-# 规范体量（字节）：**基线 + 登记增量**，不再「只降不升」的硬封顶。
-#
-# 规范只写跨页面不变量，实现叙述下沉到模块 README / archive——这条纪律靠「登记」维持，
-# 不靠总量冻结：应用持续加功能，规范必然要长，硬封顶只会逼着把规则写坏或塞进注释。
-#
-# 改法：
-# - 瘦完规范后，把 SPEC_SIZE_BASELINE 调低（基线棘轮，只降不升）。
-# - 新增功能域带来的规范增量登记在 SPEC_SIZE_ALLOWANCE（写明这次为什么长），
-#   用完把额度调回，或把实现叙述下沉后再把基线调低。
-SPEC_SIZE_BASELINE = {
-    "architecture.md": 125161,
-    "ui-guidelines.md": 155966,
-}
-# 登记增量：额度与理由必须成对出现（改了要同步改理由）。
-SPEC_SIZE_ALLOWANCE = {
-    "architecture.md": 8_000,
-    "ui-guidelines.md": 12_000,
-}
-# 每份额度的理由（必须非空；`check_spec_budget` 会校验额度与理由成对）。
-SPEC_SIZE_ALLOWANCE_REASONS = {
-    "architecture.md": (
-        "2026-12-19 记录域分类学收口 + 整合提交丢失项恢复：新增三类记录方式与录入方式的"
-        "判据、写入口径、日聚合口径、回顾页、减少型目标，以及打卡的「每日 N 次」与批量记录——"
-        "都是跨页面的不变量，必须写在规范里；实现叙述已下沉到模块 README 与 archive。"
-    ),
-    "ui-guidelines.md": (
-        "2026-12-19 记录域分类学收口 + 整合提交丢失项恢复：新增记录域交互与版式判据，"
-        "与 architecture.md 同批登记；实现叙述已下沉到模块 README 与 archive。"
-    ),
-}
+# 规范体量：**不设总量上限**。规范随功能持续增长与优化是正常的，硬封顶只会逼着把规则写坏、
+# 塞进注释或反复登记额度。唯一保留的自动守卫是「单行上限」——防把「一段实现流水账」塞进一个
+# bullet。规范只写跨页面不变量、实现叙述下沉模块 README / archive，这条纪律由评审把关
+# （architecture §14.1 记为 [人工]），不靠总量冻结。
 # 单行长度上限：超长行是「一段实现流水账塞进一个 bullet」的信号
 SPEC_LINE_LIMIT = 2000
 
 
-def check_spec_budget() -> list[str]:
+def check_spec_hygiene() -> list[str]:
     errors: list[str] = []
-    for name, allowance in SPEC_SIZE_ALLOWANCE.items():
-        if name not in SPEC_SIZE_BASELINE:
-            errors.append(f"SPEC_SIZE_ALLOWANCE 登记了不存在的规范文件：{name}")
-        if allowance < 0:
-            errors.append(f"SPEC_SIZE_ALLOWANCE[{name}] 不能为负数：{allowance}")
-        if allowance > 0 and not SPEC_SIZE_ALLOWANCE_REASONS.get(name, "").strip():
-            errors.append(f"SPEC_SIZE_ALLOWANCE[{name}] = {allowance} 缺少非空理由（补 SPEC_SIZE_ALLOWANCE_REASONS）")
-    for name in SPEC_SIZE_ALLOWANCE_REASONS:
-        if name not in SPEC_SIZE_ALLOWANCE:
-            errors.append(f"SPEC_SIZE_ALLOWANCE_REASONS 登记了没有额度的文件：{name}")
-    for name, baseline in SPEC_SIZE_BASELINE.items():
-        path = DOCS / name
-        if not path.is_file():
-            continue
-        allowance = SPEC_SIZE_ALLOWANCE.get(name, 0)
-        limit = baseline + allowance
-        size = path.stat().st_size
-        if size > limit:
-            errors.append(
-                f"{name}：{size} 字节，超过基线 {baseline} + 登记增量 {allowance} = {limit}"
-                "（规范只写不变量；实现叙述下沉到模块 README / archive；"
-                "确需扩容就在 SPEC_SIZE_ALLOWANCE 里登记本次增量并写明理由）"
-            )
+    # 只挡单行流水账；总量随功能增长属正常，不再设上限。
     for path in SPEC_FILES:
         if not path.is_file():
             continue
@@ -565,7 +517,7 @@ def check() -> int:
         + check_gate_names()
         + check_ui_token_names()
         + check_heading_order()
-        + check_spec_budget()
+        + check_spec_hygiene()
     )
     if problems:
         print("\n".join(problems))

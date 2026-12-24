@@ -38,12 +38,14 @@ import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
@@ -80,20 +82,18 @@ fun LedgerRulesScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         list {
-            section(title = stringResource(R.string.ledger_rules_recurring_title)) {
-                if (rules.isEmpty()) {
-                    item(key = "rules-empty") {
-                        Text(
-                            text = stringResource(R.string.ledger_rules_recurring_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(
-                                horizontal = CardContentHorizontalPadding,
-                                vertical = CardInnerSpacing,
-                            ),
-                        )
-                    }
-                } else {
+            if (rules.isEmpty()) {
+                block(key = "rules-empty") {
+                    LunoSectionTitle(stringResource(R.string.ledger_rules_recurring_title))
+                    Text(
+                        text = stringResource(R.string.ledger_rules_recurring_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = PageGutter, vertical = CardInnerSpacing),
+                    )
+                }
+            } else {
+                section(title = stringResource(R.string.ledger_rules_recurring_title)) {
                     rules.forEach { rule ->
                         item(key = "rule-${rule.id}") { shape ->
                             val categoryName = config.categoryById(rule.categoryId)?.name.orEmpty()

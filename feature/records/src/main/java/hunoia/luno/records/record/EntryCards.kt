@@ -270,14 +270,8 @@ internal fun EntryNoteCard(
                     )
                 }
             }
-            Spacer(Modifier.height(CardInnerSpacing))
-            if (recentEvents.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.entry_note_card_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            } else {
+            if (recentEvents.isNotEmpty()) {
+                Spacer(Modifier.height(CardInnerSpacing))
                 recentEvents.forEach { event ->
                     Row(
                         modifier = Modifier

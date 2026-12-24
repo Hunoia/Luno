@@ -45,7 +45,7 @@ fun EntryPickerDialog(
         )
         if (entries.isEmpty()) {
             Text(
-                stringResource(R.string.entry_pick_empty),
+                stringResource(R.string.entry_pick_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {

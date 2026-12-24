@@ -154,13 +154,8 @@ private fun QuadrantTile(
                 style = MaterialTheme.typography.headlineSmall,
                 color = accent,
             )
-            if (todos.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.todo_quadrant_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
+            // 空时计数已是 0，不再补「这一格空着」同义句（ui-guidelines §2.3.1）。
+            if (todos.isNotEmpty()) {
                 todos.take(2).forEach { todo ->
                     Text(
                         text = todo.text,

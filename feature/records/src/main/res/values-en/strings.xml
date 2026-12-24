@@ -207,7 +207,7 @@
     <string name="trend_range_all">All</string>
     <string name="trend_record_add">Add record</string>
     <string name="entry_pick_title">Choose an entry</string>
-    <string name="entry_pick_empty">Create an entry first</string>
+    <string name="entry_pick_hint">Create an entry first</string>
     <string name="trend_slot_value">Value %1$d</string>
     <string name="trend_chart_empty_range">No records in this range</string>
     <plurals name="trend_chart_description">
@@ -240,7 +240,6 @@
 <string name="habit_reminder_test_name">Test reminder</string>
 <string name="habit_reminder_test_title">Habit reminder (test)</string>
 <string name="habit_reminder_test_body">Test notification · auto-dismisses in 60 s</string>
-    <string name="record_center_empty">Nothing to record today</string>
     <string name="record_center_view_all_badge">All %1$d</string>
     <string name="trend_field_default_derived">Calculated</string>
     <string name="trend_field_edit_measured">Edit measured field</string>
@@ -420,7 +419,7 @@
     <string name="ledger_month_short">%1$d</string>
     <string name="ledger_rules_title">Recurring &amp; budgets</string>
     <string name="ledger_rules_recurring_title">Recurring entries</string>
-    <string name="ledger_rules_recurring_empty">Pick "Repeat" in the add-entry sheet to create a recurring rule</string>
+    <string name="ledger_rules_recurring_hint">Pick "Repeat" in the add-entry sheet to create a recurring rule</string>
     <string name="ledger_rules_budgets_title">Category budgets</string>
     <string name="ledger_category_budget_unset">No budget</string>
     <string name="ledger_category_budget_progress">This month %1$s / %2$s</string>
@@ -606,13 +605,12 @@
     <string name="entry_note_add">Add note</string>
     <string name="entry_missing">Entry deleted</string>
     <string name="entry_note_empty">No notes yet; write one from the list</string>
-    <string name="entry_note_card_empty">No notes yet; tap + to write one</string>
     <string name="entry_backfill">Backfill</string>
     <string name="entry_expand_to_note">Open as note</string>
     <string name="entry_expand_to_note_saved">Saved as note</string>
     <string name="entry_import_from_note">Import from notes</string>
     <string name="entry_import_note_title">Select note</string>
-    <string name="entry_import_note_empty">No notes yet; write one on the Notes tab</string>
+    <string name="entry_import_note_hint">No notes yet; write one on the Notes tab</string>
     <string name="entry_import_note_truncated">Note was too long and has been truncated</string>
     <string name="entry_day_today">Today</string>
     <string name="entry_day_yesterday">Yesterday</string>

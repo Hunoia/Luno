@@ -62,21 +62,20 @@ fun NotesSummaryTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = if (notes.isEmpty()) {
-                    stringResource(R.string.note_empty)
-                } else {
-                    // 置顶会把「最近更新」排到非首位：这里取全量最大更新时间，不读 first()。
-                    stringResource(
+            // 空时大数字「0」已说明数量，不再补「还没有笔记」同义句（ui-guidelines §2.3.1）。
+            if (notes.isNotEmpty()) {
+                // 置顶会把「最近更新」排到非首位：这里取全量最大更新时间，不读 first()。
+                Text(
+                    text = stringResource(
                         R.string.note_latest,
                         formatNoteTime(notes.maxOf { it.updatedAtMillis }),
-                    )
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
