@@ -4,6 +4,8 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.records.CalendarConflictPolicy
 import hunoia.luno.config.model.records.CalendarReminderMode
 import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoGroupRemoval
+import hunoia.luno.config.model.records.TodoGroupTemplate
 import hunoia.luno.config.model.records.TodoItem
 import kotlinx.coroutines.flow.Flow
 
@@ -43,6 +45,31 @@ object TodoCenter {
 
     /** 清空全部已完成代办（保留未完成）。 */
     suspend fun clearDoneTodos() = ConfigProvider.clearDoneTodos()
+
+    /** 新建 / 更新待办组模板（空名 / 空条目 / 超额由模型拒绝保存）。 */
+    suspend fun upsertGroupTemplate(template: TodoGroupTemplate) = ConfigProvider.upsertGroupTemplate(template)
+
+    suspend fun deleteGroupTemplate(id: String) = ConfigProvider.deleteGroupTemplate(id)
+
+    suspend fun moveGroupTemplate(id: String, delta: Int) = ConfigProvider.moveGroupTemplate(id, delta)
+
+    /** 手动一键把组加入待办；返回组实例 id（模板不存在返回 null）。 */
+    suspend fun addTodoGroup(templateId: String): String? = ConfigProvider.addTodoGroup(templateId)
+
+    /** 整卡删除，返回被删项与下标（撤销按原位插回）。 */
+    suspend fun deleteGroupRun(runId: String): TodoGroupRemoval = ConfigProvider.deleteGroupRun(runId)
+
+    /** 按原位插回一批待办（撤销整卡删除）。 */
+    suspend fun insertTodos(todos: List<TodoItem>, index: Int) = ConfigProvider.insertTodos(todos, index)
+
+    /** 整组完成；返回本次被标完成的子项 id（撤销只恢复这些）。 */
+    suspend fun completeGroupRun(runId: String): List<String> = ConfigProvider.completeGroupRun(runId)
+
+    /** 批量设置完成态（整组完成撤销 / 恢复未完成）。 */
+    suspend fun setTodosDone(todoIds: Set<String>, done: Boolean) = ConfigProvider.setTodosDone(todoIds, done)
+
+    /** 周期组到期生成；返回写入后的最新配置。 */
+    suspend fun generateDueTodoGroups(todayEpochDay: Long, nowMillis: Long): TodoConfig = ConfigProvider.generateDueTodoGroups(todayEpochDay, nowMillis)
 
     /** 待办提醒镜像到系统日历：开关。 */
     suspend fun setCalendarSyncEnabled(enabled: Boolean) = ConfigProvider.setCalendarSyncEnabled(enabled)

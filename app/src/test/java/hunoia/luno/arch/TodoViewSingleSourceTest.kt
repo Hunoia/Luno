@@ -6,7 +6,8 @@ import org.junit.Test
 /**
  * 待办双视图同源（结构断言，不判断意图）：
  *
- * 列表与矩阵读同一份未完成列表，分组 / 象限投影只能来自 `:core:config` 的纯函数。
+ * 列表与矩阵读同一份未完成卡投影（普通单条 + 组卡），分组 / 象限投影只能来自纯函数
+ * （`TodoGrouping` 的 `groupPendingUnits` / `quadrantTodoUnits`）。
  * 矩阵页一旦自己写排序或分组，就会出现「列表和矩阵顺序不一致」——这正是要防的。
  */
 class TodoViewSingleSourceTest {
@@ -18,13 +19,13 @@ class TodoViewSingleSourceTest {
     fun `象限投影只在列表页算一次`() {
         val listCode = codeOf(list)
         assertTrue(
-            "$list 没有引用 quadrantTodos：象限投影必须走 :core:config 的纯函数",
-            listCode.contains("quadrantTodos"),
+            "$list 没有引用 quadrantTodoUnits：象限投影必须走 TodoGrouping 的纯函数",
+            listCode.contains("quadrantTodoUnits"),
         )
         val matrixCode = codeOf(matrix)
         assertTrue(
             "$matrix 不应自己再算象限投影：应复用列表页算好的分组",
-            !matrixCode.contains("quadrantTodos"),
+            !matrixCode.contains("quadrantTodoUnits") && !matrixCode.contains("quadrantTodos"),
         )
     }
 
@@ -39,8 +40,8 @@ class TodoViewSingleSourceTest {
     fun `列表用 domain 的紧迫度分组`() {
         val code = codeOf(list)
         assertTrue(
-            "$list 没有引用 groupPending：列表分组必须走 domain 纯函数",
-            code.contains("groupPending"),
+            "$list 没有引用 groupPendingUnits：列表分组必须走 domain 纯函数（含组卡投影）",
+            code.contains("groupPendingUnits"),
         )
     }
 

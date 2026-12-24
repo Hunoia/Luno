@@ -26,7 +26,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoQuadrant
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressFilterChip
@@ -78,12 +77,12 @@ internal fun TodoViewSwitch(
 /**
  * 2×2 象限摘要格：点格子只是切换筛选（[onOpen]），列表由页面统一渲染，不在这里分组 / 排序。
  *
- * [grouped] 是列表页用 `quadrantTodos`（`:core:config` 纯函数）算好的同一份投影；
+ * [grouped] 是列表页用 `quadrantTodoUnits`（`TodoGrouping` 纯函数）算好的同一份卡投影；
  * 这里只按象限取用，保证列表 / 矩阵 / 部件三处口径一致，也不再重复计算。
  */
 @Composable
 internal fun QuadrantGrid(
-    grouped: Map<TodoQuadrant, List<TodoItem>>,
+    grouped: Map<TodoQuadrant, List<TodoUnit>>,
     selected: TodoQuadrant?,
     onOpen: (TodoQuadrant) -> Unit,
     modifier: Modifier = Modifier,
@@ -112,7 +111,7 @@ internal fun QuadrantGrid(
 @Composable
 private fun QuadrantTile(
     quadrant: TodoQuadrant,
-    todos: List<TodoItem>,
+    todos: List<TodoUnit>,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -156,9 +155,9 @@ private fun QuadrantTile(
             )
             // 空时计数已是 0，不再补「这一格空着」同义句（ui-guidelines §2.3.1）。
             if (todos.isNotEmpty()) {
-                todos.take(2).forEach { todo ->
+                todos.take(2).forEach { unit ->
                     Text(
-                        text = todo.text,
+                        text = unit.matrixPreviewText(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -215,6 +214,13 @@ internal fun QuadrantFilterHeader(
             )
         }
     }
+}
+
+/** 矩阵摘要格里的预览文案：组卡显示组名（空则取首项），普通单条显示原文。 */
+private fun TodoUnit.matrixPreviewText(): String {
+    val title = title?.takeIf { it.isNotBlank() }
+    if (title != null) return title
+    return todos.firstOrNull()?.text.orEmpty()
 }
 
 /** 矩阵里的「已完成 N ›」：矩阵只放未完成，已完成回列表看。 */

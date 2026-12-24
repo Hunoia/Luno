@@ -22,7 +22,10 @@ import hunoia.luno.config.model.record
 import hunoia.luno.config.model.records.CalendarConflictPolicy
 import hunoia.luno.config.model.records.CalendarReminderMode
 import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoGroupRemoval
+import hunoia.luno.config.model.records.TodoGroupTemplate
 import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.system.BatteryHistory
 import hunoia.luno.config.model.system.BatterySample
@@ -367,6 +370,86 @@ object ConfigProvider {
 
     suspend fun clearDoneTodos() {
         updateTodoConfig { it.clearDone() }
+    }
+
+    /** 新建 / 更新待办组模板；新建时按上限拒绝，周期规则变化时重置自动生成锚点。 */
+    suspend fun upsertGroupTemplate(template: TodoGroupTemplate) {
+        val today = epochDayOf(System.currentTimeMillis())
+        updateTodoConfig { it.upsertGroupTemplate(template, today) }
+    }
+
+    suspend fun deleteGroupTemplate(id: String) {
+        updateTodoConfig { it.deleteGroupTemplate(id) }
+    }
+
+    suspend fun moveGroupTemplate(id: String, delta: Int) {
+        updateTodoConfig { it.moveGroupTemplate(id, delta) }
+    }
+
+    /** 手动把组模板一键实例化进待办；返回组实例 id（模板不存在 / 空模板返回 null）。 */
+    suspend fun addTodoGroup(templateId: String): String? {
+        val now = System.currentTimeMillis()
+        val runId = java.util.UUID.randomUUID().toString()
+        var added = false
+        updateTodoConfig { current ->
+            val template = current.groupTemplateById(templateId) ?: return@updateTodoConfig current
+            val next = current.addTodoGroup(template, runId, now)
+            added = next != current
+            next
+        }
+        return runId.takeIf { added }
+    }
+
+    /** 删除整张组卡，返回首项下标与被删子项（供撤销按原位插回）。 */
+    suspend fun deleteGroupRun(runId: String): TodoGroupRemoval {
+        var removal = TodoGroupRemoval(index = -1, items = emptyList())
+        updateTodoConfig { current ->
+            val (next, removed) = current.deleteGroupRun(runId)
+            removal = removed
+            next
+        }
+        return removal
+    }
+
+    /** 按原位插回一批待办（撤销整卡删除）。 */
+    suspend fun insertTodos(todos: List<TodoItem>, index: Int) {
+        updateTodoConfig { it.insertTodos(todos, index) }
+    }
+
+    /** 整组完成：返回本次由未完成变为完成的子项 id（撤销只恢复这些）。 */
+    suspend fun completeGroupRun(runId: String, completedAt: Long = System.currentTimeMillis()): List<String> {
+        var completedIds: List<String> = emptyList()
+        updateTodoConfig { current ->
+            val result = current.completeGroupRun(runId, completedAt)
+            completedIds = result.completedIds
+            result.config.pruneDone(System.currentTimeMillis(), current.doneRetentionDays)
+        }
+        return completedIds
+    }
+
+    /** 批量设置完成态（整组完成撤销 / 恢复未完成用），写后按保留天数惰性裁剪。 */
+    suspend fun setTodosDone(todoIds: Set<String>, done: Boolean) {
+        if (todoIds.isEmpty()) return
+        val now = System.currentTimeMillis()
+        updateTodoConfig { current ->
+            current.setTodosDone(todoIds, done, now).pruneDone(now, current.doneRetentionDays)
+        }
+    }
+
+    /**
+     * 周期组到期生成（原子读改写）：返回写入后的最新配置。
+     * 无到期模板时不产生写盘（结果与当前相等，DataStore 仍按 updateData 语义处理）。
+     */
+    suspend fun generateDueTodoGroups(todayEpochDay: Long, nowMillis: Long): TodoConfig {
+        val current = stores._todoConfig.data.first()
+        if (current.generateDueGroups(todayEpochDay, nowMillis) == current) return current
+        var result = current
+        updateTodoConfig { latest ->
+            val next = latest.generateDueGroups(todayEpochDay, nowMillis)
+            result = next
+            next
+        }
+        return result
     }
 
     /** 待办提醒镜像到系统日历：开关。 */

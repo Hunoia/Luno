@@ -63,21 +63,4 @@ class TodoQuadrantTest {
         assertEquals(today + 5, todo.effectiveDueDay)
         assertEquals(TodoQuadrant.Schedule, todoQuadrant(todo, today))
     }
-
-    @Test
-    fun `象限分组按固定序且不丢项`() {
-        val todos = listOf(
-            TodoItem(id = "a", priority = TodoPriority.High, dueDay = today),
-            TodoItem(id = "b", priority = TodoPriority.High, dueDay = today + 3),
-            TodoItem(id = "c", priority = TodoPriority.Low, dueDay = today - 2),
-            TodoItem(id = "d"),
-        )
-        val grouped = quadrantTodos(todos, today)
-        assertEquals(listOf("a"), grouped.getValue(TodoQuadrant.Do).map { it.id })
-        assertEquals(listOf("b"), grouped.getValue(TodoQuadrant.Schedule).map { it.id })
-        assertEquals(listOf("c"), grouped.getValue(TodoQuadrant.Delegate).map { it.id })
-        assertEquals(listOf("d"), grouped.getValue(TodoQuadrant.Drop).map { it.id })
-        assertEquals(TodoQuadrant.entries, grouped.keys.toList())
-        assertEquals(todos.size, grouped.values.sumOf { it.size })
-    }
 }

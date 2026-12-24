@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TodoSettingsScreen(
     onBack: () -> Unit,
+    onOpenGroups: () -> Unit = {},
 ) {
     val config by TodoCenter.todoConfig.collectAsStateWithLifecycle(initialValue = TodoCenter.latestTodoConfig())
     val context = LocalContext.current
@@ -213,6 +214,13 @@ fun TodoSettingsScreen(
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
+            section(title = stringResource(R.string.todo_settings_group_templates)) {
+                row(
+                    title = stringResource(R.string.todo_groups_title),
+                    subtitle = stringResource(R.string.todo_groups_entry_subtitle, config.groupTemplates.size),
+                    onClick = onOpenGroups,
+                )
+            }
             section(title = stringResource(R.string.todo_settings_group_notify)) {
                 row(
                     title = stringResource(R.string.todo_reminder_setting),

@@ -144,24 +144,24 @@ class TodoGroupingTest {
         )
     }
 
-    // ---------- showSectionHeaders ----------
+    // ---------- showUnitSectionHeaders ----------
 
     @Test
     fun `single urgency hides section headers`() {
-        val groups = groupPending(listOf(todo("a"), todo("b")), now, zone)
+        val groups = groupPendingUnits(listOf(todo("a"), todo("b")), now, zone)
         assertEquals(1, groups.size)
-        assertEquals(false, showSectionHeaders(groups))
+        assertEquals(false, showUnitSectionHeaders(groups))
     }
 
     @Test
     fun `two or more urgencies show section headers`() {
-        val groups = groupPending(
+        val groups = groupPendingUnits(
             listOf(todo("a"), todo("b", TodoReminder(today - 1, 0))),
             now,
             zone,
         )
         assertEquals(2, groups.size)
-        assertEquals(true, showSectionHeaders(groups))
+        assertEquals(true, showUnitSectionHeaders(groups))
     }
 
     // ---------- tone ----------

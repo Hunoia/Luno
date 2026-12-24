@@ -2,6 +2,7 @@ package hunoia.luno.records.reminder
 
 import android.content.Context
 import hunoia.luno.records.reminder.entry.EntryReminderScheduler
+import hunoia.luno.records.reminder.todo.TodoGroupScheduler
 import hunoia.luno.records.reminder.todo.TodoReminderScheduler
 
 /**
@@ -15,10 +16,12 @@ object RecordReminders {
     fun startObserving(context: Context) {
         EntryReminderScheduler.startObserving(context)
         TodoReminderScheduler.startObserving(context)
+        TodoGroupScheduler.startObserving(context)
     }
 
     fun rescheduleAll(context: Context) {
         EntryReminderScheduler.rescheduleAll(context)
+        TodoGroupScheduler.rescheduleAll(context)
         TodoReminderScheduler.rescheduleAll(context)
     }
 }

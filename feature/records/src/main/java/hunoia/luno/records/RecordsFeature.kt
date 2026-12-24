@@ -22,6 +22,7 @@ import hunoia.luno.records.record.EntryDetailScreen
 import hunoia.luno.records.record.EntryEditScreen
 import hunoia.luno.records.record.EntryListScreen
 import hunoia.luno.records.record.EntryReviewScreen
+import hunoia.luno.records.todo.TodoGroupsScreen
 import hunoia.luno.records.todo.TodoSettingsScreen
 import hunoia.luno.records.trend.TrendCompareScreen
 import java.time.YearMonth
@@ -116,7 +117,13 @@ object RecordsFeature : PageContributor, NavContributor {
             )
         }
         myComposable<TodoSettings> {
-            TodoSettingsScreen(onBack = { navController.popBackStack() })
+            TodoSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenGroups = { navController.navigate(TodoGroups) },
+            )
+        }
+        myComposable<TodoGroups> {
+            TodoGroupsScreen(onBack = { navController.popBackStack() })
         }
         myComposable<TrendCompare> {
             TrendCompareScreen(onBack = { navController.popBackStack() })

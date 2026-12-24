@@ -14,6 +14,11 @@
             android:name=".reminder.todo.TodoReminderReceiver"
             android:exported="false" />
 
+        <!-- 待办组周期生成：周期日 00:00 由 AlarmManager 触发。 -->
+        <receiver
+            android:name=".reminder.todo.TodoGroupReceiver"
+            android:exported="false" />
+
     </application>
 
 </manifest>

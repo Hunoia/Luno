@@ -39,8 +39,3 @@ fun todoQuadrant(todo: TodoItem, today: Long): TodoQuadrant = when {
     todo.isImportant() -> TodoQuadrant.Schedule
     else -> TodoQuadrant.Drop
 }
-
-/** 象限的固定展示序：Do → Schedule → Delegate → Drop。 */
-fun quadrantTodos(todos: List<TodoItem>, today: Long): Map<TodoQuadrant, List<TodoItem>> = TodoQuadrant.entries.associateWith { quadrant ->
-    todos.filter { todoQuadrant(it, today) == quadrant }
-}

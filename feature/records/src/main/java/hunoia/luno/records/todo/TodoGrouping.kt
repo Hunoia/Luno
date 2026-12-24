@@ -1,9 +1,11 @@
 package hunoia.luno.records.todo
 
 import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoQuadrant
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.config.model.records.TodoReminderLabelKind
 import hunoia.luno.config.model.records.label
+import hunoia.luno.config.model.records.todoQuadrant
 import java.time.Instant
 import java.time.ZoneId
 
@@ -93,10 +95,131 @@ fun groupPending(
 }
 
 /**
+ * 列表里的一张「卡」：普通单条待办（[runId] = null）或一张待办组卡（同 [runId] 的子项聚合）。
+ *
+ * 子项顺序已按展示序整理：未完成按紧迫度 / 提醒时刻在前，已完成划线项在后。
+ * 组卡按卡内最紧迫的未完成子项参与紧迫度分区 / 矩阵。
+ */
+data class TodoUnit(
+    val key: String,
+    val runId: String? = null,
+    val title: String? = null,
+    val todos: List<TodoItem>,
+) {
+    val isGroup: Boolean get() = runId != null
+
+    val pendingTodos: List<TodoItem> get() = todos.filterNot { it.done }
+
+    val doneTodos: List<TodoItem> get() = todos.filter { it.done }
+
+    val allDone: Boolean get() = todos.isNotEmpty() && todos.all { it.done }
+
+    val completedAt: Long? get() = todos.mapNotNull { it.completedAt }.maxOrNull()
+}
+
+/** 一组同紧迫度的卡（组卡 + 普通单条），保持展示序。 */
+data class TodoUnitGroup(
+    val urgency: TodoUrgency,
+    val units: List<TodoUnit>,
+)
+
+/**
+ * 列表投影：未完成卡按紧迫度分组（组序同 [TodoUrgency]）。
+ *
+ * - 同 [TodoItem.groupRunId] 的子项聚成一张组卡；只要卡里还有未完成子项就是未完成卡，
+ *   卡内已完成的子项也留在卡里（划线显示），不落进已完成区；
+ * - 组卡的分区 / 排序键取卡内最紧迫的未完成子项（[todoDisplayComparator] 最小者）；
+ * - 普通单条待办照旧；已完成组卡与已完成单条由 [doneTodoUnits] 给出。
+ */
+fun groupPendingUnits(
+    todos: List<TodoItem>,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<TodoUnitGroup> {
+    val comparator = todoDisplayComparator(nowMillis, zone)
+    data class Entry(val unit: TodoUnit, val urgency: TodoUrgency, val sortMillis: Long)
+
+    val entries = mutableListOf<Entry>()
+    todos
+        .filter { it.groupRunId != null }
+        .groupBy { it.groupRunId!! }
+        .forEach { (runId, items) ->
+            val pending = items.filterNot { it.done }
+            if (pending.isEmpty()) return@forEach
+            val sortedPending = pending.sortedWith(comparator)
+            val done = items.filter { it.done }.sortedBy { it.completedAt ?: Long.MAX_VALUE }
+            val representative = sortedPending.first()
+            entries += Entry(
+                unit = TodoUnit(
+                    key = "group:$runId",
+                    runId = runId,
+                    title = items.firstOrNull { !it.groupTitle.isNullOrBlank() }?.groupTitle.orEmpty(),
+                    todos = sortedPending + done,
+                ),
+                urgency = representative.urgency(nowMillis, zone),
+                sortMillis = representative.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE,
+            )
+        }
+    todos
+        .filter { it.groupRunId == null && !it.done }
+        .forEach { todo ->
+            entries += Entry(
+                unit = TodoUnit(key = "solo:${todo.id}", todos = listOf(todo)),
+                urgency = todo.urgency(nowMillis, zone),
+                sortMillis = todo.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE,
+            )
+        }
+    return TodoUrgency.entries.mapNotNull { urgency ->
+        val bucket = entries.filter { it.urgency == urgency }
+        if (bucket.isEmpty()) {
+            null
+        } else {
+            TodoUnitGroup(
+                urgency = urgency,
+                units = bucket.sortedBy { it.sortMillis }.map { it.unit },
+            )
+        }
+    }
+}
+
+/** 已完成区的卡：整卡全部完成的组卡 + 已完成的普通单条，按完成时刻倒序（刚完成在上）。 */
+fun doneTodoUnits(todos: List<TodoItem>): List<TodoUnit> {
+    val units = mutableListOf<TodoUnit>()
+    todos
+        .filter { it.groupRunId != null }
+        .groupBy { it.groupRunId!! }
+        .forEach { (runId, items) ->
+            if (items.isNotEmpty() && items.all { it.done }) {
+                units += TodoUnit(
+                    key = "group:$runId",
+                    runId = runId,
+                    title = items.firstOrNull { !it.groupTitle.isNullOrBlank() }?.groupTitle.orEmpty(),
+                    todos = items.sortedBy { it.completedAt ?: Long.MAX_VALUE },
+                )
+            }
+        }
+    todos
+        .filter { it.groupRunId == null && it.done }
+        .forEach { todo -> units += TodoUnit(key = "solo:${todo.id}", todos = listOf(todo)) }
+    return units.sortedByDescending { it.completedAt ?: Long.MIN_VALUE }
+}
+
+/** 组卡落入矩阵时的象限：按卡内最紧迫的未完成子项（没有则取首项）判定。 */
+fun todoUnitQuadrant(unit: TodoUnit, today: Long): TodoQuadrant {
+    val representative = unit.pendingTodos.firstOrNull() ?: unit.todos.first()
+    return todoQuadrant(representative, today)
+}
+
+/** 未完成卡按象限投影（矩阵页复用列表页算好的同一批卡）。 */
+fun quadrantTodoUnits(units: List<TodoUnit>, today: Long): Map<TodoQuadrant, List<TodoUnit>> = TodoQuadrant.entries.associateWith { quadrant ->
+    units.filter { todoUnitQuadrant(it, today) == quadrant }
+}
+
+/**
  * 未完成分区是否要画标题：只有一个非空分区时省掉标题。
  * 少量待办（例如全是无提醒）配一排分区头只会更吵；两个以上分区才需要「已过期 / 今天」的区分。
  */
-fun showSectionHeaders(groups: List<TodoGroup>): Boolean = groups.size > 1
+fun showUnitSectionHeaders(groups: List<TodoUnitGroup>): Boolean = groups.size > 1
 
 /**
  * 行内提醒的色调：过期 = error，今天/明天 = 主色，其它未来日期 = 中性。

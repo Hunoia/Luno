@@ -165,7 +165,7 @@ fun TodoEditDialog(
                             reminder = targetReminder,
                             priority = priority,
                             dueDay = targetDue,
-                            repeat = repeat,
+                            repeat = if (existing?.groupRunId == null) repeat else null,
                         ),
                     )
                 } else {
@@ -175,7 +175,7 @@ fun TodoEditDialog(
                             reminder = targetReminder,
                             priority = priority,
                             dueDay = targetDue,
-                            repeat = repeat,
+                            repeat = if (existing.groupRunId == null) repeat else existing.repeat,
                         ),
                     )
                 }
@@ -278,36 +278,39 @@ fun TodoEditDialog(
                 priority = if (priority == TodoPriority.High) TodoPriority.Low else TodoPriority.High
             },
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinInteractiveSize),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RecordOptionEntry(
-                imageVector = LunoIcons.Repeat.vector,
-                label = repeat?.let { todoRepeatLabel(it) },
-                expanded = repeatState.expanded,
-                active = repeat != null || repeatState.expanded,
-                labelColor = MaterialTheme.colorScheme.onSurface,
-                onClick = { toggleRepeat() },
-                onClickLabel = stringResource(
-                    when {
-                        repeatState.expanded -> R.string.todo_repeat_collapse
-                        repeat == null -> R.string.todo_repeat_add
-                        else -> R.string.todo_repeat_edit
-                    },
-                ),
-                onClear = if (repeat != null) ({ repeatState.raw = "" }) else null,
-                clearLabel = if (repeat != null) stringResource(R.string.todo_repeat_clear) else null,
-            )
-        }
-        if (repeatState.expanded) {
-            TodoRepeatEditor(
-                repeat = repeat,
-                defaultDayOfMonth = todayDayOfMonth,
-                onSelect = { repeatState.raw = encodeTodoRepeat(it) },
-            )
+        // 组内子项不支持单条 repeat（避免与组周期叠加出重复），组卡派生的待办隐藏重复入口。
+        if (existing?.groupRunId == null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinInteractiveSize),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RecordOptionEntry(
+                    imageVector = LunoIcons.Repeat.vector,
+                    label = repeat?.let { todoRepeatLabel(it) },
+                    expanded = repeatState.expanded,
+                    active = repeat != null || repeatState.expanded,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    onClick = { toggleRepeat() },
+                    onClickLabel = stringResource(
+                        when {
+                            repeatState.expanded -> R.string.todo_repeat_collapse
+                            repeat == null -> R.string.todo_repeat_add
+                            else -> R.string.todo_repeat_edit
+                        },
+                    ),
+                    onClear = if (repeat != null) ({ repeatState.raw = "" }) else null,
+                    clearLabel = if (repeat != null) stringResource(R.string.todo_repeat_clear) else null,
+                )
+            }
+            if (repeatState.expanded) {
+                TodoRepeatEditor(
+                    repeat = repeat,
+                    defaultDayOfMonth = todayDayOfMonth,
+                    onSelect = { repeatState.raw = encodeTodoRepeat(it) },
+                )
+            }
         }
         // 展开 / 收起：滚轮留在原卡里，主操作行始终是底部的取消 / 保存。
         if (dueExpanded) {
@@ -408,7 +411,7 @@ private fun decodeTodoRepeat(raw: String): TodoRepeat? = when {
 /** 重复规则内联编辑：类型预设 + 每周选星期 / 每月选日；点选即生效，底部保存提交。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TodoRepeatEditor(
+internal fun TodoRepeatEditor(
     repeat: TodoRepeat?,
     defaultDayOfMonth: Int,
     onSelect: (TodoRepeat?) -> Unit,

@@ -44,6 +44,11 @@ data object EntryReview
 @Serializable
 data object TodoSettings
 
+/** 待办组管理：新建 / 编辑 / 删除 / 排序与周期规则。 */
+@Keep
+@Serializable
+data object TodoGroups
+
 /** 多记录项 / 字段对比：归一化叠加 + 相关性。 */
 @Keep
 @Serializable
