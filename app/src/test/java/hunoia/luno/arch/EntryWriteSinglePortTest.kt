@@ -29,7 +29,7 @@ class EntryWriteSinglePortTest {
         "feature/records/src/main/java/hunoia/luno/records/RecordCenterScreen.kt",
         "feature/records/src/main/java/hunoia/luno/records/record/EntryListContent.kt",
         "feature/records/src/main/java/hunoia/luno/records/record/EntryDetailScreen.kt",
-        "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderReceiver.kt",
+        "feature/records/src/main/java/hunoia/luno/records/reminder/entry/EntryReminderReceiver.kt",
         "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalEntryWidget.kt",
         "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalEntryHeatmapWidget.kt",
         "feature/widget/src/main/java/hunoia/luno/widget/WidgetConfirmDialogActivity.kt",

@@ -38,11 +38,11 @@ enum class ThemeColorKey {
 }
 
 /**
- * 一次颜色选择的完整快照：来源 + 主题角色 + 自定义 ARGB。
+ * 一次颜色选择：来源 + 主题角色 + 自定义 ARGB。
  *
  * 只做数据载体，不依赖 Compose；渲染端用 `ColorSpec.toColor(ColorScheme)` 解析。
- * [customColor] 即使 [source] 为 [ColorSource.Theme] 也会存一份解析快照，
- * 供旧版本 app / 备份恢复时回退使用。
+ * [customColor] 只在 [source] 为 [ColorSource.Custom] 时有意义；主题色来源存 0，
+ * 渲染端按 [themeKey] 实时解析。
  */
 @Serializable
 @Keep

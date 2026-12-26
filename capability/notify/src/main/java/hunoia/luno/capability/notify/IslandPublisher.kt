@@ -299,10 +299,6 @@ internal class IslandPublisher(
         const val BASE_INFO_TYPE = IslandPayloadBuilder.BASE_INFO_TYPE
         const val HINT_TYPE_TEXT = IslandPayloadBuilder.HINT_TYPE_TEXT
 
-        /** `hintInfo.actionInfo.actionIntentType`：1 = 拉起 Activity，2 = 发广播。 */
-        const val ACTION_INTENT_TYPE_ACTIVITY = 1
-        const val ACTION_INTENT_TYPE_BROADCAST = 2
-
         const val DEFAULT_PROGRESS_COLOR = IslandPayloadBuilder.DEFAULT_PROGRESS_COLOR
         const val DEFAULT_PROGRESS_UNREACH_COLOR = IslandPayloadBuilder.DEFAULT_PROGRESS_UNREACH_COLOR
     }

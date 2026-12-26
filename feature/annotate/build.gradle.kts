@@ -26,7 +26,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.material3)
-    implementation(libs.material.icons.extended)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.core.ktx)
     // 主体分割：LiteRT 推理（GPU 优先、CPU 兜底）。

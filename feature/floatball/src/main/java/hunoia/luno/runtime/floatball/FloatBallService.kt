@@ -88,7 +88,6 @@ import hunoia.luno.runtime.floatball.inbox.capsuleEnabled
 import hunoia.luno.runtime.floatball.inbox.capsuleView
 import hunoia.luno.runtime.floatball.inbox.hasBuiltInSceneLink
 import hunoia.luno.runtime.floatball.inbox.hasSceneItems
-import hunoia.luno.runtime.floatball.inbox.normalizeBlockedPackage
 import hunoia.luno.runtime.floatball.inbox.previewCapsuleAlert
 import hunoia.luno.runtime.floatball.inbox.stableHash
 import hunoia.luno.runtime.floatball.inbox.usedSceneRuleUrls
@@ -402,7 +401,6 @@ class FloatBallService :
             this,
             onImeLiftChanged = { updateBubbleAnchors() },
             onImeInsetsHint = { ime.onInsetsHinted() },
-            idleDescription = getString(R.string.float_ball),
         ).apply {
             onTap = { onBallTapped() }
             onLongPress = { onBallLongPressed() }
@@ -744,7 +742,6 @@ class FloatBallService :
                     // 黑名单新增 → 清掉这些应用已在队列 / 屏上的通知（否则拉黑正在弹的 App 看起来无效）。
                     val blocklist = newSettings.notificationCapsule.blocklist
                     addedBlockedPackages(lastNotificationBlocklist, blocklist)
-                        .map(::normalizeBlockedPackage)
                         .forEach(notificationSlot::removeNotificationsOfPackage)
                     lastNotificationBlocklist = blocklist.toSet()
                     visibilitySettings = config.buttonVisibility
@@ -1516,7 +1513,7 @@ class FloatBallService :
         if (isScreenLocked()) return
         // 通知胶囊只管「未命中的普通通知」；规则读不读通知是另一个轴（notificationReadEnabled）。
         if (!settings.notificationCapsule.enabled && !recognition.notificationReadEnabled) return
-        // 黑名单同时屏蔽通知胶囊和该应用的规则结果（按裸包名匹配，兼容历史 `pkg#uid`）。
+        // 黑名单同时屏蔽通知胶囊和该应用的规则结果（按裸包名匹配）。
         if (blocklistBlocks(settings.notificationCapsule.blocklist, pulse.packageName)) return
         // 只弹「通知栏里真的能看到」的普通通知；实时通知（媒体 / 进度 / 常驻）不接管：
         // 不进胶囊、也不隐藏，留在系统通知栏。这是固定口径，没有开关。

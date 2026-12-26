@@ -48,12 +48,6 @@ object InternalWidgetIds {
     /** 代办列表：未完成项可勾选 + 未完成数（无 params）。 */
     const val TODO = "internal.todo"
 
-    /** 旧 id：已保存的面板配置继续渲染（映射到统一记录项部件），选择页不再露出。 */
-    const val HABIT_HISTORY = "internal.habitHistory"
-
-    /** 旧 id：同 [HABIT_HISTORY]，已保存的记数部件继续渲染。 */
-    const val TREND = "internal.trend"
-
     /** 资源监控：系统内存/CPU + 各应用进程级占用列表（无 params）。 */
     const val SYS_MONITOR = "internal.sysMonitor"
 

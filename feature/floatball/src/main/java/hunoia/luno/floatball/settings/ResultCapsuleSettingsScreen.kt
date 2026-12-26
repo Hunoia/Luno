@@ -131,7 +131,7 @@ fun ResultCapsuleSettingsScreen(
                         update {
                             it.copy(
                                 resultCapsule = it.resultCapsule.copy(
-                                    ballColor = selection.toColorSpec(scheme),
+                                    ballColor = selection.toColorSpec(),
                                 ),
                             )
                         }
@@ -154,7 +154,7 @@ fun ResultCapsuleSettingsScreen(
                         update {
                             it.copy(
                                 resultCapsule = it.resultCapsule.copy(
-                                    backgroundColor = selection.toColorSpec(scheme),
+                                    backgroundColor = selection.toColorSpec(),
                                 ),
                             )
                         }

@@ -45,17 +45,6 @@ object FlashlightController {
         }
 
     /**
-     * 设备是否存在摄像头（宽松检查，避免 CameraService 瞬态故障导致误报「设备不支持」；
-     * 是否有闪光灯由 [hasTorchUnit] 精确判断，失败统一落到 [toggle] 尝试重试）。
-     */
-    fun isSupported(context: Context): Boolean = try {
-        val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        manager.cameraIdList.isNotEmpty()
-    } catch (_: Exception) {
-        false
-    }
-
-    /**
      * 是否存在支持闪光灯的摄像头。
      *
      * - 任一相机明确 `FLASH_INFO_AVAILABLE` → true；

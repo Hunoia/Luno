@@ -815,7 +815,7 @@ private fun LayerColorsSection(
                 val spec = if (selection == defaultSelection) {
                     null
                 } else {
-                    selection.toColorSpec(scheme)
+                    selection.toColorSpec()
                 }
                 onChange(
                     ui.withLayerColors(

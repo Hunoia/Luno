@@ -3,10 +3,8 @@ package hunoia.luno.runtime.floatball
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewPropertyAnimator
@@ -15,7 +13,6 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -49,8 +45,6 @@ import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.TextIcon
-import hunoia.luno.floatball.R
-import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.ui.component.CustomBallIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actions.actionIcon
@@ -59,7 +53,6 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.MotionPress
 import hunoia.luno.ui.theme.MotionSettle
-import hunoia.luno.ui.theme.appColorScheme
 import hunoia.luno.ui.theme.motionMillis
 import hunoia.luno.ui.theme.toMarkColor
 import java.io.File
@@ -79,17 +72,12 @@ class FloatBallWindow(
     private val onImeInsetsHint: (Int) -> Unit = {},
     /** 内容球固定图标（通知球 / 结果球）；null = 按单击动作的图标。 */
     private val fixedIcon: Any? = null,
-    /** 无徽标时的内容描述；null = 智能球文案。 */
-    private val idleDescription: String? = null,
-    /** 有未读时的内容描述生成器；null = 智能球未读文案。 */
-    private val badgeDescription: ((Int) -> String)? = null,
 ) {
     private val wm: WindowManager get() = context.windowManager()
 
     private var view: View? = null
     private var rootView: FrameLayout? = null
     private var composeView: ComposeView? = null
-    private var badgeView: TextView? = null
     private var ballPx = 0
 
     /** Compose 会读取动作图标 / 颜色：必须是快照状态，否则配置更新不重组。 */
@@ -196,10 +184,7 @@ class FloatBallWindow(
     private var pendingTransferLanded: (() -> Unit)? = null
 
     /** 气泡在屏期间抑制静置变暗/半出屏，避免气泡锚点与球之间留白。 */
-    private var idleSuppressed = false
-
     /** 胶囊展开期间球窗整体隐去：胶囊从球的位置原地长出，视觉上仍是同一个物体。 */
-    private var capsuleActive = false
 
     /** 隐藏路径置位：抑制 arbiter.cancel 经 onPressChanged 触发的 applyVisual。 */
     private var visualSuppressed = false
@@ -299,62 +284,12 @@ class FloatBallWindow(
         return BubbleAnchor(left, top, left + ballPx, top + ballPx)
     }
 
-    /** 球上徽标：只在气泡隐藏时显示；[badge] 为 null / 不可见时清空。 */
-    internal fun setBadge(badge: BadgeState?) {
-        val tv = badgeView ?: return
-        if (badge == null || !badge.visible) {
-            tv.visibility = View.GONE
-            view?.contentDescription =
-                idleDescription ?: context.getString(R.string.smart_ball_content_desc)
-            return
-        }
-        val label = when {
-            badge.showPinOnly -> "📌"
-            else -> badge.countLabel?.let { if (it.length > 2) "99+" else it } ?: "📌"
-        }
-        tv.text = label
-        tv.visibility = View.VISIBLE
-        val total = badge.unpinnedCount + badge.pinnedCount
-        val description = when {
-            badgeDescription != null -> badgeDescription.invoke(total)
-            badge.showPinOnly -> context.getString(R.string.smart_ball_pinned_only)
-            else -> context.resources.getQuantityString(R.plurals.smart_ball_unread, total, total)
-        }
-        view?.contentDescription = description
-        updateBadgeGravity()
-    }
-
     /** 建窗口。false = 没建起来（未授权 / 系统拒绝）。 */
     fun attach(): Boolean {
         if (view != null) return true
         ballPx = sizePx(settings)
-        val scheme = appColorScheme(context)
-        val badge = TextView(context).apply {
-            setTextColor(scheme.onError.toArgb())
-            textSize = 9f
-            gravity = Gravity.CENTER
-            setPadding(dp(4), 0, dp(4), 0)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(scheme.error.toArgb())
-            }
-            visibility = View.GONE
-            isClickable = false
-            isFocusable = false
-        }
         // RESUMED：球图标/颜色由快照状态驱动，CREATED 下重组不会上屏。
         val (compose, root) = FloatBallLifecycleOwner.createWindowRoot(context) { BallContent() }
-        root.addView(
-            badge,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                dp(17),
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                topMargin = dp(1)
-                marginStart = dp(1)
-            },
-        )
         root.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -390,7 +325,6 @@ class FloatBallWindow(
         view = root
         rootView = root
         composeView = compose
-        badgeView = badge
         // attach 当下 rootWindowInsets 必然为空：等下一次遍历再补一次 best-effort，
         // 主路径是上面的 insets 监听。
         root.post { applySystemInsets() }
@@ -442,12 +376,9 @@ class FloatBallWindow(
         lockHidden = false
         panelHidden = false
         visuallyHidden = false
-        capsuleActive = false
-        idleSuppressed = false
         view = null
         rootView = null
         composeView = null
-        badgeView = null
         if (current == null) return
         if (!animated) {
             context.removeWindow(current)
@@ -492,7 +423,7 @@ class FloatBallWindow(
 
     private fun applyHiddenFlags() {
         val current = view ?: return
-        val hidden = lockHidden || panelHidden || capsuleActive
+        val hidden = lockHidden || panelHidden
         if (hidden == visuallyHidden) return
         visuallyHidden = hidden
         if (hidden) {
@@ -783,21 +714,6 @@ class FloatBallWindow(
     /** 隐形结算后尚未落窗：回场动画置 alpha=0 后消费。 */
     private var transferPendingLayout = false
 
-    /** 气泡在屏时保持球的完整姿态（B 方案不采用）：显示/收起气泡时由 Service 调用。 */
-    fun setIdleSuppressed(suppressed: Boolean) {
-        if (idleSuppressed == suppressed) return
-        idleSuppressed = suppressed
-        if (suppressed) cancelIdle() else scheduleIdle()
-    }
-
-    /** 胶囊展开/收起：展开时球窗淡出并不可点，收起后恢复。 */
-    fun setCapsuleActive(active: Boolean) {
-        if (capsuleActive == active) return
-        capsuleActive = active
-        applyHiddenFlags()
-        if (active) cancelIdle() else scheduleIdle()
-    }
-
     /** 主球当前是否在屏左半（按窗口实位、球心判，与静置外移方向同口径）。 */
     fun isOnLeft(): Boolean = BallPlacement.isOnLeft(posX, screenWidthPx, ballPx)
 
@@ -827,9 +743,6 @@ class FloatBallWindow(
         target.translationX = if (idled) idleShiftPx() else 0f
     }
 
-    /** 主球窗实测的 LP 原点（屏幕 y）：胶囊窗复用它，避免两窗各自测量产生偏差。 */
-    fun lpOriginYPx(): Int = lpOriginY
-
     private fun settleToEdge(targetX: Float) {
         val fromX = posX
         if (kotlin.math.abs(targetX - fromX) < 0.5f) return
@@ -858,13 +771,6 @@ class FloatBallWindow(
     private fun scheduleIdle() {
         idleRunnable?.let(handler::removeCallbacks)
         idleRunnable = null
-        if (idleSuppressed || capsuleActive) {
-            if (idled) {
-                idled = false
-                applyVisual()
-            }
-            return
-        }
         val delay = settings.idleDimDelayMs
         if (delay <= 0L) {
             if (idled) {
@@ -903,7 +809,6 @@ class FloatBallWindow(
 
     /** 当前该有的不透明度：软隐藏/胶囊态全隐，静置半暗，否则全亮。 */
     private fun visualAlpha(): Float = when {
-        capsuleActive -> 0f
         visuallyHidden -> 0f
         idled -> FloatBallDefaults.IdleDimAlpha
         else -> 1f
@@ -974,17 +879,6 @@ class FloatBallWindow(
         // 显示位置 = 基准 − 让位，但不越过 LP 原点。
         val displayY = max(lpOriginY.toFloat(), posY - imeLiftPx)
         writeBallPosition(current, wm, posX, displayY, lpOriginY)
-        updateBadgeGravity()
-    }
-
-    private fun updateBadgeGravity() {
-        val tv = badgeView ?: return
-        val lp = tv.layoutParams as? FrameLayout.LayoutParams ?: return
-        val gravity = Gravity.TOP or if (isOnLeft()) Gravity.END else Gravity.START
-        if (lp.gravity != gravity) {
-            lp.gravity = gravity
-            tv.layoutParams = lp
-        }
     }
 
     private fun dp(value: Int): Int = DensityProvider.dp2px(value)

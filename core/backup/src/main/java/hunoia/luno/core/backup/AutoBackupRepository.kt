@@ -18,16 +18,10 @@ import hunoia.luno.core.LunoLog as Log
  * 为什么用子目录：文件名支持用户自定义模板（完全自由），无法再靠文件名前缀识别"这是我们的
  * 文件"。把备份集中到受管子目录 `LunoBackup/` 后，只管理该目录内的 `*.zip` 即可，既支持自由
  * 命名，也绝不会误删用户放在同一父目录里的其它文件。
- *
- * 老版本把 `luno-backup-*.zip` 直接写在所选目录根部：[listBackups] 仍会**只读**列出它们
- * （可恢复），但清理只发生在受管子目录内，绝不会自动删这些老文件。
  */
 object AutoBackupRepository {
     /** 受管子目录名（所选目录 / LunoBackup / *.zip）。 */
     const val SUBFOLDER = "LunoBackup"
-
-    /** 旧版自动备份文件名前缀（仅用于识别根部历史文件，只读列出，不清理）。 */
-    const val FILE_PREFIX = "luno-backup-"
 
     const val ZIP_MIME = "application/zip"
 
@@ -65,22 +59,6 @@ object AutoBackupRepository {
         val failure: Failure,
         cause: Throwable? = null,
     ) : Exception("auto backup failed: $failure", cause)
-
-    /** `luno-backup-<yyyyMMdd>-<HHmmss>[-序号].zip` 这类旧命名的历史文件；只读列出用。 */
-    internal fun isLegacyAutoBackupName(name: String): Boolean {
-        if (!name.startsWith(FILE_PREFIX) || !name.endsWith(".zip")) return false
-        val stamp = name.removePrefix(FILE_PREFIX).removeSuffix(".zip")
-        val parts = stamp.split("-")
-        if (parts.size != 2 && parts.size != 3) return false
-        val (date, time) = parts
-        if (date.length != 8 || time.length != 6) return false
-        if (!date.all { it.isDigit() } || !time.all { it.isDigit() }) return false
-        if (parts.size == 3) {
-            val sequence = parts[2]
-            if (sequence.isEmpty() || !sequence.all { it.isDigit() }) return false
-        }
-        return true
-    }
 
     /** 按模板生成一个（尚未去重的）文件名，含 `.zip`。 */
     fun newDisplayName(
@@ -169,8 +147,7 @@ object AutoBackupRepository {
     /**
      * 目录里的自动备份列表（新 → 旧）。
      *
-     * 优先列受管子目录里的文件；再补上根部旧命名（`luno-backup-*.zip`）的历史文件（只读，
-     * [AutoBackupFile.isLegacy] = true）。用于子页「从自动备份恢复」。
+     * 只列受管子目录里的 `*.zip`；用于子页「从自动备份恢复」。
      */
     fun listBackups(
         context: Context,
@@ -183,14 +160,9 @@ object AutoBackupRepository {
             childDocs(context, treeUri, subDocId)
                 .filter { it.isFile && it.name.endsWith(".zip", ignoreCase = true) }
                 .forEach {
-                    result += AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs, isLegacy = false)
+                    result += AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs)
                 }
         }
-        childDocs(context, treeUri, rootDocumentId(treeUri))
-            .filter { it.isFile && isLegacyAutoBackupName(it.name) }
-            .forEach {
-                result += AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs, isLegacy = true)
-            }
         return result.sortedWith(
             compareByDescending<AutoBackupFile> { it.lastModifiedMs }
                 .thenByDescending { it.name },
@@ -459,12 +431,10 @@ object AutoBackupRepository {
 
 /** 目录里的一份自动备份。 */
 data class AutoBackupFile(
-    /** 文件名（受管子目录里的自由命名 zip，或根部旧 `luno-backup-*.zip`）。 */
+    /** 文件名（受管子目录里的自由命名 zip）。 */
     val name: String,
     /** tree 派生的 document URI（`content://…/tree/<id>/document/<docId>`）：可直接交给 precheck / restore。 */
     val uri: Uri,
     /** provider 报告的最后修改时刻（epoch ms）；拿不到为 0。 */
     val lastModifiedMs: Long,
-    /** 是否为旧版写在目录根部、仅只读列出的历史备份。 */
-    val isLegacy: Boolean = false,
 )

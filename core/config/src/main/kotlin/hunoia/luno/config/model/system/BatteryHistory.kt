@@ -68,45 +68,6 @@ data class BatteryHistory(
 ) {
     /** 最近一条；没有采样时为 null。 */
     val latest: BatterySample? get() = samples.lastOrNull()
-
-    /**
-     * 取 [sinceMillis] 之后的采样，用于曲线的时间范围裁剪。
-     * 时间升序由 [appended] 保证，这里只按时间过滤，不重排。
-     */
-    fun since(sinceMillis: Long): List<BatterySample> = samples.filter { it.atMillis >= sinceMillis }
-
-    /**
-     * 从采样里反推最近一段放电会话，供**旧版本升级 / 备份重置后没有持久化 [session]** 的历史使用。
-     *
-     * 规则与 [appended] 的迁移判据一致：从最后一条放电采样往前，遇到充电 / 充满停止；
-     * 遇到相邻放电采样电量明显升高（充电期间服务没起来）也停止——那是一个没被观测到的充电边界。
-     * 持久化的 [session] 永远优先，本函数只做兜底，不写回。
-     */
-    fun derivedSession(): ChargeSession? {
-        val end = samples.indexOfLast { it.status == BatteryPowerStatus.DISCHARGING }
-        if (end < 0) return null
-        var start = end
-        while (start > 0) {
-            val previous = samples[start - 1]
-            val current = samples[start]
-            when {
-                previous.status == BatteryPowerStatus.CHARGING ||
-                    previous.status == BatteryPowerStatus.FULL -> break
-
-                previous.status == BatteryPowerStatus.DISCHARGING &&
-                    current.levelPct > previous.levelPct + 1 -> break
-
-                previous.status == BatteryPowerStatus.DISCHARGING ||
-                    previous.status == BatteryPowerStatus.UNKNOWN -> start--
-
-                else -> break
-            }
-        }
-        val first = samples.subList(start, end + 1)
-            .firstOrNull { it.status == BatteryPowerStatus.DISCHARGING }
-            ?: return null
-        return ChargeSession(first.atMillis, first.levelPct)
-    }
 }
 
 /** 历史保留窗口：7 天。 */

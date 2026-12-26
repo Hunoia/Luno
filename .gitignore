@@ -17,6 +17,7 @@ core.*
 .workbuddy/
 .zcode/
 .vscode/
+.trae/
 
 # Nix / direnv
 .direnv/

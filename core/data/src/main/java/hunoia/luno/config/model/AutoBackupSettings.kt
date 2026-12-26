@@ -83,8 +83,8 @@ data class AutoBackupSettings(
 
         const val MAX_KEEP_COUNT = 30
 
-        /** 自动备份默认文件名（保留旧版可读的 `luno-backup-` 前缀，便于用户辨认）。 */
-        const val DEFAULT_AUTO_FILE_NAME_TEMPLATE = "luno-backup-{yyyy}{MM}{dd}-{HH}{mm}{ss}"
+        /** 自动备份默认文件名。 */
+        const val DEFAULT_AUTO_FILE_NAME_TEMPLATE = "luno_{yyyy}{MM}{dd}-{HH}{mm}{ss}"
 
         /** 手动备份默认文件名，含应用名，贴近旧版 `应用名_时间.zip` 观感。 */
         const val DEFAULT_MANUAL_FILE_NAME_TEMPLATE = "{name}_{yyyy}{MM}{dd}_{HH}{mm}{ss}"

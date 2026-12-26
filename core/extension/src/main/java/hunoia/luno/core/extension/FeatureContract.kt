@@ -99,9 +99,6 @@ sealed interface PageTarget {
 
     /** 类型安全路由对象，由所属模块自行声明并标注序列化。 */
     data class Route(val route: Any) : PageTarget
-
-    /** 模块自定义打开方式，`:app` 按 key 注册 opener。 */
-    data class Custom(val key: String) : PageTarget
 }
 
 interface PageContributor : FeatureContributor {

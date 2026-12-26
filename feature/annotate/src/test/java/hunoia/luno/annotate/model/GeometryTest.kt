@@ -18,8 +18,7 @@ class GeometryTest {
         assertEquals(2f, fit.scale, 0.001f)
         assertEquals(0f, fit.offsetX, 0.001f)
         assertEquals(50f, fit.offsetY, 0.001f)
-        assertEquals(200f, fit.drawnWidth, 0.001f)
-        assertEquals(100f, fit.drawnHeight, 0.001f)
+        assertEquals(PxRect(0f, 50f, 200f, 150f), fit.imageRectToView(PxRect(0f, 0f, 100f, 50f)))
     }
 
     @Test
@@ -49,7 +48,6 @@ class GeometryTest {
     @Test
     fun `rect normalizes reversed drags`() {
         val reversed = PxRect(100f, 200f, 40f, 50f)
-        assertTrue(reversed.isReversed)
         assertEquals(PxRect(40f, 50f, 100f, 200f), reversed.normalized())
     }
 

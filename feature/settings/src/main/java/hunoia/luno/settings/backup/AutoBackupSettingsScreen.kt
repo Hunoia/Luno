@@ -174,7 +174,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
 
                     TreeAction.ENABLE_UPGRADE -> {
                         facades.backup.adoptAutoBackupTree(context, uri, false)
-                        facades.backup.setAutoBackupOnUpgrade(context, true)
+                        facades.backup.setAutoBackupOnUpgrade(true)
                     }
                 }
             }.onFailure {
@@ -292,7 +292,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                                 treeAction = TreeAction.ENABLE_UPGRADE
                                 treePicker.launch(null)
                             } else {
-                                facades.backup.setAutoBackupOnUpgrade(context, want)
+                                facades.backup.setAutoBackupOnUpgrade(want)
                             }
                         }
                     },
@@ -482,10 +482,10 @@ private fun backupSubtitle(
     file: AutoBackupFile,
     upgradeName: String?,
 ): String {
-    val tag = when {
-        file.isLegacy -> stringResource(R.string.auto_backup_tag_legacy)
-        upgradeName != null && file.name == upgradeName -> stringResource(R.string.auto_backup_tag_upgrade)
-        else -> stringResource(R.string.auto_backup_tag_auto)
+    val tag = if (upgradeName != null && file.name == upgradeName) {
+        stringResource(R.string.auto_backup_tag_upgrade)
+    } else {
+        stringResource(R.string.auto_backup_tag_auto)
     }
     val date = if (file.lastModifiedMs > 0) formatShortTime(file.lastModifiedMs) else ""
     return if (date.isNotEmpty()) "$date · $tag" else tag

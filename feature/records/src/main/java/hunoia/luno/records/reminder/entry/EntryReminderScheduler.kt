@@ -15,7 +15,6 @@ import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.reminder.ReminderAlarms
 import hunoia.luno.records.reminder.ReminderEngine
-import hunoia.luno.records.reminder.habit.HabitReminderReceiver
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -33,40 +32,33 @@ import java.time.ZoneId
  * - 补弹：当天最近一个已过的提醒槽仍未完成时立即补弹一次；同一记录项同一天同一槽只补一次
  *   （落盘 lastNotifiedDay / lastNotifiedSlot）。
  * - 跨日：每天 0 点统一收起昨天的在屏通知，再按新的一天重排，常驻通知不跨天。
- *
- * 升级安全不变量（不得改）：[PREFS_NAME] / 各 key、[ACTION_REMINDER] 等 action 字符串、
- * 通知 id 种子 [NOTIFICATION_MAGIC]、请求码种子 [REQUEST_MAGIC]、已注册接收器类名
- * （见 `feature/records/AndroidManifest.xml` 的 [HabitReminderReceiver]）。
  */
 object EntryReminderScheduler {
 
-    const val ACTION_REMINDER = "hunoia.luno.action.HABIT_REMINDER"
+    const val ACTION_REMINDER = "hunoia.luno.action.ENTRY_REMINDER"
 
     /** 通知 / 岛上的「+1」：给当天进度加一次（幂等）。 */
-    const val ACTION_MARK_DONE = "hunoia.luno.action.HABIT_REMINDER_DONE"
+    const val ACTION_MARK_DONE = "hunoia.luno.action.ENTRY_REMINDER_DONE"
 
     /** 通知 / 岛上的「推迟」请求：收起当前提醒，并在 N 分钟后重弹（N 来自记录项设置）。 */
-    const val ACTION_SNOOZE = "hunoia.luno.action.HABIT_REMINDER_SNOOZE"
+    const val ACTION_SNOOZE = "hunoia.luno.action.ENTRY_REMINDER_SNOOZE"
 
     /** 推迟到点：重算状态后重弹（已完成 / 休整日不再弹）。 */
-    const val ACTION_SNOOZE_FIRE = "hunoia.luno.action.HABIT_REMINDER_SNOOZE_FIRE"
+    const val ACTION_SNOOZE_FIRE = "hunoia.luno.action.ENTRY_REMINDER_SNOOZE_FIRE"
 
     /** 每日 0 点：收起前一天仍在屏的提醒，避免常驻通知跨到第二天。 */
-    const val ACTION_EXPIRE = "hunoia.luno.action.HABIT_REMINDER_EXPIRE"
-    const val EXTRA_ENTRY_ID = "hunoia.luno.extra.HABIT_REMINDER_ID"
-    const val EXTRA_DAY = "hunoia.luno.extra.HABIT_REMINDER_DAY"
-    const val EXTRA_SNOOZE_MINUTES = "hunoia.luno.extra.HABIT_REMINDER_SNOOZE_MINUTES"
+    const val ACTION_EXPIRE = "hunoia.luno.action.ENTRY_REMINDER_EXPIRE"
+    const val EXTRA_ENTRY_ID = "hunoia.luno.extra.ENTRY_REMINDER_ID"
+    const val EXTRA_DAY = "hunoia.luno.extra.ENTRY_REMINDER_DAY"
+    const val EXTRA_SNOOZE_MINUTES = "hunoia.luno.extra.ENTRY_REMINDER_SNOOZE_MINUTES"
 
     /** 提醒时间槽（当天分钟数）；「+1」/ 推迟 / 补弹都带上它，便于判断「更晚的槽是否已弹过」。 */
-    const val EXTRA_SLOT = "hunoia.luno.extra.HABIT_REMINDER_SLOT"
+    const val EXTRA_SLOT = "hunoia.luno.extra.ENTRY_REMINDER_SLOT"
 
     /** 与通知 id 同源的请求码种子（"HABT"）；与 entryId + 槽位异或避免跨记录项 / 跨槽碰撞。 */
     private const val REQUEST_MAGIC = 0x48414254
 
-    /**
-     * 通知 id 单独用另一套种子（"HBRT"）：早期版本按闹钟请求码发通知，那个 id 可能被
-     * 「固定通知隐藏」snooze 过（系统会静默一年且重新 post 不会解除）。换 id 可绕过旧 snooze。
-     */
+    /** 通知 id 种子（"HBRT"），与闹钟请求码分离，避免两类身份互相碰撞。 */
     private const val NOTIFICATION_MAGIC = 0x48425254
 
     /** 跨日收口闹钟的固定请求码（"HABE"），与记录项请求码空间错开。 */
@@ -79,8 +71,8 @@ object EntryReminderScheduler {
     private const val CATCH_UP_DELAY_MS = 500L
 
     /** 记录上次参与调度的记录项 id：删记录项后配置里查不到它，只能靠差集取消残留闹钟 / 通知。 */
-    private const val PREFS_NAME = "habit_reminder_state"
-    private const val KEY_KNOWN_IDS = "known_habit_ids"
+    private const val PREFS_NAME = "entry_reminder_state"
+    private const val KEY_KNOWN_IDS = "known_entry_ids"
 
     /** 每记录项上次调度的槽位集合（分钟数）；重排前逐个取消，避免改时间 / 删时间后残留。 */
     private const val KEY_SCHEDULED_SLOTS_PREFIX = "scheduled_slots_"
@@ -286,7 +278,7 @@ object EntryReminderScheduler {
 
     private fun snoozePendingIntent(context: Context, entryId: String, slot: Int): PendingIntent = ReminderAlarms.broadcast(
         context = context,
-        receiver = HabitReminderReceiver::class.java,
+        receiver = EntryReminderReceiver::class.java,
         requestCode = SNOOZE_REQUEST_MAGIC xor entryId.hashCode(),
     ) {
         action = ACTION_SNOOZE_FIRE
@@ -309,7 +301,7 @@ object EntryReminderScheduler {
 
     private fun expiryPendingIntent(context: Context): PendingIntent = ReminderAlarms.broadcast(
         context = context,
-        receiver = HabitReminderReceiver::class.java,
+        receiver = EntryReminderReceiver::class.java,
         requestCode = EXPIRY_REQUEST_CODE,
     ) {
         action = ACTION_EXPIRE
@@ -317,7 +309,7 @@ object EntryReminderScheduler {
 
     private fun reminderPendingIntent(context: Context, entryId: String, slot: Int): PendingIntent = ReminderAlarms.broadcast(
         context = context,
-        receiver = HabitReminderReceiver::class.java,
+        receiver = EntryReminderReceiver::class.java,
         requestCode = requestCode(entryId, slot),
     ) {
         action = ACTION_REMINDER

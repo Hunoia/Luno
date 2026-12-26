@@ -107,7 +107,7 @@ object AppSearch {
         pinyinIndexCache.put(key, index)
     }
 
-    /** 单测用：当前缓存条数（验证有界性）。 */
+    /** 单测用：当前缓存条数（验证有界性；生产不读）。 */
     internal fun cacheSizeForTest(): Int = pinyinIndexCache.size()
 
     /**

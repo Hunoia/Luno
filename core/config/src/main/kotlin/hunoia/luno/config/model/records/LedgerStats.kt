@@ -169,7 +169,6 @@ data class LedgerCategoryBudgetProgress(
     val spentMinor: Long,
     val limitMinor: Long,
 ) {
-    val remainingMinor: Long get() = limitMinor - spentMinor
     val overLimit: Boolean get() = spentMinor > limitMinor
 
     /** 0..1 进度（超支钳到 1；限额 <=0 视为 0）。 */

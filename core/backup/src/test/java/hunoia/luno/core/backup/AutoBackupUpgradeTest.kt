@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * 更新快照判定回归：
- * - 旧数据 `lastSeenVersionCode == 0` 不能被启动兜底静默播种掉；
+ * - 全新安装没有目录时只播种版本号；
  * - 同版本覆盖安装必须由 `MY_PACKAGE_REPLACED` 广播强制触发；
  * - 广播与启动兜底并发时只触发一次。
  */
@@ -20,21 +20,6 @@ class AutoBackupUpgradeTest {
                 seenVersionCode = 0L,
                 currentVersionCode = 10700L,
                 hasTree = false,
-                backupOnUpgrade = true,
-                force = false,
-                alreadyHandled = false,
-            ),
-        )
-    }
-
-    @Test
-    fun `legacy upgrade with tree triggers backup instead of seeding`() {
-        assertEquals(
-            AutoBackupUpgrade.Decision(recordVersion = true, runBackup = true),
-            AutoBackupUpgrade.decide(
-                seenVersionCode = 0L,
-                currentVersionCode = 10700L,
-                hasTree = true,
                 backupOnUpgrade = true,
                 force = false,
                 alreadyHandled = false,

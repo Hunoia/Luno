@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.net.Uri
 import android.util.Log
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
 import hunoia.luno.config.model.ExtractedSwatch
@@ -66,16 +65,6 @@ object PaletteExtractor {
             rankExtractedSwatches(swatches)
         }.onFailure { Log.w(Tag, "quantize failed", it) }.getOrDefault(emptyList())
             .also { if (small !== bitmap) small.recycle() }
-    }
-
-    /** 解码照片页预览：长边不超过 [maxDim]，软件位图（可取像素）。IO 线程调用。 */
-    fun decodePreview(context: Context, uri: Uri, maxDim: Int = 1024): Bitmap? = BitmapDecode.decodeSampled(context, uri, maxDim)
-
-    /** 读取预览图上的一个像素（越界返回 null）。 */
-    fun pixelAt(bitmap: Bitmap, x: Int, y: Int): Int? = if (x in 0 until bitmap.width && y in 0 until bitmap.height) {
-        runCatching { bitmap.get(x, y) }.getOrNull()
-    } else {
-        null
     }
 
     private fun scaleToMax(bitmap: Bitmap, maxDim: Int): Bitmap {

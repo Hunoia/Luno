@@ -2,8 +2,6 @@ package hunoia.luno.config.model.records
 
 import androidx.annotation.Keep
 import java.time.ZoneId
-import kotlin.math.abs
-import kotlin.math.sqrt
 
 /**
  * 一个字段的派生统计。纯函数，供列表 / 详情 / 部件共用。
@@ -16,25 +14,11 @@ import kotlin.math.sqrt
 data class EntryFieldStats(
     val latest: Double?,
     val latestAtMillis: Long?,
-    val previous: Double?,
     val deltaFromPrevious: Double?,
-    val sevenDayBaseline: Double?,
     val deltaFromSevenDays: Double?,
-    val thirtyDayBaseline: Double?,
-    val deltaFromThirtyDays: Double?,
     val average: Double?,
-    val median: Double?,
     val min: Double?,
     val max: Double?,
-    val stdDev: Double?,
-    /** 线性回归斜率：值 / 天；样本不足或 x 无变化时为 null。 */
-    val slopePerDay: Double?,
-    /** `最新值 − 目标值`；没有目标时为 null。 */
-    val distanceToTarget: Double?,
-    /** 按目标方向是否已达标；没有目标 / 中立方向时为 null。 */
-    val goalReached: Boolean?,
-    /** 达标样本数 / 全部样本数；没有目标 / 中立方向时为 null。 */
-    val goalHitRate: Double?,
     val sampleCount: Int,
 ) {
     val hasData: Boolean get() = sampleCount > 0
@@ -43,13 +27,11 @@ data class EntryFieldStats(
 /**
  * 计算一个字段的统计。
  *
- * [todayEpochDay] 是本地日期的 epochDay，用于 7/30 天基线；统计范围由调用方先过滤
+ * [todayEpochDay] 是本地日期的 epochDay，用于 7 天基线；统计范围由调用方先过滤
  * （详情页跟随范围 chip，中心卡片传全部）。
  */
 fun entryFieldStats(
     samples: List<EntrySample>,
-    target: Double?,
-    direction: EntryGoalDirection,
     todayEpochDay: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): EntryFieldStats {
@@ -57,21 +39,11 @@ fun entryFieldStats(
         return EntryFieldStats(
             latest = null,
             latestAtMillis = null,
-            previous = null,
             deltaFromPrevious = null,
-            sevenDayBaseline = null,
             deltaFromSevenDays = null,
-            thirtyDayBaseline = null,
-            deltaFromThirtyDays = null,
             average = null,
-            median = null,
             min = null,
             max = null,
-            stdDev = null,
-            slopePerDay = null,
-            distanceToTarget = null,
-            goalReached = null,
-            goalHitRate = null,
             sampleCount = 0,
         )
     }
@@ -80,39 +52,15 @@ fun entryFieldStats(
     val previous = ordered.getOrNull(ordered.lastIndex - 1)
     val latestDay = epochDayOf(latest.atMillis, zone)
     val baseline7 = baselineFor(ordered, todayEpochDay - 7, latestDay, zone)
-    val baseline30 = baselineFor(ordered, todayEpochDay - 30, latestDay, zone)
     val values = ordered.map { it.value }
-    val average = values.average()
-    val median = medianOf(values)
-    val min = values.minOrNull()
-    val max = values.maxOrNull()
-    val stdDev = stdDevOf(values, average)
-    val slope = slopePerDay(ordered, zone)
-    val distance = target?.let { latest.value - it }
-    val reached = reached(latest.value, target, direction)
-    val hitRate = if (target == null || direction == EntryGoalDirection.NEUTRAL) {
-        null
-    } else {
-        values.count { reached(it, target, direction) == true }.toDouble() / values.size
-    }
     return EntryFieldStats(
         latest = latest.value,
         latestAtMillis = latest.atMillis,
-        previous = previous?.value,
         deltaFromPrevious = previous?.let { latest.value - it.value },
-        sevenDayBaseline = baseline7?.value,
         deltaFromSevenDays = baseline7?.let { latest.value - it.value },
-        thirtyDayBaseline = baseline30?.value,
-        deltaFromThirtyDays = baseline30?.let { latest.value - it.value },
-        average = average,
-        median = median,
-        min = min,
-        max = max,
-        stdDev = stdDev,
-        slopePerDay = slope,
-        distanceToTarget = distance,
-        goalReached = reached,
-        goalHitRate = hitRate,
+        average = values.average(),
+        min = values.minOrNull(),
+        max = values.maxOrNull(),
         sampleCount = ordered.size,
     )
 }
@@ -126,54 +74,4 @@ private fun baselineFor(
 ): EntrySample? {
     if (latestDay <= cutoffDay) return null
     return samples.lastOrNull { epochDayOf(it.atMillis, zone) <= cutoffDay }
-}
-
-private fun reached(
-    value: Double,
-    target: Double?,
-    direction: EntryGoalDirection,
-): Boolean? {
-    if (target == null || direction == EntryGoalDirection.NEUTRAL) return null
-    return when (direction) {
-        EntryGoalDirection.LOWER_IS_BETTER -> value <= target
-        EntryGoalDirection.HIGHER_IS_BETTER -> value >= target
-        EntryGoalDirection.NEUTRAL -> null
-    }
-}
-
-private fun medianOf(values: List<Double>): Double {
-    val sorted = values.sorted()
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 0) {
-        (sorted[mid - 1] + sorted[mid]) / 2.0
-    } else {
-        sorted[mid]
-    }
-}
-
-private fun stdDevOf(values: List<Double>, average: Double): Double {
-    if (values.size <= 1) return 0.0
-    val variance = values.sumOf { (it - average) * (it - average) } / values.size
-    return sqrt(variance)
-}
-
-private fun slopePerDay(
-    samples: List<EntrySample>,
-    zone: ZoneId,
-): Double? {
-    if (samples.size < 2) return null
-    val firstDay = epochDayOf(samples.first().atMillis, zone)
-    val points = samples.map { sample ->
-        (epochDayOf(sample.atMillis, zone) - firstDay).toDouble() to sample.value
-    }
-    val meanX = points.map { it.first }.average()
-    val meanY = points.map { it.second }.average()
-    var numerator = 0.0
-    var denominator = 0.0
-    points.forEach { (x, y) ->
-        numerator += (x - meanX) * (y - meanY)
-        denominator += (x - meanX) * (x - meanX)
-    }
-    if (denominator == 0.0 || abs(numerator) < 1e-12) return if (denominator == 0.0) null else 0.0
-    return numerator / denominator
 }

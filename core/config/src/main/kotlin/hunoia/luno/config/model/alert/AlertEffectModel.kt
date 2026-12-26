@@ -149,9 +149,6 @@ object AlertLimits {
     const val IntensityMax = 200
     const val SpeedMin = 25
     const val SpeedMax = 400
-
-    /** 编辑器层的稳定 id 前缀；内置层用它区分「来自素材」。 */
-    const val LayerIdPrefix = "layer_"
 }
 
 /** 组合校验结果：编辑器提示与计划构建共用，不各自判一套。 */
@@ -473,8 +470,7 @@ data class AlertPreset(
 /**
  * 一个层：族 + 参数块 + 时序 + 颜色。
  *
- * [id] 在预设内稳定，渲染层 key 用它（不再用列表序号）；[name] 只用于编辑器列表；
- * [sourcePresetId] 记录快照来源（旧的素材 id），仅展示，播放不依赖。
+ * [id] 在预设内稳定，渲染层 key 用它（不再用列表序号）；[name] 只用于编辑器列表。
  * 参数块恰好一个非空，见 [matchesFamily]；[opacity] 是所有族通用的存在感旋钮。
  */
 @Serializable
@@ -487,26 +483,13 @@ data class AlertLayer(
     val timing: AlertTiming = AlertTiming(),
     val color: AlertColorRef = AlertColorRef(),
     val opacity: Float = 1f,
-    val sourcePresetId: String? = null,
     val edge: EdgeParams? = null,
     val ring: RingParams? = null,
     val capsule: CapsuleParams? = null,
     val wash: WashParams? = null,
     val particle: ParticleParams? = null,
     val reveal: RevealParams? = null,
-) {
-    /** 该层当前使用的参数块（不需要知道族就能遍历 / 复制）。 */
-    fun hasParams(): Boolean = paramsPresent().size == 1
-
-    private fun paramsPresent(): List<AlertFamily> = listOfNotNull(
-        edge?.let { AlertFamily.Edge },
-        ring?.let { AlertFamily.Ring },
-        capsule?.let { AlertFamily.Capsule },
-        wash?.let { AlertFamily.Wash },
-        particle?.let { AlertFamily.Particles },
-        reveal?.let { AlertFamily.Reveal },
-    )
-}
+)
 
 /** 校验层自洽：只有 [AlertLayer.family] 对应的参数块非空（其余必须为空）。 */
 fun AlertLayer.matchesFamily(): Boolean {

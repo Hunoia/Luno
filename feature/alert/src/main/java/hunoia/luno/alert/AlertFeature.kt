@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
-import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.extension.FeatureContributor
 import hunoia.luno.core.extension.HomeCard
 import hunoia.luno.core.extension.HomeContributor
@@ -187,7 +186,7 @@ object AlertFeature :
                     navController.openAppPicker(
                         AppPickerRequest(
                             title = notificationBlocklistTitle,
-                            selectedPackageNames = current.map(::barePackageName).distinct(),
+                            selectedPackageNames = current.distinct(),
                             selectedUserId = null,
                             confirmOnSelect = false,
                             onDismiss = {},
@@ -323,7 +322,7 @@ object AlertFeature :
         }
     }
 
-    /** 动效黑名单：按裸包名匹配（`AlertPolicy`），历史 `pkg#uid` 归一后展示。 */
+    /** 动效黑名单：按裸包名匹配（`AlertPolicy`）。 */
     private fun NavHostController.openAlertBlocklist(
         scope: kotlinx.coroutines.CoroutineScope,
         title: String,
@@ -332,7 +331,7 @@ object AlertFeature :
         openAppPicker(
             AppPickerRequest(
                 title = title,
-                selectedPackageNames = current.map(::barePackageName).distinct(),
+                selectedPackageNames = current.distinct(),
                 selectedUserId = null,
                 confirmOnSelect = false,
                 onDismiss = {},

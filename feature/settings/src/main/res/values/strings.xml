@@ -645,7 +645,6 @@
     <string name="auto_backup_on_upgrade_hint">更新完成后立即写一份快照；需要先选备份目录</string>
     <string name="auto_backup_tag_upgrade">应用更新</string>
     <string name="auto_backup_tag_auto">自动备份</string>
-    <string name="auto_backup_tag_legacy">旧备份</string>
     <string name="auto_backup_file_name_section">备份文件名</string>
     <string name="auto_backup_file_name_auto">自动备份文件名</string>
     <string name="auto_backup_file_name_manual">手动备份文件名</string>

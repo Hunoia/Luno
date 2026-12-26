@@ -48,9 +48,6 @@ object PackageControl {
     /** 单包解冻：页面开关与启动前自动解冻共用。 */
     suspend fun unfreeze(packageName: String): PackageResult = change(packageName, enable = true, shellFallback = true)
 
-    /** 单包冻结：页面开关。 */
-    suspend fun freeze(packageName: String): PackageResult = change(packageName, enable = false, shellFallback = true)
-
     suspend fun freezeBatch(packageNames: Collection<String>): BatchResult = batch(packageNames, enable = false)
 
     suspend fun unfreezeBatch(packageNames: Collection<String>): BatchResult = batch(packageNames, enable = true)

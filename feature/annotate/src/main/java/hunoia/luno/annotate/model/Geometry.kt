@@ -9,7 +9,6 @@ import kotlin.math.sin
 /** 图片像素坐标系里的一个点。整个标注子系统只认这一套坐标，不存屏幕坐标。 */
 data class Pt(val x: Float, val y: Float) {
     operator fun plus(other: Pt) = Pt(x + other.x, y + other.y)
-    operator fun minus(other: Pt) = Pt(x - other.x, y - other.y)
 }
 
 /**
@@ -26,8 +25,6 @@ data class PxRect(
     val height: Float get() = bottom - top
 
     val center: Pt get() = Pt((left + right) / 2f, (top + bottom) / 2f)
-
-    val isReversed: Boolean get() = right < left || bottom < top
 
     fun normalized(): PxRect = PxRect(
         left = min(left, right),
@@ -168,9 +165,6 @@ data class ContainFit(
     val offsetX: Float,
     val offsetY: Float,
 ) {
-    val drawnWidth: Float get() = imageWidth * scale
-    val drawnHeight: Float get() = imageHeight * scale
-
     /** 图片像素 → 视图坐标。 */
     fun imageToView(pt: Pt): Pt = Pt(pt.x * scale + offsetX, pt.y * scale + offsetY)
 

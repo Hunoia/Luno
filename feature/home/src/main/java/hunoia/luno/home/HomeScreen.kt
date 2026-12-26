@@ -538,7 +538,7 @@ fun HomeScreen(
                             hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, hunoia.luno.clipboard.ClipboardCenter.COLOR_LABEL)
                         },
                         onColorSelected = { selection ->
-                            val colorSpec = selection.toColorSpec(scheme)
+                            val colorSpec = selection.toColorSpec()
                             when (val target = colorPickerTarget) {
                                 is GestureButton -> vm.updateGestureButtonColor(target, colorSpec)
                                 is SubGesture -> vm.updateSubGestureColor(target, colorSpec)

@@ -64,17 +64,6 @@ object OcrText {
         return best
     }
 
-    /** 与给定矩形相交的文字块（按阅读顺序）。 */
-    fun blocksIn(
-        blocks: List<OcrBlock>,
-        left: Int,
-        top: Int,
-        right: Int,
-        bottom: Int,
-    ): List<OcrBlock> = sorted(
-        blocks.filter { it.left < right && it.right > left && it.top < bottom && it.bottom > top },
-    )
-
     /** 把若干文字块按行合并成可复制文本；同行内用空格连接，行间用换行。 */
     fun join(blocks: List<OcrBlock>): String {
         if (blocks.isEmpty()) return ""

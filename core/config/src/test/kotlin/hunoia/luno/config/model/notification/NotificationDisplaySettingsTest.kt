@@ -209,7 +209,8 @@ class NotificationDisplaySettingsTest {
         assertEquals("A", renamed.preset("a")?.name)
         // 空名保留原名（输入中间态不落库）。
         assertEquals("B2", renamed.renamePreset("b", "  ").preset("b")?.name)
-        val edited = renamed.updatePresetStyle("a") { it.copy(mode = NotificationMode.ISLAND) }
+        val presetA = renamed.preset("a")!!
+        val edited = renamed.addPreset(presetA.copy(style = presetA.style.copy(mode = NotificationMode.ISLAND)))
         assertEquals(NotificationMode.ISLAND, edited.preset("a")?.style?.mode)
         assertEquals(NotificationMode.STANDARD, edited.preset("b")?.style?.mode)
     }
@@ -390,14 +391,10 @@ class NotificationDisplaySettingsTest {
 
     @Test
     fun `模式决定胶囊与岛设置是否生效`() {
-        assertFalse(NotificationStyle(mode = NotificationMode.STANDARD).usesCapsule)
         assertFalse(NotificationStyle(mode = NotificationMode.STANDARD).usesIsland)
-        assertTrue(NotificationStyle(mode = NotificationMode.LIVE).usesCapsule)
         assertFalse(NotificationStyle(mode = NotificationMode.LIVE).usesIsland)
-        assertTrue(NotificationStyle(mode = NotificationMode.ISLAND).usesCapsule)
         assertTrue(NotificationStyle(mode = NotificationMode.ISLAND).usesIsland)
-        // Toast 模式不吃胶囊 / 岛设置；超时走 toastSeconds。
-        assertFalse(NotificationStyle(mode = NotificationMode.TOAST).usesCapsule)
+        // Toast 模式不吃岛设置；超时走 toastSeconds。
         assertFalse(NotificationStyle(mode = NotificationMode.TOAST).usesIsland)
         assertTrue(NotificationStyle(mode = NotificationMode.TOAST).usesToast)
     }

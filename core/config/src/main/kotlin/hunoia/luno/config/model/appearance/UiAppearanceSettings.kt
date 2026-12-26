@@ -76,10 +76,7 @@ data class AppIconPackSettings(
     val packPackage: String? = null,
     /** 单 App 覆盖；key = packageName。无条目 = 跟随全局包。 */
     val overrides: Map<String, AppIconOverride> = emptyMap(),
-) {
-    /** 单 App 显式「系统图标」也占一条覆盖（[AppIconOverride.packPackage] 为 null）。 */
-    fun overrideOf(packageName: String): AppIconOverride? = overrides[packageName]
-}
+)
 
 /** 单 App 的图标来源覆盖。 */
 @Serializable

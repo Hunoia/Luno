@@ -131,21 +131,9 @@ object AutoBackupCenter {
 
     /** 改「应用更新时自动备份」：只落库；不开定时开关也生效。 */
     suspend fun setBackupOnUpgrade(
-        context: Context,
         enabled: Boolean,
     ) = withContext(Dispatchers.IO) {
         ConfigProvider.updateAutoBackup { it.copy(backupOnUpgrade = enabled) }
-        // 打开时若当前版本还没播种过（从旧版本升级上来），先对齐，避免下次启动补一次快照。
-        if (enabled) {
-            upgradeMutex.withLock {
-                val current = ConfigProvider.getAutoBackup()
-                val version = currentVersionCode(context)
-                if (current.lastSeenVersionCode == 0L && version > 0L) {
-                    ConfigProvider.updateAutoBackup { it.copy(lastSeenVersionCode = version) }
-                    handledUpgradeVersion = version
-                }
-            }
-        }
     }
 
     /** 「立即备份」：入队一次性任务，结果由子页订阅 [settings] 刷新。 */

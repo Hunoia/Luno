@@ -109,10 +109,7 @@ interface BackupFacade {
     suspend fun setAutoBackupKeepCount(count: Int)
 
     /** 改「应用更新时自动备份」开关；只要求已选目录，不要求定时开关开启。 */
-    suspend fun setAutoBackupOnUpgrade(
-        context: Context,
-        enabled: Boolean,
-    )
+    suspend fun setAutoBackupOnUpgrade(enabled: Boolean)
 
     /** 改自动备份文件名模板（占位符见 `AutoBackupSettings`）。 */
     suspend fun setAutoBackupFileNameTemplate(template: String)

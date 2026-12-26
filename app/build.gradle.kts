@@ -111,8 +111,8 @@ android {
             excludes += "/META-INF/**/LICENSE*"
             excludes += "/META-INF/**/NOTICE*"
             excludes += "/okhttp3/internal/publicsuffix/*"
-            // houbb 拼音裁剪：App 只用 PinyinHelper.toPinyinList(char, NORMAL) 单字查询，
-            // 实测仅读 pinyin_dict_char.txt（+ 空的 _define 占位）。短语/分词词典在单字
+            // houbb 拼音裁剪：只有 capability:appcatalog 用 PinyinHelper.toPinyinList(char, NORMAL)
+            // 单字查询，实测仅读 pinyin_dict_char.txt（+ 空的 _define 占位）。短语/分词词典在单字
             // 路径上永不加载（JVM 对照验证：裁剪前后 16 字读音含多音字完全一致）。
             // 注意：pinyin_dict_char_define.txt 虽为空但会被 getCharMap() 主动读取，必须保留。
             excludes += "/pinyin_dict_phrase.txt"
@@ -200,9 +200,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.collection)
     implementation(libs.material3)
-    implementation(libs.haze)
     implementation(libs.material.icons.extended)
-    implementation(libs.houbb.pinyin)
     implementation(libs.rikka.shizuku.api)
     implementation(libs.rikka.shizuku.provider)
     implementation(libs.hiddenapibypass)

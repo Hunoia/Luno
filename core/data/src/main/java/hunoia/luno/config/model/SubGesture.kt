@@ -26,7 +26,7 @@ data class SubGesture(
      * 外套短滑 / 长滑两个触发范围圆。关掉则保持透明无指示（仅触摸源）。
      */
     val showAngleGuide: Boolean = true,
-    /** 自定义色快照占位；默认 [colorSource] = Theme 跟随主题主色。 */
+    /** 自定义色 ARGB；主题色来源为 0（按 [colorThemeKey] 实时解析）。 */
     val color: Int = 0,
     val colorSource: ColorSource = ColorSource.Theme,
     val colorThemeKey: ThemeColorKey = ThemeColorKey.Primary,

@@ -75,6 +75,7 @@ import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
+import hunoia.luno.ui.component.sheet.toArgb
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
@@ -181,7 +182,7 @@ fun EntryEditScreen(
         val reminderEnabled = state.reminderEnabled ?: seed.reminderEnabled
         return seed.copy(
             name = (state.name ?: seed.name).trim(),
-            color = colorSpec.customColor,
+            color = if (colorSpec.source == ColorSource.Custom) colorSpec.customColor else 0,
             colorSource = colorSpec.source,
             colorThemeKey = colorSpec.themeKey,
             form = form,
@@ -512,8 +513,8 @@ fun EntryEditScreen(
                     },
                     initialSelection = shownColorSpec.toInitialSelection(scheme),
                     onColorSelected = { selection ->
-                        val colorSpec = selection.toColorSpec(scheme)
-                        state.colorArgb = colorSpec.customColor
+                        val colorSpec = selection.toColorSpec()
+                        state.colorArgb = selection.toArgb(scheme)
                         state.colorSourceName = colorSpec.source.name
                         state.colorThemeKeyName = colorSpec.themeKey.name
                         state.dialog = null

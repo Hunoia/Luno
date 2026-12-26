@@ -44,13 +44,10 @@ object TodoReminderScheduler {
 
     const val EXTRA_TODO_ID = "hunoia.luno.extra.TODO_REMINDER_ID"
 
-    /** 闹钟 / 通知 / 点击的请求码种子（"TODO" / "TODS" / "TODN" / "TODE"），互不覆盖。 */
+    /** 闹钟 / 通知请求码种子（"TODO" / "TODS" / "TODN"），互不覆盖。 */
     private const val REQUEST_MAGIC = 0x544F444F
     private const val SNOOZE_REQUEST_MAGIC = 0x544F4453
     private const val NOTIFICATION_MAGIC = 0x544F444E
-    private const val EDIT_REQUEST_MAGIC = 0x544F4445
-    private const val COMPLETE_REQUEST_MAGIC = 0x544F4443
-    private const val SNOOZE_ACTION_REQUEST_MAGIC = 0x544F445A
 
     private const val PREFS_NAME = "todo_reminder_state"
     private const val KEY_KNOWN_IDS = "known_todo_ids"
@@ -252,15 +249,6 @@ object TodoReminderScheduler {
 
     /** 同一待办的通知 id；与闹钟 / 点击请求码分离。 */
     fun notificationId(todoId: String): Int = NOTIFICATION_MAGIC xor todoId.hashCode()
-
-    /** 编辑弹窗 PendingIntent 的请求码。 */
-    fun editRequestCode(todoId: String): Int = EDIT_REQUEST_MAGIC xor todoId.hashCode()
-
-    /** 通知「完成」按钮的广播请求码。 */
-    fun completeRequestCode(todoId: String): Int = COMPLETE_REQUEST_MAGIC xor todoId.hashCode()
-
-    /** 通知「推迟」按钮的广播请求码。 */
-    fun snoozeActionRequestCode(todoId: String): Int = SNOOZE_ACTION_REQUEST_MAGIC xor todoId.hashCode()
 
     /** 提醒闹钟请求码（每条待办一个）。 */
     fun requestCode(todoId: String): Int = REQUEST_MAGIC xor todoId.hashCode()

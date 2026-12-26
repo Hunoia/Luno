@@ -179,9 +179,7 @@ internal fun PowerStatsCell(
     val packageCache = remember { PowerPackageCache(context.applicationContext) }
 
     val history by BatteryHistoryCenter.batteryHistory.collectAsState(initial = BatteryHistory())
-    // 旧版本没有持久化会话：从已有采样反推最近一段放电，避免升级后「自上次充电」一直不可用。
-    // 只有 history 变化时才重算：功率 5s 轮询会带动本组件重组，逐帧扫 7 天采样是白烧。
-    val session = remember(history) { history.session ?: history.derivedSession() }
+    val session = history.session
 
     val stored = remember(params) { parsePowerStatsParams(params) }
     var sort by remember(stored) { mutableStateOf(PowerSort.of(stored.sort)) }

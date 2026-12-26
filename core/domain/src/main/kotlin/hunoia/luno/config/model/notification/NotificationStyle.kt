@@ -65,9 +65,6 @@ data class NotificationStyle(
     /** Toast 文案模板；空 = 不弹（模板结果为空即隐藏）。 */
     val toastTextTemplate: String = "{body}",
 ) {
-    /** 胶囊短文案只用于实时 / 超级岛；标准通知与 Toast 不读。 */
-    val usesCapsule: Boolean get() = mode == NotificationMode.LIVE || mode == NotificationMode.ISLAND
-
     /** 超级岛专属设置（岛细节 / 版式 / 进度 / 强调色）只在超级岛模式生效。 */
     val usesIsland: Boolean get() = mode == NotificationMode.ISLAND
 
@@ -206,14 +203,6 @@ data class NotificationDisplaySettings(
         }
         return extraPresetIds.any { effectivePreset(it).style.mode == NotificationMode.ISLAND }
     }
-
-    /** 改某条预设的样式（唯一修改入口）。 */
-    fun updatePresetStyle(
-        id: String,
-        transform: (NotificationStyle) -> NotificationStyle,
-    ): NotificationDisplaySettings = copy(
-        presets = presets.map { if (it.id == id) it.copy(style = transform(it.style)) else it },
-    )
 
     /** 重命名预设；空名保留原名（设置页允许输入中间态）。 */
     fun renamePreset(id: String, name: String): NotificationDisplaySettings = copy(

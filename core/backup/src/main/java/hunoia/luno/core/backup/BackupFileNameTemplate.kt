@@ -32,7 +32,7 @@ object BackupFileNameTemplate {
     ): String {
         val time = Instant.ofEpochMilli(nowMs).atZone(zone)
         val base = substitute(template, appName, time).let(::sanitize)
-        val safeBase = base.ifBlank { "luno-backup-${compactStamp(time)}" }
+        val safeBase = base.ifBlank { "luno_${compactStamp(time)}" }
         return if (safeBase.endsWith(ZIP_SUFFIX, ignoreCase = true)) safeBase else "$safeBase$ZIP_SUFFIX"
     }
 

@@ -155,33 +155,11 @@ class NoteConfigTest {
     }
 
     @Test
-    fun `withArchived toggles flag and is idempotent for unknown id`() {
-        val config = NoteConfig(notes = listOf(note(id = "n1")))
-        val archived = config.withArchived("n1", archived = true)
-        assertEquals(true, archived.notes.first().archived)
-        assertEquals(false, archived.withArchived("n1", archived = false).notes.first().archived)
-        assertSame(config, config.withArchived("missing", archived = true))
-    }
-
-    @Test
     fun `withPinned toggles flag and is idempotent for unknown id`() {
         val config = NoteConfig(notes = listOf(note(id = "n1")))
         val pinned = config.withPinned("n1", pinned = true)
         assertEquals(true, pinned.notes.first().pinned)
         assertEquals(false, pinned.withPinned("n1", pinned = false).notes.first().pinned)
         assertSame(config, config.withPinned("missing", pinned = true))
-    }
-
-    @Test
-    fun `withoutNote removes the note`() {
-        val config = NoteConfig(notes = listOf(note(id = "a"), note(id = "b", archived = true)))
-        val next = config.withoutNote("b")
-        assertEquals(listOf("a"), next.notes.map { it.id })
-    }
-
-    @Test
-    fun `withoutNote is idempotent for unknown id`() {
-        val config = NoteConfig(notes = listOf(note(id = "a")))
-        assertSame(config, config.withoutNote("missing"))
     }
 }

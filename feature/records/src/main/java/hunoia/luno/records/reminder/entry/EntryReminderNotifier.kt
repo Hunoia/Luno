@@ -27,7 +27,6 @@ import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.R
 import hunoia.luno.records.reminder.ReminderNotifications
-import hunoia.luno.records.reminder.habit.HabitReminderReceiver
 import hunoia.luno.ui.theme.resolveArgb
 
 /**
@@ -370,7 +369,7 @@ object EntryReminderNotifier {
         slotMinutes: Int,
         action: String,
     ): String? {
-        val intent = Intent(app, HabitReminderReceiver::class.java).apply {
+        val intent = Intent(app, EntryReminderReceiver::class.java).apply {
             this.action = action
             putExtra(EntryReminderScheduler.EXTRA_ENTRY_ID, entryId)
             putExtra(EntryReminderScheduler.EXTRA_DAY, day)
@@ -394,7 +393,7 @@ object EntryReminderNotifier {
     }
 
     private fun snoozeActionUri(app: Context, entry: EntryReminderTarget, day: Long, slotMinutes: Int): String? {
-        val intent = Intent(app, HabitReminderReceiver::class.java).apply {
+        val intent = Intent(app, EntryReminderReceiver::class.java).apply {
             action = EntryReminderScheduler.ACTION_SNOOZE
             putExtra(EntryReminderScheduler.EXTRA_ENTRY_ID, entry.id)
             putExtra(EntryReminderScheduler.EXTRA_DAY, day)

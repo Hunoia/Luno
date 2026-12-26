@@ -236,91 +236,6 @@ abstract class LedgerDatabase : RoomDatabase() {
         const val NAME = "ledger.db"
 
         /**
-         * v4 → v5：只加表（统一记录项 `entries` + 事件 `entry_events`），不破坏记账 / 笔记旧表。
-         *
-         * 记账流水与笔记共用这个库，**不能用破坏性重建**（清库会连记账数据一起清掉）。
-         * 新表结构与 `EntryEntity` / `EntryEventEntity` 的 Room 生成表一致。
-         */
-        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `entries` (
-                        `id` TEXT NOT NULL,
-                        `name` TEXT NOT NULL,
-                        `form` TEXT NOT NULL,
-                        `target` TEXT NOT NULL,
-                        `createdAt` INTEGER NOT NULL,
-                        `spec` TEXT NOT NULL,
-                        PRIMARY KEY(`id`)
-                    )
-                    """.trimIndent(),
-                )
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `entry_events` (
-                        `id` TEXT NOT NULL,
-                        `entryId` TEXT NOT NULL,
-                        `ts` INTEGER NOT NULL,
-                        `day` INTEGER NOT NULL,
-                        `value` REAL,
-                        `valuesJson` TEXT,
-                        `text` TEXT,
-                        `tagsJson` TEXT,
-                        `note` TEXT,
-                        `recordedAt` INTEGER NOT NULL,
-                        PRIMARY KEY(`id`)
-                    )
-                    """.trimIndent(),
-                )
-            }
-        }
-
-        /**
-         * v5 → v6：给事件表补索引（`EntryEventEntity` 的 `indices`）。
-         *
-         * `entry_events` 允许单记录项 2 万条，`allEvents` 的 ts 倒序、`eventCount` /
-         * `deleteEventsOf` 的 entryId 查询都必须走索引；只建表不建索引会全表扫。
-         */
-        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_events_entryId_day ON entry_events(entryId, day)")
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_events_ts_recordedAt ON entry_events(ts, recordedAt)")
-            }
-        }
-
-        /**
-         * v6 → v7：清空统一记录项的两张表（`entries` / `entry_events`）。
-         *
-         * 记录项的 `EntryForm` 收敛为三类（打卡 / 计数 / 随记），步进并入计数的录入方式，
-         * 旧行里的 form 取值读不出来。按 §11.2「不写旧数据兼容」，这里直接清空这两张表，
-         * **不动记账 / 笔记**（三者共库，整体破坏性重建会连用户的账本一起清掉）。
-         */
-        val MIGRATION_6_7: Migration = object : Migration(6, 7) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("DELETE FROM entry_events")
-                db.execSQL("DELETE FROM entries")
-            }
-        }
-
-        /**
-         * v7 → v8：只加周期记账规则表（`ledger_recurrences`），不动流水 / 定义 / 笔记 / 记录项旧表。
-         */
-        val MIGRATION_7_8: Migration = object : Migration(7, 8) {
-            override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-                    CREATE TABLE IF NOT EXISTS `ledger_recurrences` (
-                        `id` TEXT NOT NULL,
-                        `spec` TEXT NOT NULL,
-                        PRIMARY KEY(`id`)
-                    )
-                    """.trimIndent(),
-                )
-            }
-        }
-
-        /**
          * v8 → v9：给 `entry_events` 补 `skip` 列（显式跳过日），默认 0；只加列不动旧数据 / 其它表。
          */
         val MIGRATION_8_9: Migration = object : Migration(8, 9) {
@@ -340,8 +255,10 @@ abstract class LedgerDatabase : RoomDatabase() {
                     LedgerDatabase::class.java,
                     NAME,
                 )
-                    // 记账 / 笔记 / 统一记录项共库：只允许显式增量迁移，不再用破坏性重建清库。
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    // 记账 / 笔记 / 统一记录项共库：不用破坏性重建清库。
+                    // 只保留最近一跳（v8 → v9）：停留在 v4–v7 的旧库会因缺少迁移路径直接崩，
+                    // 这是「默认用户是全新安装 / 每次更新」的有意取舍（architecture §11.5）。
+                    .addMigrations(MIGRATION_8_9)
                     // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()

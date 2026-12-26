@@ -97,16 +97,6 @@ class BatteryHistoryTest {
     }
 
     @Test
-    fun `since filters by timestamp`() {
-        val history =
-            BatteryHistory()
-                .appended(sample(1_000L, 80))
-                .appended(sample(2_000L, 79))
-                .appended(sample(3_000L, 78))
-        assertEquals(listOf(79, 78), history.since(2_000L).map { it.levelPct })
-    }
-
-    @Test
     fun `charging keeps the previous session and unplug starts a new one`() {
         val start = 1_000L
         val history = BatteryHistory().appended(sample(start, 100))
@@ -228,43 +218,5 @@ class BatteryHistoryTest {
         // 无会话 / 电量越界。
         assertEquals(null, estimateScreenOnRemainingHours(onScreen, null, 80, start + 10 * hour))
         assertEquals(null, estimateScreenOnRemainingHours(onScreen, session, 140, start + 10 * hour))
-    }
-
-    @Test
-    fun `derived session picks the last discharge run`() {
-        val history = BatteryHistory(
-            samples = listOf(
-                sample(1_000L, 100),
-                sample(2_000L, 90),
-                sample(3_000L, 100, BatteryPowerStatus.CHARGING),
-                sample(4_000L, 100),
-                sample(5_000L, 95),
-            ),
-        )
-        assertEquals(ChargeSession(4_000L, 100), history.derivedSession())
-    }
-
-    @Test
-    fun `derived session splits on an unobserved charge level jump`() {
-        val history = BatteryHistory(
-            samples = listOf(
-                sample(1_000L, 100),
-                sample(2_000L, 60),
-                sample(3_000L, 100),
-                sample(4_000L, 95),
-            ),
-        )
-        assertEquals(ChargeSession(3_000L, 100), history.derivedSession())
-    }
-
-    @Test
-    fun `derived session is null without a discharge sample`() {
-        val history = BatteryHistory(
-            samples = listOf(
-                sample(1_000L, 100, BatteryPowerStatus.CHARGING),
-                sample(2_000L, 100, BatteryPowerStatus.FULL),
-            ),
-        )
-        assertEquals(null, history.derivedSession())
     }
 }

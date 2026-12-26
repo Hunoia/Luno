@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import hunoia.luno.appcontrol.R
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.domain.appcontrol.AppControlCenter
 import hunoia.luno.launch.PackageControl
 import hunoia.luno.quickaccess.query.catalog.AppAvailability
@@ -90,9 +89,7 @@ class AppControlVM : ViewModel() {
         local,
         AppControlCenter.settings,
     ) { load, local, settings ->
-        // 存量兼容：`pkg#userId` 归一成裸包名后再比对 / 展示（迁移在 init 里落盘）。
         val oneKey = settings.oneKeyFreezePackageNames
-            .mapTo(LinkedHashSet()) { barePackageName(it) }
         val apps = load.apps.map { it.copy(inOneKey = it.packageName in oneKey) }
         AppControlUiState(
             apps = apps,
@@ -122,10 +119,7 @@ class AppControlVM : ViewModel() {
         // 退页再进先拿进程内的上一份列表铺满：loading 不闪、滑入途中也没有整表替换。
         // 数据本身随后照常重查（走 AppQuery / DisabledAppQuery 的进程缓存），不是「读旧值就不查了」。
         lastApps?.let { loaded.value = Loaded(apps = it, loading = false) }
-        // 先归一历史 `pkg#uid` 键，再清理已卸载包：prune 会把 `pkg#uid` 当成未安装包删掉，
-        // 顺序反了用户的名单就找不回来。两步都只动配置，配置流会自己回填 one-key 状态。
         viewModelScope.launch {
-            runCatching { AppControlCenter.normalizeOneKeyPackageNames() }
             runCatching { PackageControl.pruneUninstalledFromOneKey() }
         }
         refresh()

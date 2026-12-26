@@ -45,7 +45,7 @@ import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.component.sheet.toColorSpec
+import hunoia.luno.ui.component.sheet.toArgb
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -264,7 +264,7 @@ fun AlertPaletteEditScreen(
                         customColor = pickerArgb,
                     ).toInitialSelection(scheme = scheme, primaryFallback = false),
                     onColorSelected = { selection ->
-                        val argb = selection.toColorSpec(scheme).customColor
+                        val argb = selection.toArgb(scheme)
                         updatePalette { p ->
                             val index = editingColorIndex
                                 .coerceIn(0, p.colors.lastIndex.coerceAtLeast(0))

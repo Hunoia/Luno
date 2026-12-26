@@ -30,12 +30,11 @@ fun ColorSpec.toInitialSelection(
 }
 
 /**
- * 选择器结果 → 持久化快照。
+ * 选择器结果 → 持久化值。
  *
- * 主题色也会把当前解析值写进 [ColorSpec.customColor]：旧版本 app 或旧备份
- * 读不到新字段时，仍能按这个 ARGB 快照回退显示。
+ * 主题色只存角色，不写解析后的 ARGB 快照；渲染端按当前主题实时解析。
  */
-fun ColorSelection.toColorSpec(scheme: ColorScheme): ColorSpec = when (this) {
+fun ColorSelection.toColorSpec(): ColorSpec = when (this) {
     is ColorSelection.Custom -> ColorSpec(
         source = ColorSource.Custom,
         themeKey = ThemeColorKey.Primary,
@@ -45,7 +44,7 @@ fun ColorSelection.toColorSpec(scheme: ColorScheme): ColorSpec = when (this) {
     is ColorSelection.Theme -> ColorSpec(
         source = ColorSource.Theme,
         themeKey = key,
-        customColor = key.resolveColor(scheme).toArgb(),
+        customColor = 0,
     )
 }
 

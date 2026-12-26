@@ -15,9 +15,7 @@ class OcrModelStoreTest {
     @Test
     fun recFilenameParsing() {
         assertTrue(OcrModelStore.isRecFile("ppocrv6_small_rec_640_fp32.tflite"))
-        assertEquals(640, OcrModelStore.recWidth("ppocrv6_small_rec_640_fp32.tflite"))
-        assertEquals(320, OcrModelStore.recWidth("ppocrv6_small_rec_320_fp32.tflite"))
-        assertEquals(960, OcrModelStore.recWidth("ppocrv6_small_rec_960_fp32.tflite"))
+        assertTrue(OcrModelStore.isRecFile(OcrModelStore.recFileName(320)))
         assertFalse(OcrModelStore.isRecFile("ppocrv6_small_det_640_fp32.tflite"))
         assertEquals("ppocrv6_small_rec_640_fp32.tflite", OcrModelStore.recFileName(640))
     }

@@ -187,15 +187,6 @@ object DynamicShortcuts {
         }.getOrNull()
     }
 
-    /**
-     * 资料空间用户 id（`UserHandle.hashCode()`）反查：旧导入记录缺 `userId` 时，
-     * 用 `userSerial` 经 UserManager 换算，不依赖默认桌面权限。
-     */
-    fun userIdForSerial(
-        context: Context,
-        userSerial: Long,
-    ): Int = userForSerial(context, userSerial)?.hashCode() ?: -1
-
     /** 导入完成后让 `:service` 的搜索索引下次打开时重扫。 */
     fun notifyChanged(context: Context) {
         runCatching {

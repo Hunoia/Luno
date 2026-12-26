@@ -145,7 +145,7 @@ fun FloatBallEditScreen(
                         primaryFallback = true,
                     ),
                     onColorSelected = { selection ->
-                        val colorSpec = selection.toColorSpec(scheme)
+                        val colorSpec = selection.toColorSpec()
                         update {
                             it.copy(
                                 color = colorSpec.customColor,

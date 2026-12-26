@@ -14,18 +14,10 @@ import hunoia.luno.home.PendingHomeTab
  */
 object PageRouter {
 
-    private val customOpeners = LinkedHashMap<String, (NavHostController) -> Unit>()
-
-    /** 模块自定义打开方式（`PageTarget.Custom`）；`:app` 组装时注册。 */
-    fun registerCustom(key: String, opener: (NavHostController) -> Unit) {
-        customOpeners[key] = opener
-    }
-
     fun open(nav: NavHostController, pageId: String) {
         when (val target = PageCatalog.byId(pageId)?.target) {
             is PageTarget.Tab -> MainTab.fromSavedName(target.tabId)?.let(PendingHomeTab::request)
             is PageTarget.Route -> nav.navigate(target.route)
-            is PageTarget.Custom -> customOpeners[target.key]?.invoke(nav)
             null -> Unit
         }
     }

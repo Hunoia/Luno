@@ -21,7 +21,4 @@ data class RestoreInspection(
     val domains: List<RestoreDomainOption> = emptyList(),
 ) {
     val isFailure: Boolean get() = failure != null
-
-    /** 至少有一个域可恢复时才能继续。 */
-    val hasRestorable: Boolean get() = domains.any { it.restorable }
 }

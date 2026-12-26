@@ -57,7 +57,6 @@ class LedgerCategoryBudgetTest {
         assertEquals(5000L, food.spentMinor)
         assertEquals(6000L, food.limitMinor)
         assertFalse(food.overLimit)
-        assertEquals(1000L, food.remainingMinor)
         assertEquals(5000f / 6000f, food.progress, 1e-4f)
 
         val coffee = rows.first { it.category.id == "coffee" }

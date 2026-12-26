@@ -104,8 +104,6 @@ internal fun EntryNumberCard(
     val stats = remember(entry, samples, today, zone) {
         entryFieldStats(
             samples = samples,
-            target = target,
-            direction = if (isStep) entry.goalDirection else (primary?.goalDirection ?: EntryGoalDirection.NEUTRAL),
             todayEpochDay = today,
             zone = zone,
         )

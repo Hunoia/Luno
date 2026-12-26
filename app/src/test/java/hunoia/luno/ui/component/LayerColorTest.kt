@@ -4,7 +4,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
@@ -104,7 +103,6 @@ class LayerColorTest {
         val spec = ColorSpec(
             source = ColorSource.Theme,
             themeKey = ThemeColorKey.Primary,
-            customColor = light.primary.toArgb(),
         )
         val setting = LayerColorSetting(spec = spec, toneOffset = 0)
         assertEquals(light.primary, layerColor(ContainerLayer.Raised, setting, scheme = light))

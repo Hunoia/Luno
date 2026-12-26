@@ -223,8 +223,6 @@ fun EntryQuantityDetail(
         fields.associate { field ->
             field.id to entryFieldStats(
                 samples = samplesByField[field.id].orEmpty().filter { it.atMillis in window.first..window.last },
-                target = targetOf(field),
-                direction = if (isStep) entry.goalDirection else field.goalDirection,
                 todayEpochDay = todayEpochDay,
                 zone = zone,
             )

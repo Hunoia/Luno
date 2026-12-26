@@ -269,7 +269,7 @@ fun TouchButtonAlertSettingsScreen(
                     ),
                     onColorSelected = { selection ->
                         showColorPicker = false
-                        updateIndicatorPreset { it.copy(color = selection.toColorSpec(scheme)) }
+                        updateIndicatorPreset { it.copy(color = selection.toColorSpec()) }
                     },
                 )
             }
@@ -284,7 +284,7 @@ fun TouchButtonAlertSettingsScreen(
                     onColorSelected = { selection ->
                         showSecondaryColorPicker = false
                         updateIndicatorPreset {
-                            it.copy(secondaryColor = selection.toColorSpec(scheme))
+                            it.copy(secondaryColor = selection.toColorSpec())
                         }
                     },
                 )
@@ -300,7 +300,7 @@ fun TouchButtonAlertSettingsScreen(
                     onColorSelected = { selection ->
                         showStrokeColorPicker = false
                         updateIndicatorPreset {
-                            it.copy(strokeColor = selection.toColorSpec(scheme))
+                            it.copy(strokeColor = selection.toColorSpec())
                         }
                     },
                 )

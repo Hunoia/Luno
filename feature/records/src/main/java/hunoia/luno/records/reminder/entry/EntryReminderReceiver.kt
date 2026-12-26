@@ -1,4 +1,4 @@
-package hunoia.luno.records.reminder.habit
+package hunoia.luno.records.reminder.entry
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -27,9 +27,7 @@ import java.time.LocalDate
 /**
  * 记录项提醒接收器（主进程，AlarmManager 触发 / 通知按钮）。
  *
- * 类名与包名保持历史身份：已装机版本挂出的 AlarmManager PendingIntent 与通知广播指向
- * 这个 FQN，改类名会让旧闹钟失效；内部已全部委托给 `reminder.entry` 的
- * [EntryReminderScheduler] / [EntryReminderNotifier]（与 Todo 提醒共用调度骨架）。
+ * 与 Todo 提醒共用调度骨架；内部委托给 [EntryReminderScheduler] / [EntryReminderNotifier]。
  *
  * - ACTION_REMINDER：到点。`goAsync` + 协程读配置；应打卡（DUE）、逾期（OVERDUE，仍可补打）
  *   与尚未开始（INACTIVE，从未打卡）才弹通知；已完成 / 跳过不弹；
@@ -39,29 +37,29 @@ import java.time.LocalDate
  * - ACTION_SNOOZE：「推迟 N 分钟」→ 收起当前提醒并挂一个一次性闹钟（不动每日调度）。
  * - ACTION_SNOOZE_FIRE：推迟到点 → 重算状态，已完成 / 休整日 / 更晚的提醒槽已弹过则不再弹。
  */
-class HabitReminderReceiver : BroadcastReceiver() {
+class EntryReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         when (intent.action) {
             EntryReminderScheduler.ACTION_REMINDER -> {
-                val habitId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
-                onReminder(app, habitId, intent)
+                val entryId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
+                onReminder(app, entryId, intent)
             }
 
             EntryReminderScheduler.ACTION_MARK_DONE -> {
-                val habitId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
-                onMarkDone(app, habitId, intent)
+                val entryId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
+                onMarkDone(app, entryId, intent)
             }
 
             EntryReminderScheduler.ACTION_SNOOZE -> {
-                val habitId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
-                onSnooze(app, habitId, intent)
+                val entryId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
+                onSnooze(app, entryId, intent)
             }
 
             EntryReminderScheduler.ACTION_SNOOZE_FIRE -> {
-                val habitId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
-                onSnoozeFire(app, habitId, intent)
+                val entryId = intent.getStringExtra(EntryReminderScheduler.EXTRA_ENTRY_ID) ?: return
+                onSnoozeFire(app, entryId, intent)
             }
 
             EntryReminderScheduler.ACTION_EXPIRE -> onExpire(app)
@@ -70,12 +68,12 @@ class HabitReminderReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun onReminder(context: Context, habitId: String, intent: Intent) {
+    private fun onReminder(context: Context, entryId: String, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val config = EntryCenter.getConfig()
-                val entry = config.entryById(habitId)
+                val entry = config.entryById(entryId)
                 if (entry == null || entry.archived || entry.reminderTimes.isEmpty()) return@launch
                 val today = LocalDate.now().toEpochDay()
                 val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, -1)
@@ -95,7 +93,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                             status = null,
                             slotMinutes = slot,
                         )
-                        EntryReminderScheduler.markNotified(context, habitId, today, slot)
+                        EntryReminderScheduler.markNotified(context, entryId, today, slot)
                     }
                     EntryReminderScheduler.rescheduleAll(context, config)
                     return@launch
@@ -112,7 +110,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     entry.weekdays,
                     ledger.skips,
                 )
-                LunoLog.i(LOG_TAG, "habit reminder fire: entry=${entry.id} state=$state today=$today slot=$slot")
+                LunoLog.i(LOG_TAG, "entry reminder fire: entry=${entry.id} state=$state today=$today slot=$slot")
                 // INACTIVE = 从未打卡：与调度口径一致，从今天起每日提醒，直到首次打卡进入周期。
                 if (state != HabitDayState.CHECKED && state != HabitDayState.SKIPPED) {
                     val target = if (entry.target == hunoia.luno.config.model.records.EntryTarget.TARGET) {
@@ -132,44 +130,44 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         ),
                         slotMinutes = slot,
                     )
-                    EntryReminderScheduler.markNotified(context, habitId, today, slot)
+                    EntryReminderScheduler.markNotified(context, entryId, today, slot)
                 }
                 // 无论是否 DUE 都滚动到下一次（当天已完成 / 时间已过则顺延到下个应打卡日）。
                 EntryReminderScheduler.rescheduleAll(context, config)
             } catch (e: Exception) {
-                LunoLog.w(LOG_TAG, "habit reminder fire failed: ${e.message}")
+                LunoLog.w(LOG_TAG, "entry reminder fire failed: ${e.message}")
             } finally {
                 pending.finish()
             }
         }
     }
 
-    private fun onMarkDone(context: Context, habitId: String, intent: Intent) {
-        LunoLog.i(LOG_TAG, "habit reminder mark done: habit=$habitId")
+    private fun onMarkDone(context: Context, entryId: String, intent: Intent) {
+        LunoLog.i(LOG_TAG, "entry reminder mark done: entry=$entryId")
         // 一次点击只记一次：岛按钮在部分 ROM 上会重复投递广播（连点 / 系统重放），
         // 没有这层保护时连点几下就把多次习惯直接点达标（「点 +1 直接完成了」）。
         // 测试通知也走合并窗口，否则验不了「连点只算一次」。
-        if (debounced(habitId)) return
+        if (debounced(entryId)) return
         // 测试通知（假 id）：不写任何配置，只给一条轻反馈当「点击链路走通了」的信号。
-        if (EntryReminderNotifier.isTestEntry(habitId)) {
+        if (EntryReminderNotifier.isTestEntry(entryId)) {
             // 进度测试：在内存里 +1 并重投，直到达标再收掉，能完整验进度组件与自动移除链路。
-            if (EntryReminderNotifier.isProgressTestEntry(habitId)) {
+            if (EntryReminderNotifier.isProgressTestEntry(entryId)) {
                 val count = EntryReminderNotifier.nextTestProgressCount()
                 if (count >= EntryReminderNotifier.TEST_PROGRESS_TARGET) {
-                    EntryReminderNotifier.cancel(context, habitId)
+                    EntryReminderNotifier.cancel(context, entryId)
                 } else {
                     CoroutineScope(Dispatchers.IO).launch {
                         EntryReminderNotifier.showTest(context, progress = true, count = count)
                         // 同样走真实链路：点一次后到时自动移除，测试通知也能验这个行为。
                         ProgressNotificationDismisser.scheduleFromSettings(
                             context,
-                            EntryReminderScheduler.notificationId(habitId),
+                            EntryReminderScheduler.notificationId(entryId),
                             NotificationKind.REMINDER,
                         )
                     }
                 }
             } else {
-                EntryReminderNotifier.cancel(context, habitId)
+                EntryReminderNotifier.cancel(context, entryId)
             }
             return
         }
@@ -179,26 +177,26 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 // 补卡目标日：通知触发当天；迟几天点「+1」仍补回正确的一天。
                 val day = intent.getLongExtra(EntryReminderScheduler.EXTRA_DAY, -1L)
                     .takeIf { it >= 0 } ?: LocalDate.now().toEpochDay()
-                val entry = EntryCenter.entryById(habitId)
+                val entry = EntryCenter.entryById(entryId)
                 if (entry?.archived == true) {
-                    EntryReminderNotifier.cancel(context, habitId)
+                    EntryReminderNotifier.cancel(context, entryId)
                     return@launch
                 }
                 // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步）；不能自动写的走不到这里。
                 if (entry != null) {
-                    EntryCenter.record(habitId, day = day)
+                    EntryCenter.record(entryId, day = day)
                 }
                 val after = EntryCenter.getConfig()
-                val done = after.entryById(habitId)
+                val done = after.entryById(entryId)
                 val ledger = done?.let { after.dayLedger(it) }
                 val target = done?.let {
                     if (it.target == hunoia.luno.config.model.records.EntryTarget.TARGET) it.safeDailyTarget else 1.0
                 } ?: 1.0
                 val completed = done == null || ledger == null || day in ledger.checks
                 if (completed) {
-                    EntryReminderNotifier.cancel(context, habitId)
+                    EntryReminderNotifier.cancel(context, entryId)
                     // 达标后不该再被推迟闹钟唤回。
-                    EntryReminderScheduler.cancelSnooze(context, habitId)
+                    EntryReminderScheduler.cancelSnooze(context, entryId)
                 } else {
                     // 多次习惯还差几次：保留通知并静默刷新进度，用户可继续点「+1」。
                     val checks = ledger?.checks.orEmpty()
@@ -217,7 +215,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     val count = ledger?.countOf(day, target) ?: 0.0
                     LunoLog.i(
                         LOG_TAG,
-                        "habit reminder mark done: partial $count/$target",
+                        "entry reminder mark done: partial $count/$target",
                     )
                     // 只有「今天」的提醒才刷新正文；跨天补打不覆盖当天的提醒文案。
                     if (day == today) {
@@ -237,13 +235,13 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         // 期间再点一次会重置计时，达标走上面的 cancel。
                         ProgressNotificationDismisser.scheduleFromSettings(
                             context,
-                            EntryReminderScheduler.notificationId(habitId),
+                            EntryReminderScheduler.notificationId(entryId),
                             NotificationKind.REMINDER,
                         )
                     }
                 }
             } catch (e: Exception) {
-                LunoLog.w(LOG_TAG, "habit reminder mark done failed: ${e.message}")
+                LunoLog.w(LOG_TAG, "entry reminder mark done failed: ${e.message}")
             } finally {
                 pending.finish()
             }
@@ -251,31 +249,31 @@ class HabitReminderReceiver : BroadcastReceiver() {
     }
 
     /** 「推迟 N 分钟」：收起当前提醒并挂一次性闹钟；每日调度不受影响。 */
-    private fun onSnooze(context: Context, habitId: String, intent: Intent) {
+    private fun onSnooze(context: Context, entryId: String, intent: Intent) {
         val minutes = intent.getIntExtra(EntryReminderScheduler.EXTRA_SNOOZE_MINUTES, 0)
             .takeIf { it > 0 }
             ?: EntryDefaultSnoozeMinutes
         val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, 0).coerceAtLeast(0)
-        LunoLog.i(LOG_TAG, "habit reminder snooze: habit=$habitId minutes=$minutes slot=$slot")
-        EntryReminderNotifier.cancel(context, habitId)
+        LunoLog.i(LOG_TAG, "entry reminder snooze: entry=$entryId minutes=$minutes slot=$slot")
+        EntryReminderNotifier.cancel(context, entryId)
         // 测试通知（假 id）：收起即可，不要挂一个指向不存在习惯的推迟闹钟。
-        if (EntryReminderNotifier.isTestEntry(habitId)) {
+        if (EntryReminderNotifier.isTestEntry(entryId)) {
             return
         }
-        EntryReminderScheduler.scheduleSnooze(context, habitId, minutes, slot)
+        EntryReminderScheduler.scheduleSnooze(context, entryId, minutes, slot)
     }
 
     /** 推迟到点：状态已变（已完成 / 进入休整日）或更晚的提醒槽已弹过就静默收掉。 */
-    private fun onSnoozeFire(context: Context, habitId: String, intent: Intent) {
+    private fun onSnoozeFire(context: Context, entryId: String, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val config = EntryCenter.getConfig()
-                val habit = config.entryById(habitId)
+                val habit = config.entryById(entryId)
                 if (habit == null || habit.archived || habit.reminderTimes.isEmpty()) return@launch
                 val today = LocalDate.now().toEpochDay()
                 val slot = intent.getIntExtra(EntryReminderScheduler.EXTRA_SLOT, 0).coerceAtLeast(0)
-                val (lastDay, lastSlot) = EntryReminderScheduler.lastNotified(context, habitId)
+                val (lastDay, lastSlot) = EntryReminderScheduler.lastNotified(context, entryId)
                 if (!habit.hasCalendarSemantics) {
                     val recorded = config.eventsOfDay(habit.id, today).any {
                         it.text != null || it.value != null || it.values.isNotEmpty()
@@ -289,7 +287,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         status = null,
                         slotMinutes = slot,
                     )
-                    EntryReminderScheduler.markNotified(context, habitId, today, slot)
+                    EntryReminderScheduler.markNotified(context, entryId, today, slot)
                     return@launch
                 }
                 val ledger = config.dayLedger(habit)
@@ -305,7 +303,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     ledger.skips,
                 )
                 if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) {
-                    LunoLog.i(LOG_TAG, "habit snooze fire skipped: habit=$habitId state=$state")
+                    LunoLog.i(LOG_TAG, "habit snooze fire skipped: entry=$entryId state=$state")
                     return@launch
                 }
                 // 推迟期间更晚的提醒槽已经响过：不再重复弹，避免用户被同一习惯反复打扰。
@@ -313,7 +311,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     LunoLog.i(LOG_TAG, "habit snooze fire skipped: later slot=$lastSlot > $slot")
                     return@launch
                 }
-                LunoLog.i(LOG_TAG, "habit snooze fire: habit=$habitId state=$state slot=$slot")
+                LunoLog.i(LOG_TAG, "habit snooze fire: entry=$entryId state=$state slot=$slot")
                 EntryReminderNotifier.show(
                     context,
                     habit.toReminderTarget(),
@@ -326,7 +324,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     ),
                     slotMinutes = slot,
                 )
-                EntryReminderScheduler.markNotified(context, habitId, today, slot)
+                EntryReminderScheduler.markNotified(context, entryId, today, slot)
             } catch (e: Exception) {
                 LunoLog.w(LOG_TAG, "habit snooze fire failed: ${e.message}")
             } finally {
@@ -339,14 +337,14 @@ class HabitReminderReceiver : BroadcastReceiver() {
      * 「+1」合并窗口：同一习惯在 [INCREMENT_DEBOUNCE_MS] 内的重复广播只算一次。
      * 用 `elapsedRealtime`（不受系统时间调整影响）且在锁内「读 + 写」，避免并发双开。
      */
-    private fun debounced(habitId: String): Boolean = synchronized(lastIncrementAt) {
+    private fun debounced(entryId: String): Boolean = synchronized(lastIncrementAt) {
         val now = SystemClock.elapsedRealtime()
-        val last = lastIncrementAt[habitId]
+        val last = lastIncrementAt[entryId]
         if (last != null && now - last < INCREMENT_DEBOUNCE_MS) {
-            LunoLog.i(LOG_TAG, "habit reminder mark done debounced: habit=$habitId delta=${now - last}ms")
+            LunoLog.i(LOG_TAG, "entry reminder mark done debounced: entry=$entryId delta=${now - last}ms")
             true
         } else {
-            lastIncrementAt[habitId] = now
+            lastIncrementAt[entryId] = now
             false
         }
     }
@@ -374,9 +372,9 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 if (config != null) {
                     EntryReminderScheduler.rescheduleAll(context, config)
                 }
-                LunoLog.i(LOG_TAG, "habit reminder expired: cancelled=${ids.size}")
+                LunoLog.i(LOG_TAG, "entry reminder expired: cancelled=${ids.size}")
             } catch (e: Exception) {
-                LunoLog.w(LOG_TAG, "habit reminder expire failed: ${e.message}")
+                LunoLog.w(LOG_TAG, "entry reminder expire failed: ${e.message}")
             } finally {
                 pending.finish()
             }

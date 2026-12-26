@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
-import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.extension.FeatureEntry
 import hunoia.luno.core.extension.FeatureProcess
 import hunoia.luno.core.extension.HomeCard
@@ -86,8 +85,8 @@ object RecognitionFeature : PageContributor, NavContributor, SettingsContributor
                     navController.openAppPicker(
                         AppPickerRequest(
                             title = sceneListTitle,
-                            // 情景名单按裸包名匹配（SceneScanGate）；历史 `pkg#uid` 归一后展示。
-                            selectedPackageNames = current.map(::barePackageName).distinct(),
+                            // 情景名单按裸包名匹配（SceneScanGate）。
+                            selectedPackageNames = current.distinct(),
                             selectedUserId = null,
                             confirmOnSelect = false,
                             onDismiss = {},

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="smart_ball_content_desc">Smart ball</string>
-    <plurals name="smart_ball_unread">
-        <item quantity="one">Smart ball, %1$d unread</item>
-        <item quantity="other">Smart ball, %1$d unread</item>
-    </plurals>
-    <string name="smart_ball_pinned_only">Smart ball, pinned content</string>
     <string name="smart_ball_notification">Notification</string>
 
     <string name="notification_ball_content_desc">Notification ball</string>

@@ -21,12 +21,7 @@ import hunoia.luno.config.model.alert.WashParams
 import hunoia.luno.config.model.alert.allPalettes
 import java.util.UUID
 
-/**
- * 预设 / 层编辑的纯数据操作（无 Compose、可单测）。
- *
- * 复制层时复制参数并可记 [AlertLayer.sourcePresetId]（旧内置素材快照口径的遗留字段，
- * 仅展示，播放不依赖）。
- */
+/** 预设 / 层编辑的纯数据操作（无 Compose、可单测）。 */
 
 /** 把 [layer] 追加到预设末尾（调用方负责先判 [AlertPreset.addBlockedBy]）。 */
 internal fun AlertPreset.withAddedLayer(layer: AlertLayer): AlertPreset = copy(

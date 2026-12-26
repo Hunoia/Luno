@@ -28,16 +28,15 @@ import hunoia.luno.facade.SystemFacade
  * 轻量组装根：UI 只认门面接口，实现可在测试或后续拆分时替换。
  *
  * 不引入第三方 DI；默认实现按需解析（getter），避免仅引用组装根就提前初始化
- * DataStore / 运行态。测试当前只替换 system 门面（见 AppGraphTest）。
+ * DataStore / 运行态。
  */
 object AppGraph : Facades {
-    private var systemOverride: SystemFacade? = null
 
     override val backup: BackupFacade
         get() = BackupCenter
 
     override val system: SystemFacade
-        get() = systemOverride ?: SystemUseCases
+        get() = SystemUseCases
 
     override val shizuku: ShizukuFacade
         get() = ShizukuUseCases
@@ -84,9 +83,5 @@ object AppGraph : Facades {
     private object LedgerFacadeImpl : LedgerFacade {
         override val config = hunoia.luno.records.domain.LedgerCenter.config
         override fun latest() = hunoia.luno.records.domain.LedgerCenter.latestLedgerConfig()
-    }
-
-    fun overrideSystem(facade: SystemFacade?) {
-        systemOverride = facade
     }
 }

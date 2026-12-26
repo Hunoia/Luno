@@ -423,8 +423,6 @@ private fun EntryNumberWidgetContent(
     val stats = primary?.let {
         entryFieldStats(
             samples = samples,
-            target = it.target,
-            direction = it.goalDirection,
             todayEpochDay = LocalDate.now().toEpochDay(),
         )
     }

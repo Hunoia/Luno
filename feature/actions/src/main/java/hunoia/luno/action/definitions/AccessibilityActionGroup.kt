@@ -182,8 +182,6 @@ internal object AccessibilityActionGroup : ActionGroup {
                 source = InputTextSource.fromId(p.str(INPUT_TEXT_PARAM_SOURCE)),
             )
         }
-        // 旧配置兼容：独立识链接页已并入识屏幽灵卡（长按含 URL 的文本时出现「打开链接」）。
-        ActionMappingRegistry.register("accessibility.screenLinks") { Action.ScreenPick }
         ActionMappingRegistry.register("accessibility.splitScreen") { Action.SplitScreen }
         ActionMappingRegistry.register("accessibility.powerButton") { Action.PowerButton }
         ActionMappingRegistry.register("accessibility.notificationPanel") { Action.NotificationPanel }

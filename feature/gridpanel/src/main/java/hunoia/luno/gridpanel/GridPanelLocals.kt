@@ -5,10 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.IntSize
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.overlay.EdgeBar
-import hunoia.luno.ui.overlay.EdgeBarLayout
 
 /**
  * 网格面板内「打开外部应用/页面」后请求关闭面板。自绘小部件自己处理点击，
@@ -60,9 +58,6 @@ class GridPanelDragGhost {
     var overflowSlots by mutableStateOf<List<EdgeBarSlot>>(emptyList())
         private set
 
-    /** 手指的屏幕坐标（动作条锚定 + 命中用）。 */
-    val dragScreenPos: Offset get() = edge.screenPosition
-
     /** 当前动作条几何（渲染 + 卡片让位 + 松手结算共用同一份）。 */
     val dragBar: EdgeBar? get() = edge.bar
 
@@ -93,11 +88,6 @@ class GridPanelDragGhost {
     /** 只清幽灵，**不**恢复卡面：拖拽落点后要接着播关闭动画，提前恢复会闪一下。 */
     fun end() {
         text = ""
-    }
-
-    /** 根层写入屏幕几何（尺寸 / 密度 / 系统栏避让）并立即重算条体。 */
-    fun setDragScreenMetrics(size: IntSize, density: Float, insets: EdgeBarLayout.Insets) {
-        edge.setScreenMetrics(size, density, insets)
     }
 
     /** 拖拽成立（越过阈值）：挂上可见槽与溢出槽并重算条体。 */

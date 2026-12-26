@@ -650,10 +650,10 @@ object RecognitionDefaults {
         AllTextRules.filter { it.id in DefaultTextRuleIds } + LinkRule
 
     /**
-     * seed 用的文本类规则（链接类见 feature:link 的 `LinkPresets`），整张表。
+     * 整张文本类常用规则表（链接类见 feature:link 的 `LinkPresets`）。
      *
-     * 与默认表同源：默认表 = [DefaultTextRuleIds] 命中的条目，seed = 整张表，
-     * 不会出现「默认表里是 A 正则、seed 里是改过的 B 正则」这种漂移。
+     * 生产路径走 [seedRules]；这里单独暴露给 `RecognizerTest` 校验「默认表 = 常用表前 N 条」
+     * 与预设抓取能力，防止两处各写一份正则后漂移。生产不读。
      */
     val textPresets: List<RecognitionRule> get() = AllTextRules
 

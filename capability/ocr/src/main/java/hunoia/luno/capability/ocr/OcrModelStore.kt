@@ -29,13 +29,6 @@ object OcrModelStore {
 
     fun isRecFile(name: String): Boolean = REC_NAME.matches(name)
 
-    /** 从 rec 文件名解析输入宽度；不是合法 rec 名时返回 null。 */
-    fun recWidth(name: String): Int? = if (!isRecFile(name)) {
-        null
-    } else {
-        name.removePrefix(REC_PREFIX).substringBefore('_').toIntOrNull()
-    }
-
     /** rec 文件名（按输入宽度）。 */
     fun recFileName(width: Int): String = "${REC_PREFIX}${width}_fp32.tflite"
 

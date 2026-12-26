@@ -126,15 +126,6 @@ class OcrTextTest {
     }
 
     @Test
-    fun `blocksIn keeps only intersecting boxes`() {
-        val inside = block("inside", 120, 120, 180, 160)
-        val touching = block("edge", 200, 120, 260, 160)
-        val outside = block("outside", 400, 400, 500, 440)
-        val result = OcrText.blocksIn(listOf(inside, touching, outside), 100, 100, 200, 200)
-        assertEquals(listOf(inside), result)
-    }
-
-    @Test
     fun `join groups same line and orders lines top to bottom`() {
         val text =
             OcrText.join(

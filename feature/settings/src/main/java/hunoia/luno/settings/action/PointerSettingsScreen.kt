@@ -309,7 +309,7 @@ fun PointerSettingsScreen(
             onDismissRequest = { showColorPicker = false },
             initialSelection = draft.cursorColor.toInitialSelection(scheme, primaryFallback = true),
             onColorSelected = { selection ->
-                commit(draft.copy(cursorColor = selection.toColorSpec(scheme)))
+                commit(draft.copy(cursorColor = selection.toColorSpec()))
                 showColorPicker = false
             },
         )

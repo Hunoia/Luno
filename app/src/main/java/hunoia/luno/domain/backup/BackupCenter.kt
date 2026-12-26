@@ -60,11 +60,8 @@ object BackupCenter : BackupFacade {
         AutoBackupCenter.setKeepCount(count)
     }
 
-    override suspend fun setAutoBackupOnUpgrade(
-        context: Context,
-        enabled: Boolean,
-    ) {
-        AutoBackupCenter.setBackupOnUpgrade(context, enabled)
+    override suspend fun setAutoBackupOnUpgrade(enabled: Boolean) {
+        AutoBackupCenter.setBackupOnUpgrade(enabled)
     }
 
     override suspend fun setAutoBackupFileNameTemplate(template: String) {

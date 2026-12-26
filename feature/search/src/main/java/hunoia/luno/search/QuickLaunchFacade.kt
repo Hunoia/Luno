@@ -2,7 +2,6 @@ package hunoia.luno.search
 
 import android.content.Context
 import coil3.request.ImageRequest
-import hunoia.luno.bridge.launcher.DynamicShortcuts
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.launcher.ShortcutQuery
 import hunoia.luno.bridge.launcher.toShortcutInfo
@@ -65,36 +64,13 @@ object QuickLaunchFacade {
      *
      * 动态引用已 pin 在系统里，但不在应用的 `shortcuts.xml`，所以静态查询看不到它们。
      * 同一 `(packageName, shortcutId, userSerial)` 只保留一条（静态定义带 intent，优先）。
-     *
-     * 旧导入记录可能缺资料空间 `userId`（该字段加入前导入）：动态入口会失去归属、被
-     * `buildAppShortcutEntries` 挂到所有同包行（主/分身互串）。这里用 `userSerial` 经
-     * UserManager 反查补齐并写回，一次性迁移。
      */
     suspend fun queryShortcutsIncludingImported(context: Context): List<LauncherInfo> {
         val static = queryShortcuts(context)
-        var imported = runCatching {
+        val imported = runCatching {
             DynamicShortcutRefsStore.imported()
         }.getOrElse { emptyList() }
         if (imported.isEmpty()) return static
-        if (imported.any { it.userId < 0 }) {
-            val repaired = imported.map { ref ->
-                if (ref.userId < 0) {
-                    val uid = DynamicShortcuts.userIdForSerial(context, ref.userSerial)
-                    if (uid >= 0) ref.copy(userId = uid) else ref
-                } else {
-                    ref
-                }
-            }
-            if (repaired.any { it.userId >= 0 }) {
-                val byIdentity = repaired.associateBy { it.identity }
-                runCatching {
-                    DynamicShortcutRefsStore.update { refs ->
-                        refs.copy(items = refs.items.map { byIdentity[it.identity] ?: it })
-                    }
-                }
-            }
-            imported = repaired
-        }
 
         val merged = static.toMutableList()
         imported.groupBy { it.packageName }.forEach { (packageName, refs) ->

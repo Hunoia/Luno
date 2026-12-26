@@ -20,7 +20,7 @@ const val NoteMaxCount = 5_000
  *
  * - [createdAtMillis] / [updatedAtMillis] 是录入与最近一次保存的时刻；列表按后者倒序。
  * - 删除分两级：默认归档（[archived]），归档项从默认列表隐藏、可在归档页恢复；
- *   归档页可再物理删除（[NoteConfig.withoutNote]），删除后不可恢复。
+ *   归档页可再物理删除（Room 删行），删除后不可恢复。
  *
  * 存储是 Room（见 `:core:data` 的 `notes/`），本模型只描述当前形状：
  * 1.7 起不做旧数据兼容（architecture §11.2），缺字段回落默认、不认识的旧键丢弃。
@@ -81,15 +81,6 @@ data class NoteConfig(
         return NoteConfig(next)
     }
 
-    /** 归档 / 恢复；找不到时返回原配置（幂等）。 */
-    fun withArchived(noteId: String, archived: Boolean): NoteConfig {
-        val index = notes.indexOfFirst { it.id == noteId }
-        if (index < 0) return this
-        val next = notes.toMutableList()
-        next[index] = next[index].copy(archived = archived)
-        return NoteConfig(next)
-    }
-
     /** 置顶 / 取消置顶；找不到时返回原配置（幂等）。 */
     fun withPinned(noteId: String, pinned: Boolean): NoteConfig {
         val index = notes.indexOfFirst { it.id == noteId }
@@ -97,12 +88,6 @@ data class NoteConfig(
         val next = notes.toMutableList()
         next[index] = next[index].copy(pinned = pinned)
         return NoteConfig(next)
-    }
-
-    /** 物理删除一条笔记；找不到时返回原配置（幂等，供归档页永久删除）。 */
-    fun withoutNote(noteId: String): NoteConfig {
-        if (notes.none { it.id == noteId }) return this
-        return NoteConfig(notes.filterNot { it.id == noteId })
     }
 }
 

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="smart_ball_content_desc">智能球</string>
-    <plurals name="smart_ball_unread">
-        <item quantity="one">智能球，%1$d 条未读</item>
-        <item quantity="other">智能球，%1$d 条未读</item>
-    </plurals>
-    <string name="smart_ball_pinned_only">智能球，已钉住内容</string>
     <string name="smart_ball_notification">通知</string>
 
     <string name="notification_ball_content_desc">通知胶囊球</string>

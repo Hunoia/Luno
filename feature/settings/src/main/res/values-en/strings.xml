@@ -647,7 +647,6 @@
     <string name="auto_backup_on_upgrade_hint">Snapshots right after an update; requires a backup directory</string>
     <string name="auto_backup_tag_upgrade">App update</string>
     <string name="auto_backup_tag_auto">Auto backup</string>
-    <string name="auto_backup_tag_legacy">Legacy</string>
     <string name="auto_backup_file_name_section">Backup file names</string>
     <string name="auto_backup_file_name_auto">Auto backup file name</string>
     <string name="auto_backup_file_name_manual">Manual backup file name</string>

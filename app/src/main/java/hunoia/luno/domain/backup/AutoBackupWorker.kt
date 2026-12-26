@@ -32,6 +32,10 @@ class AutoBackupWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val trigger = trigger()
+        if (trigger == null) {
+            LunoLog.e(LOG_TAG, "auto backup skipped: missing or invalid trigger")
+            return Result.failure()
+        }
         val settings = ConfigProvider.getAutoBackup()
         if (!settings.hasTree()) return Result.success()
         when (trigger) {
@@ -86,9 +90,9 @@ class AutoBackupWorker(
         }
     }
 
-    /** 旧版本入队的任务没有输入数据，按周期任务处理。 */
-    private fun trigger(): Trigger {
-        val name = inputData.getString(AutoBackupScheduler.KEY_TRIGGER)
-        return runCatching { Trigger.valueOf(name ?: "") }.getOrDefault(Trigger.SCHEDULED)
+    /** Worker 输入缺失 / 非法：返回 null，由调用方按失败收口。 */
+    private fun trigger(): Trigger? {
+        val name = inputData.getString(AutoBackupScheduler.KEY_TRIGGER) ?: return null
+        return runCatching { Trigger.valueOf(name) }.getOrNull()
     }
 }

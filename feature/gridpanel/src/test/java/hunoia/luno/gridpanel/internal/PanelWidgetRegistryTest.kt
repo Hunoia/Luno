@@ -48,14 +48,10 @@ class PanelWidgetRegistryTest {
     }
 
     @Test
-    fun `unified entry widget is offered while legacy entry ids stay renderable`() {
+    fun `unified entry widget is offered`() {
         val defs = InternalWidgetDefs.map { it.id }
         assertTrue(InternalWidgetIds.ENTRY in defs)
-        assertTrue(InternalWidgetIds.HABIT_HISTORY !in defs)
-        assertTrue(InternalWidgetIds.TREND !in defs)
-        // 已保存面板里的旧 id 仍必须能在注册表解析到渲染器。
-        assertTrue(PanelWidgetRegistry.byId(InternalWidgetIds.HABIT_HISTORY) != null)
-        assertTrue(PanelWidgetRegistry.byId(InternalWidgetIds.TREND) != null)
+        assertTrue(InternalWidgetIds.HABIT_HEATMAP in defs)
     }
 
     @Test

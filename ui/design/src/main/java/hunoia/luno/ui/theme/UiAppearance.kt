@@ -276,8 +276,6 @@ object UiAppearance {
     val floatingAlpha: Float get() = settings.floatingBlur.alpha
     val floatingShadow: ShadowStrength get() = settings.floatingBlur.shadow
 
-    val topBarBlurSetting: BlurSetting get() = settings.topBarBlur
-    val topBarCapsuleBlurSetting: BlurSetting get() = settings.topBarCapsuleBlur
     val floatingBlurSetting: BlurSetting get() = settings.floatingBlur
 
     /**

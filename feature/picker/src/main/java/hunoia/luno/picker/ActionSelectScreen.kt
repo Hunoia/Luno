@@ -198,10 +198,8 @@ fun ActionSelectContent(
                             !it.archived && it.form != EntryForm.NOTE && (it.form == EntryForm.COUNT || it.hasCalendarSemantics)
                         }
 
-                        InternalWidgetIds.HABIT_HISTORY, InternalWidgetIds.HABIT_HEATMAP ->
+                        InternalWidgetIds.HABIT_HEATMAP ->
                             entryConfig.entries.filter { !it.archived && it.hasCalendarSemantics }
-
-                        InternalWidgetIds.TREND -> entryConfig.entries.filter { !it.archived && it.form == EntryForm.COUNT }
 
                         else -> entryConfig.entries
                     }
@@ -454,9 +452,7 @@ fun ActionSelectContent(
                             onSelectWidget = ::pickWidget,
                             onSelectInternalWidget = { id ->
                                 if (id == InternalWidgetIds.ENTRY ||
-                                    id == InternalWidgetIds.HABIT_HISTORY ||
-                                    id == InternalWidgetIds.HABIT_HEATMAP ||
-                                    id == InternalWidgetIds.TREND
+                                    id == InternalWidgetIds.HABIT_HEATMAP
                                 ) {
                                     pendingEntryWidgetId = id
                                 } else {

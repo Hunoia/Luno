@@ -31,20 +31,11 @@ class DefaultColorThemeGateTest {
     }
 
     @Test
-    fun `记录项默认色不写死 ARGB 且旧默认色迁移到主题色`() {
+    fun `记录项默认色不写死 ARGB`() {
         val code = codeOf("core/config/src/main/kotlin/hunoia/luno/config/model/records/EntryConfig.kt")
         assertTrue(
             "EntryConfig.kt 的默认色仍是硬编码 ARGB：默认应跟随主题主色",
             !code.contains("val color: Int = 0xFF4CAF50"),
-        )
-        assertTrue(
-            "EntryConfig.kt 没有把旧默认绿迁到主题主色（migratedLegacyColor）：存量记录项仍是绿点",
-            code.contains("fun Entry.migratedLegacyColor()"),
-        )
-        val repo = codeOf("core/data/src/main/java/hunoia/luno/core/data/entries/EntriesRepository.kt")
-        assertTrue(
-            "EntriesRepository 读出记录项时没有迁旧默认色",
-            repo.contains("migratedLegacyColor()"),
         )
     }
 

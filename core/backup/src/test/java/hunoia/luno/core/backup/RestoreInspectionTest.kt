@@ -46,7 +46,7 @@ class RestoreInspectionTest {
             inspection.domains.map { it.domain },
         )
         assertTrue(inspection.domains.all { it.restorable })
-        assertTrue(inspection.hasRestorable)
+        assertTrue(inspection.domains.any { it.restorable })
     }
 
     @Test
@@ -91,7 +91,7 @@ class RestoreInspectionTest {
             )
         assertTrue(inspection.isFailure)
         assertEquals(RestorePrecheckFailure.EmptyBackup, inspection.failure)
-        assertFalse(inspection.hasRestorable)
+        assertFalse(inspection.domains.any { it.restorable })
     }
 
     @Test

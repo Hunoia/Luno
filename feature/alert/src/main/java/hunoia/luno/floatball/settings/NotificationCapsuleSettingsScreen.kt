@@ -174,7 +174,7 @@ fun NotificationCapsuleSettingsScreen(
                         update {
                             it.copy(
                                 notificationCapsule = it.notificationCapsule.copy(
-                                    ballColor = selection.toColorSpec(scheme),
+                                    ballColor = selection.toColorSpec(),
                                 ),
                             )
                         }
@@ -197,7 +197,7 @@ fun NotificationCapsuleSettingsScreen(
                         update {
                             it.copy(
                                 notificationCapsule = it.notificationCapsule.copy(
-                                    backgroundColor = selection.toColorSpec(scheme),
+                                    backgroundColor = selection.toColorSpec(),
                                 ),
                             )
                         }
