@@ -8,6 +8,9 @@ internal enum class IslandPreviewField {
     Capsule,
     Title,
     Subtitle,
+    ShadeTitle,
+    ShadeText,
+    ToastText,
     Divider,
     Hint,
     Action,
@@ -22,6 +25,9 @@ internal val IslandPreviewField.icon: LunoIcon
         IslandPreviewField.Capsule -> LunoIcons.Crop32
         IslandPreviewField.Title -> LunoIcons.TextFields
         IslandPreviewField.Subtitle -> LunoIcons.Description
+        IslandPreviewField.ShadeTitle -> LunoIcons.Notifications
+        IslandPreviewField.ShadeText -> LunoIcons.Description
+        IslandPreviewField.ToastText -> LunoIcons.Message
         IslandPreviewField.Divider -> LunoIcons.HorizontalRule
         IslandPreviewField.Hint -> LunoIcons.Message
         IslandPreviewField.Action -> LunoIcons.TouchApp

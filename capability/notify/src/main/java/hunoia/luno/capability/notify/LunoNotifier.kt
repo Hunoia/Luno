@@ -78,7 +78,9 @@ class LunoNotifier private constructor(context: Context) {
             return@withContext NotificationPostResult.SKIPPED
         }
         val placeholders = spec.content.placeholders
-        logUnresolvedTokens(spec, style, placeholders)
+        val capsuleMaxChars = style.capsuleMaxChars ?: spec.kind.defaultCapsuleMaxChars
+        val tokens = NotificationTextRenderer.tokens(spec.content, capsuleMaxChars)
+        logUnresolvedTokens(spec, style, tokens)
         val content = NotificationContentResolver.resolve(spec, style)
         val channel = resolveChannel(spec, style)
         ensureChannel(channel)
@@ -222,15 +224,60 @@ class LunoNotifier private constructor(context: Context) {
         // 一次性通知（ongoing=false）在 HyperOS 上只会渲染成小胶囊，展开指令被忽略，
         // 所以这里强制关掉自动展开，避免出现「开关开了但没反应」。
         val autoExpand = (spec.autoExpandOverride ?: island.autoExpand) && islandOngoing
-        val ticker = NotificationContentResolver.render(island.tickerTemplate, "", placeholders)
+        val tokens = NotificationTextRenderer.tokens(spec.content, content.capsuleMaxChars)
+        val percent = spec.progress
+            ?.takeIf { it.target > 1 }
+            ?.let { progress -> NotificationProgress.percent(progress.count, progress.target) }
+        val progressExtra = mapOf("percent" to (percent ?: 0).toString())
+        fun render(template: String, extra: Map<String, String> = emptyMap()): String = NotificationTextRenderer.render(template, tokens, extra)
+
+        val layout = island.layout.copy(
+            left = island.layout.left.copy(
+                titleTemplate = render(island.layout.left.titleTemplate),
+                subtitleTemplate = render(island.layout.left.subtitleTemplate),
+                frontTitleTemplate = render(island.layout.left.frontTitleTemplate),
+            ),
+            right = island.layout.right.copy(
+                titleTemplate = render(island.layout.right.titleTemplate),
+                subtitleTemplate = render(island.layout.right.subtitleTemplate),
+                frontTitleTemplate = render(island.layout.right.frontTitleTemplate),
+            ),
+        )
+        val card = island.card.copy(
+            titleTemplate = render(island.card.titleTemplate),
+            subtitleTemplate = render(island.card.subtitleTemplate),
+            hintTemplate = render(island.card.hintTemplate),
+            hintSubtitleTemplate = render(island.card.hintSubtitleTemplate),
+            hintContentTemplate = render(island.card.hintContentTemplate),
+            hintSubContentTemplate = render(island.card.hintSubContentTemplate),
+            subTitleTemplate = render(island.card.subTitleTemplate),
+            extraTitleTemplate = render(island.card.extraTitleTemplate),
+            specialTitleTemplate = render(island.card.specialTitleTemplate),
+        )
+        val progress = island.progress.copy(
+            frontTitleTemplate = render(island.progress.frontTitleTemplate, progressExtra),
+            textTitleTemplate = render(island.progress.textTitleTemplate, progressExtra),
+            contentTemplate = render(island.progress.contentTemplate, progressExtra),
+        )
+        val smallArea = island.smallArea.copy(
+            textTemplate = render(island.smallArea.textTemplate),
+        )
+        val renderedIsland = island.copy(
+            layout = layout,
+            card = card,
+            progress = progress,
+            smallArea = smallArea,
+            tickerTemplate = render(island.tickerTemplate),
+            aodTitleTemplate = render(island.aodTitleTemplate),
+        )
         return IslandNotificationSpec(
             channelId = channel.id,
             notificationId = spec.notificationId,
             title = content.title,
             text = content.text,
             capsuleText = content.capsule,
-            tickerText = ticker,
-            aodTitle = NotificationContentResolver.render(island.aodTitleTemplate, "", placeholders),
+            tickerText = renderedIsland.tickerTemplate,
+            aodTitle = renderedIsland.aodTitleTemplate,
             iconPath = spec.iconPath ?: style.iconPath,
             autoExpand = autoExpand,
             expandedSeconds = spec.expandedSecondsOverride ?: island.expandSeconds,
@@ -239,14 +286,12 @@ class LunoNotifier private constructor(context: Context) {
             share = if (island.dragShare) spec.share else null,
             blockWindowMs = island.disconnectMs,
             timeoutSeconds = timeout,
-            layout = island.layout,
-            card = island.card,
-            progressPercent = spec.progress
-                ?.takeIf { it.target > 1 }
-                ?.let { progress -> NotificationProgress.percent(progress.count, progress.target) },
-            progress = island.progress,
+            layout = layout,
+            card = card,
+            progressPercent = percent,
+            progress = progress,
             islandProperty = island.islandProperty,
-            smallArea = island.smallArea,
+            smallArea = smallArea,
             islandOrder = island.islandOrder,
             maxSize = island.maxSize,
             dismissIsland = island.dismissIsland,
@@ -257,10 +302,10 @@ class LunoNotifier private constructor(context: Context) {
             accentColor = style.accentColor ?: spec.accentColor,
             backgroundColor = style.backgroundColor,
             contentIntentUri = if (style.shade.openOnClick) spec.contentIntentUri else null,
-            actions = NotificationActionResolver.resolve(appContext, spec, style, placeholders)
+            actions = NotificationActionResolver.resolve(appContext, spec, style, tokens)
                 .filter { it.place == NotificationActionPlace.ROW }
                 .map { it.action },
-            hint = NotificationActionResolver.islandHint(appContext, spec, style, placeholders, island),
+            hint = NotificationActionResolver.islandHint(appContext, spec, style, tokens, renderedIsland),
             shade = IslandShadeSpec(
                 category = effectiveCategory(style, spec),
                 visibility = effectiveVisibility(style, spec),
@@ -282,9 +327,9 @@ class LunoNotifier private constructor(context: Context) {
             reopen = island.reopen,
             tickerIcon = island.tickerIcon,
             aodIcon = island.aodIcon,
-            cardSubTitle = NotificationContentResolver.render(island.card.subTitleTemplate, "", placeholders),
-            cardExtraTitle = NotificationContentResolver.render(island.card.extraTitleTemplate, "", placeholders),
-            cardSpecialTitle = NotificationContentResolver.render(island.card.specialTitleTemplate, "", placeholders),
+            cardSubTitle = card.subTitleTemplate,
+            cardExtraTitle = card.extraTitleTemplate,
+            cardSpecialTitle = card.specialTitleTemplate,
         )
     }
 
@@ -295,7 +340,7 @@ class LunoNotifier private constructor(context: Context) {
      * - 不建通道、不进通知栏、无动作 / 图标 / 进度槽位，也不参与聚合（summary 重算
      *   仍然执行，把该类型的陈旧摘要清掉）；
      * - 时长只有短 / 长两档：预设 `toastSeconds`（2/3/5/10）≤ 3 映射短提示、≥ 5 映射长提示；
-     * - 文案取模板渲染后的正文，空则回退标题；两者都空 = 没东西可弹，返回 [NotificationPostResult.SKIPPED]
+     * - 文案取 `toastTextTemplate` 渲染结果；空 = 没东西可弹，返回 [NotificationPostResult.SKIPPED]
      *   （`ConfigurableToastPresenter` 据此回退直给原文）。
      */
     private fun postToast(
@@ -303,9 +348,11 @@ class LunoNotifier private constructor(context: Context) {
         style: NotificationStyle,
     ): NotificationPostResult {
         val placeholders = spec.content.placeholders
-        logUnresolvedTokens(spec, style, placeholders)
+        val capsuleMaxChars = style.capsuleMaxChars ?: spec.kind.defaultCapsuleMaxChars
+        val tokens = NotificationTextRenderer.tokens(spec.content, capsuleMaxChars)
+        logUnresolvedTokens(spec, style, tokens)
         val content = NotificationContentResolver.resolve(spec, style)
-        val toastText = content.text.ifBlank { content.title }
+        val toastText = content.toastText
         if (toastText.isBlank()) {
             LunoLog.w(LOG_TAG, "toast overlay skipped (empty text): kind=${spec.kind} id=${spec.notificationId}")
             return NotificationPostResult.SKIPPED
@@ -477,13 +524,41 @@ class LunoNotifier private constructor(context: Context) {
     private fun logUnresolvedTokens(
         spec: NotificationSpec,
         style: NotificationStyle,
-        placeholders: Map<String, String>,
+        tokens: Map<String, String>,
     ) {
-        val unresolved = buildList {
-            addAll(NotificationTemplate.unresolvedTokens(style.titleTemplate, placeholders))
-            addAll(NotificationTemplate.unresolvedTokens(style.textTemplate, placeholders))
-            addAll(NotificationTemplate.unresolvedTokens(style.capsuleTemplate, placeholders))
-        }.distinct()
+        val island = style.island
+        val templates = buildList {
+            add(style.shade.titleTemplate)
+            add(style.shade.textTemplate)
+            add(style.shade.subTextTemplate)
+            add(style.toastTextTemplate)
+            add(style.live.shortCriticalTextTemplate)
+            add(island.tickerTemplate)
+            add(island.aodTitleTemplate)
+            add(island.layout.left.titleTemplate)
+            add(island.layout.left.subtitleTemplate)
+            add(island.layout.left.frontTitleTemplate)
+            add(island.layout.right.titleTemplate)
+            add(island.layout.right.subtitleTemplate)
+            add(island.layout.right.frontTitleTemplate)
+            add(island.card.titleTemplate)
+            add(island.card.subtitleTemplate)
+            add(island.card.hintTemplate)
+            add(island.card.hintSubtitleTemplate)
+            add(island.card.hintContentTemplate)
+            add(island.card.hintSubContentTemplate)
+            add(island.card.subTitleTemplate)
+            add(island.card.extraTitleTemplate)
+            add(island.card.specialTitleTemplate)
+            add(island.smallArea.textTemplate)
+            add(island.progress.frontTitleTemplate)
+            add(island.progress.textTitleTemplate)
+            add(island.progress.contentTemplate)
+            style.actions.slots.forEach { add(it.titleTemplate) }
+        }
+        val unresolved = templates
+            .flatMap { NotificationTemplate.unresolvedTokens(it, tokens) }
+            .distinct()
         if (unresolved.isEmpty()) return
         val key = "${spec.kind}|${style.hashCode()}|${unresolved.joinToString(",")}"
         if (!unresolvedLogged.add(key)) return

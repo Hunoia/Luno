@@ -41,6 +41,7 @@ import hunoia.luno.ui.component.feedback.LunoUndoHost
 import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -65,7 +66,8 @@ import kotlinx.coroutines.launch
  *   待办组实例聚成一张组卡（按卡内最紧迫未完成子项参与分区 / 矩阵），其余仍是普通单卡；
  * - 矩阵：2×2 象限摘要格，点象限 = 给同一份列表按象限筛选（不是另起一页）；
  * - 每行一张独立卡，第二行合并显示截止日 / 优先级 / 提醒；
- * - 已完成组始终展开，点行可原地展开全文（不改文案）；矩阵下用「已完成 N ›」回列表看。
+ * - 已完成组默认收起，点标题区展开 / 收起子项；已完成单条点行可原地展开全文（不改文案）；
+ *   矩阵下用「已完成 N ›」回列表看。
  *
  * 完成 / 撤销完成即时生效（不再弹确认层）——这是待办页与桌面部件 / 面板内置待办
  * 「先确认」口径的**有意分叉**，记录见 ui-guidelines §4.1 例外条目。
@@ -108,8 +110,8 @@ fun TodoListContent(
     var creating by remember { mutableStateOf(false) }
     var addingGroup by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
-    // 已完成行一次只展开一条，点行切换；展开后显示全文与完成时间。
-    var expandedDoneId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 已完成区一次只展开一条（单条展开全文 / 组卡展开子项），点行或组标题切换。
+    var expandedDoneKey by rememberSaveable { mutableStateOf<String?>(null) }
     // 列表 / 矩阵：页头切换，属于页面 UI 偏好，随页面 saveable 保存。
     var view by rememberSaveable { mutableStateOf(TodoView.List) }
     // 矩阵里选中的象限；null = 只看摘要格。切换回列表时清空。
@@ -247,13 +249,15 @@ fun TodoListContent(
                             overdue = overdueCount,
                             trailingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    PressIconButton(onClick = { addingGroup = true }) {
-                                        Icon(
-                                            imageVector = LunoIcons.PlaylistAdd.vector,
-                                            contentDescription = stringResource(R.string.todo_group_add),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(RowIconSize),
-                                        )
+                                    if (config.groupTemplates.isNotEmpty()) {
+                                        PressIconButton(onClick = { addingGroup = true }) {
+                                            Icon(
+                                                imageVector = LunoIcons.PlaylistAdd.vector,
+                                                contentDescription = stringResource(R.string.todo_group_add),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(RowIconSize),
+                                            )
+                                        }
                                     }
                                     TodoViewSwitch(
                                         view = currentView,
@@ -324,6 +328,10 @@ fun TodoListContent(
                                             onToggleChild = { onToggle(it) },
                                             onEditChild = { editingId = it.id },
                                             onDeleteChild = { delete(it) },
+                                            expanded = expandedDoneKey == unit.key,
+                                            onToggleExpanded = {
+                                                expandedDoneKey = if (expandedDoneKey == unit.key) null else unit.key
+                                            },
                                             modifier = Modifier.animateItem(),
                                         )
                                     } else {
@@ -334,9 +342,9 @@ fun TodoListContent(
                                             today = today,
                                             onToggle = { onToggle(todo) },
                                             onDelete = { delete(todo) },
-                                            expanded = expandedDoneId == todo.id,
+                                            expanded = expandedDoneKey == todo.id,
                                             onToggleExpanded = {
-                                                expandedDoneId = if (expandedDoneId == todo.id) null else todo.id
+                                                expandedDoneKey = if (expandedDoneKey == todo.id) null else todo.id
                                             },
                                             modifier = Modifier.animateItem(),
                                         )
@@ -460,29 +468,27 @@ fun TodoListContent(
                     .fillMaxWidth()
                     .padding(top = SheetContentTopPadding, bottom = PageGutter),
             ) {
-                if (config.groupTemplates.isEmpty()) {
-                    EmptyState(message = stringResource(R.string.todo_group_add_empty))
-                } else {
-                    config.groupTemplates.forEach { template ->
-                        LunoSettingsRow(
-                            title = template.name,
-                            subtitle = stringResource(R.string.todo_group_template_subtitle, template.itemCount),
-                            onClick = {
-                                addingGroup = false
-                                scope.launch {
-                                    val runId = TodoCenter.addTodoGroup(template.id)
-                                    if (runId != null) {
-                                        undo.offer(
-                                            TodoUndo(text = template.name, kind = TodoUndoKind.GroupAdd) {
-                                                scope.launch { TodoCenter.deleteGroupRun(runId) }
-                                            },
-                                        )
-                                    }
+                val templates = config.groupTemplates
+                templates.forEachIndexed { index, template ->
+                    LunoSettingsRow(
+                        title = template.name,
+                        subtitle = todoGroupTemplateSubtitle(template),
+                        icon = LunoIcons.Checklist,
+                        shape = segmentedShape(index, templates.size),
+                        onClick = {
+                            addingGroup = false
+                            scope.launch {
+                                val runId = TodoCenter.addTodoGroup(template.id)
+                                if (runId != null) {
+                                    undo.offer(
+                                        TodoUndo(text = template.name, kind = TodoUndoKind.GroupAdd) {
+                                            scope.launch { TodoCenter.deleteGroupRun(runId) }
+                                        },
+                                    )
                                 }
-                            },
-                            modifier = Modifier.padding(vertical = CardInnerSpacing),
-                        )
-                    }
+                            }
+                        },
+                    )
                 }
             }
         }

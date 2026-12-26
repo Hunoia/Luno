@@ -35,12 +35,12 @@ internal object NotificationGrouping {
         )
         val title = NotificationTemplate.render(
             style.aggregation.summaryTitleTemplate,
-            "$count 条$kindLabel",
+            "",
             placeholders,
         )
         val text = NotificationTemplate.render(
             style.aggregation.summaryTextTemplate,
-            latestText,
+            "",
             placeholders,
         )
         return title to text

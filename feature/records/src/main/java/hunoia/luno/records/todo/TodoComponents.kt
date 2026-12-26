@@ -344,7 +344,7 @@ private fun TodoMetaReminder(
 
 /** 非交互文字胶囊：元信息用，宽度随内容。 */
 @Composable
-private fun TodoMetaChip(text: String, container: Color, content: Color) {
+internal fun TodoMetaChip(text: String, container: Color, content: Color) {
     Surface(shape = CapsuleShape, color = container) {
         Text(
             text = text,

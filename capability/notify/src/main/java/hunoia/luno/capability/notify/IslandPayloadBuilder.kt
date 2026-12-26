@@ -3,12 +3,12 @@ package hunoia.luno.capability.notify
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandLayout
+import hunoia.luno.config.model.notification.IslandLayoutSide
 import hunoia.luno.config.model.notification.IslandLayoutSlot
 import hunoia.luno.config.model.notification.IslandLogoAnim
 import hunoia.luno.config.model.notification.IslandProgressMode
 import hunoia.luno.config.model.notification.IslandProgressPlacement
 import hunoia.luno.config.model.notification.IslandPropertyMode
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.IslandHint
 import hunoia.luno.core.domain.IslandNotificationSpec
 import org.json.JSONArray
@@ -47,7 +47,7 @@ internal object IslandPayloadBuilder {
     ): JSONObject = JSONObject()
         .put("protocol", 1)
         .put("business", BUSINESS_NAME)
-        .put("ticker", islandEscapeHtml(spec.tickerText.ifBlank { spec.capsuleText.ifBlank { spec.title } }))
+        .put("ticker", islandEscapeHtml(spec.tickerText))
         .apply {
             if (spec.tickerIcon) put("tickerPic", IslandPayloadBuilder.KEY_LOGO)
         }
@@ -189,28 +189,6 @@ internal object IslandPayloadBuilder {
 private const val MAX_ISLAND_TIMEOUT_SECONDS = 43_200
 
 /**
- * 按 [IslandTextSource] 取该来源的原文（不回退）；调用方决定缺文案的处理：
- * 主行走「来源 → 胶囊摘要 → 标题」链（现状口径 `capsuleText.ifBlank { title }` 的推广），
- * 副行缺文案直接省略（回退胶囊摘要会与主行重复，是噪音）。
- */
-internal fun islandSourceText(
-    source: IslandTextSource,
-    spec: IslandNotificationSpec,
-): String = when (source) {
-    IslandTextSource.CAPSULE -> spec.capsuleText
-    IslandTextSource.TITLE -> spec.title
-    IslandTextSource.TEXT -> spec.text
-    IslandTextSource.NONE -> ""
-}
-
-/** 主行的缺文案回退链：选定来源 → 胶囊摘要 → 标题（现状口径的推广）。 */
-internal fun islandTitleText(source: IslandTextSource, spec: IslandNotificationSpec): String {
-    val chosen = islandSourceText(source, spec)
-    if (chosen.isNotBlank()) return chosen
-    return spec.capsuleText.ifBlank { spec.title }
-}
-
-/**
  * 主卡组件 JSON（`iconTextInfo` / `baseInfo` / `hintInfo`）：文件级纯函数，JVM 单测直接断言。
  *
  * 实测约束（2026-12 HyperOS 4）：卡片正文由这两个主卡组件渲染，`bigIslandArea` 的左右
@@ -234,7 +212,7 @@ internal fun islandCardJson(
             val hasBaseExtras = spec.cardSubTitle.isNotBlank() ||
                 spec.cardExtraTitle.isNotBlank() ||
                 spec.cardSpecialTitle.isNotBlank()
-            if (card.divider || card.hint.isNotBlank() || progress != null || hasBaseExtras) {
+            if (card.divider || card.hintTemplate.isNotBlank() || progress != null || hasBaseExtras) {
                 json.put("baseInfo", islandBaseInfoJson(spec, accentHtml, logoKey))
             }
         }
@@ -245,10 +223,10 @@ internal fun islandCardJson(
     val hint = spec.hint
     if (hint != null) {
         json.put("hintInfo", islandHintJson(hint, logoKey))
-    } else if (card.hint.isNotBlank()) {
+    } else if (card.hintTemplate.isNotBlank()) {
         json.put(
             "hintInfo",
-            JSONObject().put("type", IslandPayloadBuilder.HINT_TYPE_TEXT).put("title", islandEscapeHtml(card.hint)),
+            JSONObject().put("type", IslandPayloadBuilder.HINT_TYPE_TEXT).put("title", islandEscapeHtml(card.hintTemplate)),
         )
     }
     return json
@@ -347,9 +325,10 @@ private fun islandIconTextInfoJson(
     accentHtml: String?,
     logoKey: String,
 ): JSONObject = JSONObject()
-    .put("title", islandEscapeHtml(islandTitleText(spec.card.titleSource, spec)))
     .apply {
-        val subtitle = islandSubtitleText(spec)
+        val title = islandSingleLine(spec.card.titleTemplate)
+        if (title.isNotBlank()) put("title", islandEscapeHtml(title))
+        val subtitle = islandSingleLine(spec.card.subtitleTemplate)
         if (subtitle.isNotBlank()) put("content", islandEscapeHtml(subtitle))
     }
     .put("animIconInfo", JSONObject().put("type", 0).put("src", logoKey))
@@ -406,19 +385,15 @@ internal fun islandProgressTextInfoJson(
     val textInfo =
         JSONObject()
             .apply {
-                val front = islandSingleLine(progress.frontTitle)
+                val front = islandSingleLine(progress.frontTitleTemplate)
                 if (front.isNotBlank()) put("frontTitle", islandEscapeHtml(front))
             }
             .put(
                 "title",
-                islandEscapeHtml(
-                    islandSingleLine(
-                        progress.textTitle.ifBlank { "$percent%" }.replace("{percent}", percent.toString()),
-                    ),
-                ),
+                islandEscapeHtml(islandSingleLine(progress.textTitleTemplate)),
             )
             .apply {
-                val content = islandSingleLine(progress.content)
+                val content = islandSingleLine(progress.contentTemplate)
                 if (content.isNotBlank()) put("content", islandEscapeHtml(content))
                 if (progress.narrowFont) put("narrowFont", true)
                 put("showHighlightColor", progress.highlightColor)
@@ -441,9 +416,10 @@ private fun islandBaseInfoJson(
     logoKey: String,
 ): JSONObject = JSONObject()
     .put("type", IslandPayloadBuilder.BASE_INFO_TYPE)
-    .put("title", islandEscapeHtml(islandTitleText(spec.card.titleSource, spec)))
     .apply {
-        val subtitle = islandSubtitleText(spec)
+        val title = islandSingleLine(spec.card.titleTemplate)
+        if (title.isNotBlank()) put("title", islandEscapeHtml(title))
+        val subtitle = islandSingleLine(spec.card.subtitleTemplate)
         if (subtitle.isNotBlank()) put("content", islandEscapeHtml(subtitle))
         val subTitle = islandSingleLine(spec.cardSubTitle)
         if (subTitle.isNotBlank()) put("subTitle", islandEscapeHtml(subTitle))
@@ -467,26 +443,28 @@ private fun islandBaseInfoJson(
  * 收起态浮岛（`param_island.bigIslandArea`）：按 [IslandLayout] 逐槽组装
  * `imageTextInfoLeft` / `imageTextInfoRight`。
  *
+ * - 左右块各自读取自己那一侧的槽位与文案模板（[IslandLayoutSide]），互不共享。
  * - 左块 `type:1`（图标 + 可选 `textInfo`）；右块 `TEXT` 用 `type:3`，`ICON` 用 `type:2`。
  * - 左右都为空时回退默认版式：空 `bigIslandArea` 会让浮岛拿不到图文组件。
- * - 文本行按 [IslandLayout.titleSource] / [IslandLayout.subtitleSource] 取；主行缺文案
- *   回退「胶囊摘要 → 标题」，副行缺文案直接省略；文本一律单行化。
+ * - 单侧主行缺文案回退「胶囊摘要 → 标题」，副行缺文案直接省略；文本一律单行化。
  * - **只管收起态**：展开大卡由 [islandCardJson] 的主卡组件渲染。
  */
 internal fun islandCollapsedArea(spec: IslandNotificationSpec, logoKey: String): JSONObject {
     val layout = spec.layout
-    val effective = if (layout.left == IslandLayoutSlot.NONE && layout.right == IslandLayoutSlot.NONE) {
-        IslandLayout.DEFAULT
+    val effective = if (layout.left.slot == IslandLayoutSlot.NONE && layout.right.slot == IslandLayoutSlot.NONE) {
+        layout.copy(
+            left = layout.left.copy(slot = IslandLayoutSlot.ICON),
+            right = layout.right.copy(slot = IslandLayoutSlot.TEXT),
+        )
     } else {
         layout
     }
-    val title = islandSingleLine(islandTitleText(effective.titleSource, spec))
     return JSONObject().apply {
-        if (effective.left != IslandLayoutSlot.NONE) {
-            put("imageTextInfoLeft", islandCollapsedLeftBlock(effective, spec, title, logoKey))
+        if (effective.left.slot != IslandLayoutSlot.NONE) {
+            put("imageTextInfoLeft", islandCollapsedLeftBlock(effective, spec, logoKey))
         }
-        if (effective.right != IslandLayoutSlot.NONE) {
-            put("imageTextInfoRight", islandCollapsedRightBlock(effective, spec, title, logoKey))
+        if (effective.right.slot != IslandLayoutSlot.NONE) {
+            put("imageTextInfoRight", islandCollapsedRightBlock(effective, spec, logoKey))
         }
     }
 }
@@ -495,60 +473,55 @@ internal fun islandCollapsedArea(spec: IslandNotificationSpec, logoKey: String):
 private fun islandCollapsedLeftBlock(
     layout: IslandLayout,
     spec: IslandNotificationSpec,
-    title: String,
     logoKey: String,
-): JSONObject = JSONObject()
-    .put("type", 1)
-    .apply {
-        if (layout.left == IslandLayoutSlot.ICON || layout.left == IslandLayoutSlot.ICON_TEXT) {
-            put("picInfo", islandPicInfo(logoKey, spec.logoAnim))
+): JSONObject {
+    val side = layout.left
+    return JSONObject()
+        .put("type", 1)
+        .apply {
+            if (side.slot == IslandLayoutSlot.ICON || side.slot == IslandLayoutSlot.ICON_TEXT) {
+                put("picInfo", islandPicInfo(logoKey, spec.logoAnim))
+            }
+            if (side.slot == IslandLayoutSlot.ICON_TEXT || side.slot == IslandLayoutSlot.TEXT) {
+                put("textInfo", islandCollapsedTextInfo(layout, side, spec))
+            }
         }
-        if (layout.left == IslandLayoutSlot.ICON_TEXT || layout.left == IslandLayoutSlot.TEXT) {
-            put("textInfo", islandCollapsedTextInfo(layout, spec, title))
-        }
-    }
+}
 
 /** 右块：TEXT 用 `type:3`（纯文本）；ICON 用 `type:2` + `picInfo`。 */
 private fun islandCollapsedRightBlock(
     layout: IslandLayout,
     spec: IslandNotificationSpec,
-    title: String,
     logoKey: String,
-): JSONObject = when (layout.right) {
-    IslandLayoutSlot.ICON -> JSONObject()
-        .put("type", 2)
-        .put("picInfo", JSONObject().put("type", 1).put("pic", logoKey))
+): JSONObject {
+    val side = layout.right
+    return when (side.slot) {
+        IslandLayoutSlot.ICON -> JSONObject()
+            .put("type", 2)
+            .put("picInfo", JSONObject().put("type", 1).put("pic", logoKey))
 
-    else -> JSONObject()
-        .put("type", 3)
-        .put("textInfo", islandCollapsedTextInfo(layout, spec, title))
+        else -> JSONObject()
+            .put("type", 3)
+            .put("textInfo", islandCollapsedTextInfo(layout, side, spec))
+    }
 }
 
-/** 收起态图文块内的文本行：主行 [title] + 可选副行（`content`，单行化）。 */
+/** 收起态图文块内的文本行：单侧主行 + 可选副行（`content`，单行化）。 */
 private fun islandCollapsedTextInfo(
     layout: IslandLayout,
+    side: IslandLayoutSide,
     spec: IslandNotificationSpec,
-    title: String,
-): JSONObject = JSONObject()
-    .apply {
-        if (layout.frontTitle.isNotBlank()) put("frontTitle", islandEscapeHtml(layout.frontTitle))
-    }
-    .put("title", islandEscapeHtml(title))
-    .apply {
-        if (spec.card.narrowFont) put("narrowFont", true)
-        if (layout.highlightColor) put("showHighlightColor", true)
-        val subtitle = layout.subtitleSource
-            .takeIf { it != IslandTextSource.NONE }
-            ?.let { islandSingleLine(islandSourceText(it, spec)) }
-            .orEmpty()
-        if (subtitle.isNotBlank()) put("content", islandEscapeHtml(subtitle))
-    }
-
-/** 副行文案：按 [IslandCard.subtitleSource] 取并单行化；`NONE` = 空（卡内单行）。 */
-internal fun islandSubtitleText(spec: IslandNotificationSpec): String {
-    val source = spec.card.subtitleSource
-    if (source == IslandTextSource.NONE) return ""
-    return islandSingleLine(islandSourceText(source, spec))
+): JSONObject {
+    val title = islandSingleLine(side.titleTemplate)
+    val subtitle = islandSingleLine(side.subtitleTemplate)
+    return JSONObject()
+        .apply {
+            if (side.frontTitleTemplate.isNotBlank()) put("frontTitle", islandEscapeHtml(side.frontTitleTemplate))
+            if (title.isNotBlank()) put("title", islandEscapeHtml(title))
+            if (spec.card.narrowFont) put("narrowFont", true)
+            if (layout.highlightColor) put("showHighlightColor", true)
+            if (subtitle.isNotBlank()) put("content", islandEscapeHtml(subtitle))
+        }
 }
 
 /** 岛上文本一律单行：连续空白（含换行）折成单个空格（archive §15「岛上单行文案」）。 */
@@ -597,10 +570,10 @@ internal fun blockWindowMs(
  */
 internal fun islandSmallArea(spec: IslandNotificationSpec, logoKey: String): JSONObject {
     val area = spec.smallArea
-    if (area.titleSource == IslandTextSource.NONE && !area.showIcon) {
+    val text = islandSingleLine(area.textTemplate)
+    if (text.isBlank() && !area.showIcon) {
         return JSONObject().put("picInfo", islandPicInfo(logoKey, spec.logoAnim))
     }
-    val text = islandSingleLine(islandSourceText(area.titleSource, spec))
     return JSONObject().put(
         "imageTextInfoRight",
         JSONObject()

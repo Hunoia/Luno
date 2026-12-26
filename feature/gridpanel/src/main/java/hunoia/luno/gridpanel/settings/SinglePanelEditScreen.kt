@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import hunoia.luno.config.model.PanelKeyboardMode
 import hunoia.luno.config.model.SinglePanel
 import hunoia.luno.config.model.SinglePanelIds
 import hunoia.luno.config.model.appearance.PanelAppearance
@@ -80,6 +81,26 @@ fun SinglePanelEditScreen(
     ) {
         list(state = rememberLazyListState()) {
             lazy {
+                item {
+                    group {
+                        switchRow(
+                            title = stringResource(R.string.panel_keep_keyboard),
+                            subtitle = stringResource(R.string.panel_keep_keyboard_hint),
+                            checked = current.keyboardMode == PanelKeyboardMode.Keep,
+                            onCheckedChange = { keep ->
+                                update {
+                                    it.copy(
+                                        keyboardMode = if (keep) {
+                                            PanelKeyboardMode.Keep
+                                        } else {
+                                            PanelKeyboardMode.Dismiss
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
                 item {
                     val ownAppearance = current.appearance
                     PanelAppearanceControls(

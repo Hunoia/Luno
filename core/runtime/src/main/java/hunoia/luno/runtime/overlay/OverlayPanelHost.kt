@@ -265,7 +265,7 @@ abstract class OverlayPanelHost(
         owner.destroy()
     }
 
-    protected fun layoutParamsFor() = WindowManager.LayoutParams().apply {
+    protected open fun layoutParamsFor() = WindowManager.LayoutParams().apply {
         type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         format = PixelFormat.TRANSLUCENT
         flags = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or

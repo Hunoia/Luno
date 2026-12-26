@@ -17,7 +17,6 @@ import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandProgressMode
 import hunoia.luno.config.model.notification.IslandProgressStyle
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationActionButtonStyle
 import hunoia.luno.config.model.notification.NotificationActionSlot
 import hunoia.luno.config.model.notification.NotificationActionSource
@@ -132,7 +131,7 @@ internal object NotificationProbeSender {
             "左图标 + 分割线 + 底部提示",
             IslandOptions(
                 label = "底部提示",
-                card = IslandCard(divider = true, hint = "点击结束"),
+                card = IslandCard(divider = true, hintTemplate = "点击结束"),
             ),
         ),
         ProbeVariant(
@@ -140,7 +139,7 @@ internal object NotificationProbeSender {
             "右功能图标 + 分割线 + 底部提示",
             IslandOptions(
                 label = "右图标",
-                card = IslandCard(icon = IslandCardIcon.RIGHT, divider = true, hint = "点击结束"),
+                card = IslandCard(icon = IslandCardIcon.RIGHT, divider = true, hintTemplate = "点击结束"),
             ),
         ),
         ProbeVariant(
@@ -153,19 +152,19 @@ internal object NotificationProbeSender {
             "进度条：固定 75%",
             IslandOptions(
                 label = "进度固定",
-                card = IslandCard(divider = true, hint = "点击结束"),
+                card = IslandCard(divider = true, hintTemplate = "点击结束"),
                 progress = IslandProgressStyle(mode = IslandProgressMode.FIXED, fixedPercent = 75),
             ),
         ),
         ProbeVariant(
             "card_single_line",
             "单行：副行不显示",
-            IslandOptions(label = "单行", card = IslandCard(subtitleSource = IslandTextSource.NONE)),
+            IslandOptions(label = "单行", card = IslandCard(subtitleTemplate = "")),
         ),
         ProbeVariant(
             "card_title_capsule",
             "主行 = 胶囊摘要",
-            IslandOptions(label = "主行胶囊", card = IslandCard(titleSource = IslandTextSource.CAPSULE)),
+            IslandOptions(label = "主行胶囊", card = IslandCard(titleTemplate = "{capsule}")),
         ),
         ProbeVariant("glow", "外发光", IslandOptions(label = "外发光", outerGlow = true)),
         ProbeVariant("no_shade", "仅岛：不保留通知栏", IslandOptions(label = "仅岛", keepShade = false)),

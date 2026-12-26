@@ -32,3 +32,24 @@ internal val aggregationPlaceholders: List<NotificationPlaceholder> = listOf(
     NotificationPlaceholder("kind", R.string.notification_aggregation_placeholder_kind),
     NotificationPlaceholder("latest", R.string.notification_aggregation_placeholder_latest),
 )
+
+/** 内置直给内容 token：所有呈现文案模板都可用。 */
+internal val builtInTextPlaceholders: List<NotificationPlaceholder> = listOf(
+    NotificationPlaceholder("title", R.string.notification_token_title),
+    NotificationPlaceholder("body", R.string.notification_token_body),
+    NotificationPlaceholder("capsule", R.string.notification_token_capsule),
+)
+
+/** 动作模板专用的上下文 token。 */
+internal val actionTitlePlaceholder = NotificationPlaceholder("actionTitle", R.string.notification_token_action_title)
+
+/** 进度模板专用的上下文 token。 */
+internal val progressPercentPlaceholder = NotificationPlaceholder("percent", R.string.notification_token_percent)
+
+/** 业务占位优先：同名业务 token 覆盖内置 token，只保留一份菜单项。 */
+internal fun withBuiltInPlaceholders(
+    placeholders: List<NotificationPlaceholder>,
+): List<NotificationPlaceholder> {
+    val callerTokens = placeholders.mapTo(mutableSetOf()) { it.token }
+    return builtInTextPlaceholders.filterNot { it.token in callerTokens } + placeholders
+}

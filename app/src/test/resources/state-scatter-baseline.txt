@@ -15,5 +15,4 @@ feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalPowerStat
 feature/home/src/main/java/hunoia/luno/home/HomeScreen.kt|14
 feature/link/src/main/java/hunoia/luno/recognition/RecognitionRuleEditScreen.kt|21
 feature/records/src/main/java/hunoia/luno/records/record/EntryRecordDialog.kt|12
-feature/records/src/main/java/hunoia/luno/records/todo/TodoEditDialog.kt|15
 ui/design/src/main/java/hunoia/luno/ui/component/sheet/ColorPickerSheet.kt|13

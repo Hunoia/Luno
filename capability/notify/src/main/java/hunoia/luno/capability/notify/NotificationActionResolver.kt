@@ -10,7 +10,6 @@ import hunoia.luno.core.domain.IslandHint
 import hunoia.luno.core.domain.NotificationActionSpec
 import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationSpec
-import hunoia.luno.core.domain.NotificationTemplate
 
 /** 解析后的按钮 + 它该落在哪一行。 */
 internal data class PlacedAction(
@@ -30,11 +29,11 @@ internal object NotificationActionResolver {
         context: Context,
         spec: NotificationSpec,
         style: NotificationStyle,
-        placeholders: Map<String, String>,
+        tokens: Map<String, String>,
     ): List<PlacedAction> {
         // 强调色优先级与岛标题一致：预设覆盖 > 调用方（如习惯色）。
         val accent = style.accentColor ?: spec.accentColor
-        return style.actions.resolveActions(spec.actions).map { resolved ->
+        return style.actions.resolveActions(spec.actions).mapNotNull { resolved ->
             val fallbackTitle = resolved.action.title.ifBlank {
                 when (resolved.action.target) {
                     NotificationActionTarget.Dismiss ->
@@ -46,6 +45,12 @@ internal object NotificationActionResolver {
                     else -> context.getString(R.string.notification_action_default_title)
                 }
             }
+            val title = NotificationTextRenderer.render(
+                resolved.titleTemplate,
+                tokens,
+                mapOf("actionTitle" to fallbackTitle),
+            )
+            if (title.isBlank()) return@mapNotNull null
             val colors = NotificationActionPalette.resolve(
                 style = resolved.buttonStyle,
                 backgroundColor = resolved.backgroundColor,
@@ -54,11 +59,7 @@ internal object NotificationActionResolver {
             )
             PlacedAction(
                 action = resolved.action.copy(
-                    title = NotificationTemplate.render(
-                        resolved.titleTemplate,
-                        fallbackTitle,
-                        placeholders,
-                    ),
+                    title = title,
                     iconPath = resolved.iconPath,
                     collapseOnClick = resolved.collapseOnClick
                         ?: resolved.action.collapseOnClick
@@ -82,28 +83,28 @@ internal object NotificationActionResolver {
         context: Context,
         spec: NotificationSpec,
         style: NotificationStyle,
-        placeholders: Map<String, String>,
+        tokens: Map<String, String>,
         island: NotificationIslandStyle,
     ): IslandHint? {
-        val action = resolve(context, spec, style, placeholders)
+        val action = resolve(context, spec, style, tokens)
             .firstOrNull { it.place == NotificationActionPlace.HINT }
             ?.action
         val card = island.card
         if (
             action == null &&
-            card.hint.isBlank() &&
-            card.hintSubtitle.isBlank() &&
-            card.hintContent.isBlank() &&
+            card.hintTemplate.isBlank() &&
+            card.hintSubtitleTemplate.isBlank() &&
+            card.hintContentTemplate.isBlank() &&
             card.hintBgColor == null
         ) {
             return null
         }
-        val round = card.hintSubtitle.isNotBlank()
+        val round = card.hintSubtitleTemplate.isNotBlank()
         return IslandHint(
-            title = card.hint,
-            subTitle = card.hintSubtitle,
-            content = card.hintContent,
-            subContent = card.hintSubContent,
+            title = card.hintTemplate,
+            subTitle = card.hintSubtitleTemplate,
+            content = card.hintContentTemplate,
+            subContent = card.hintSubContentTemplate,
             type = if (round) IslandHint.TYPE_ROUND_BUTTON else IslandHint.TYPE_TAG,
             bgColor = card.hintBgColor,
             action = action,

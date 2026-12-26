@@ -31,27 +31,26 @@ inline fun <reified T> Context.dataStore(
                         Log.w("DataStore", "read $fileName failed: stream read error", e)
                         ByteArray(0)
                     }
+                val string = bytes.decodeToString()
+                if (string.isBlank()) {
+                    return defaultValue
+                }
                 return try {
-                    val string = bytes.decodeToString()
-                    if (string.isBlank()) {
-                        return defaultValue
+                    val decoded = JsonSerializer.decodeWithSalvage<T>(string)
+                    if (decoded.droppedPaths.isNotEmpty()) {
+                        Log.e(
+                            "DataStore",
+                            "read $fileName partially recovered; dropped=${decoded.droppedPaths.joinToString(",")} size=${bytes.size}",
+                        )
+                        // 留一份原始文件作恢复证据；同一份字节已备份过就跳过（双进程 / 重启不重复堆备份）。
+                        keepCorruptBackup(targetFile, bytes)
                     }
-                    JsonSerializer.decodeFromString<T>(string)
+                    decoded.value
                 } catch (e: Exception) {
                     Log.e("DataStore", "read $fileName failed: ${e::class.simpleName} ${e.message} size=${bytes.size}")
                     // 先留一份不可解析的原文件：直接回默认值的话，下一次任意 updateData 就会把
                     // 默认值整份写回，原数据再无恢复可能。
-                    if (bytes.isNotEmpty()) {
-                        runCatching {
-                            targetFile.parentFile?.mkdirs()
-                            val stamp = System.currentTimeMillis()
-                            val backup = File("${targetFile.absolutePath}.bak.$stamp")
-                            backup.writeBytes(bytes)
-                            pruneBackups(targetFile, keep = 3)
-                        }.onFailure {
-                            Log.w("DataStore", "keep corrupt backup $fileName failed: ${it.message}")
-                        }
-                    }
+                    if (bytes.isNotEmpty()) keepCorruptBackup(targetFile, bytes)
                     defaultValue
                 }
             }
@@ -71,6 +70,26 @@ inline fun <reified T> Context.dataStore(
         }
     return MultiProcessDataStoreFactory.create(serializer) {
         targetFile
+    }
+}
+
+/** 保留一份原始坏文件；已有内容相同的备份时不重复创建。 */
+@PublishedApi
+internal fun keepCorruptBackup(targetFile: File, bytes: ByteArray) {
+    runCatching {
+        val dir = targetFile.parentFile ?: return
+        dir.mkdirs()
+        val existing =
+            dir.listFiles { f -> f.isFile && f.name.startsWith("${targetFile.name}.bak.") }
+                ?.sortedByDescending { it.name }
+                .orEmpty()
+        if (existing.any { it.length() == bytes.size.toLong() && it.readBytes().contentEquals(bytes) }) return
+        val stamp = System.currentTimeMillis()
+        val backup = File("${targetFile.absolutePath}.bak.$stamp")
+        backup.writeBytes(bytes)
+        pruneBackups(targetFile, keep = 3)
+    }.onFailure {
+        Log.w("DataStore", "keep corrupt backup ${targetFile.name} failed: ${it.message}")
     }
 }
 

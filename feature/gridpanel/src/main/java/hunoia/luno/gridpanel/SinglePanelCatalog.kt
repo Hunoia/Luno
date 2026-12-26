@@ -45,6 +45,7 @@ object SinglePanelCatalog {
             portrait = GridPanelOrientation(geometry = panel.portrait),
             landscape = GridPanelOrientation(geometry = panel.landscape),
             appearance = panel.effectiveAppearance(globalAppearance),
+            keyboardMode = panel.keyboardMode,
         )
     }
 

@@ -95,8 +95,8 @@ data class NotificationActionSlot(
     val textColor: Int? = null,
     /** 按钮图标 PNG；null = 用来源动作自己的图标。 */
     val iconPath: String? = null,
-    /** 按钮文案模板；空 = 用来源动作的文案。占位由调用方声明，没提供的不渲染。 */
-    val titleTemplate: String = "",
+    /** 按钮文案模板；空 = 不显示该按钮。默认引用动作自身标题。 */
+    val titleTemplate: String = "{actionTitle}",
     /**
      * 点击后是否收起岛：`null` = 跟随动作自身语义（再回退
      * [NotificationActionStyle.defaultCollapseOnClick]）。系统动作形态下不生效。

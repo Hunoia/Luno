@@ -230,6 +230,8 @@
     <string name="grid_panel_empty_hint">No panels yet. After adding, pick "Panel" in an action to show it near the touch point.</string>
     <string name="grid_panel_icon">Dock icon</string>
     <string name="grid_panel_icon_hint">Uses the first character of the name when unset</string>
+    <string name="panel_keep_keyboard">Keep keyboard open</string>
+    <string name="panel_keep_keyboard_hint">Keep the keyboard open behind the panel; Back still closes the panel.</string>
     <string name="grid_panels">Grid panels</string>
     <string name="panel_appearance">Panel appearance</string>
     <string name="panel_appearance_custom_hint">Turn off to adjust this panel separately; defaults come from the global appearance.</string>

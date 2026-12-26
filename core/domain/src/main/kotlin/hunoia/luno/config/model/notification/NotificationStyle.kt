@@ -4,11 +4,13 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
 /**
- * 一份完整的呈现样式（模式 / 岛 / 图标 / 模板 / 胶囊 / 超时 / 进度移除 / 通知栏 / 实时 / 动作 / 聚合）。
+ * 一份完整的呈现样式（模式 / 岛 / 图标 / 通知栏文案 / 胶囊 / 超时 / 进度移除 / 实时 / 动作 / 聚合）。
  *
- * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染。**调用方没提供的占位
- * 直接隐藏**（不显示字面量 `{token}`），渲染为空回退直给文案——预设可能被多个类型
- * 引用，模板里混入其它类型的占位时不能把 `{name}` 这种噪声带给用户。
+ * 每个呈现面各自持有文案模板（通知栏 `shade.titleTemplate/textTemplate`、Toast
+ * `toastTextTemplate`、实时短文案、岛 ticker / 收起态 / 展开卡 / 进度 / 小岛各字段），
+ * 不再有全局标题 / 正文 / 胶囊模板。模板占位 = 调用方业务占位 + 内置直给内容 token
+ * `{title}` / `{body}` / `{capsule}`（同名时调用方占位优先）；**模板为空或渲染为空 = 该字段
+ * 不显示**，不回落其它文案。调用方没提供的占位直接删除，不把 `{name}` 露给用户。
  * 图标为 null = 默认 Luno 单色图标；[icon] 非空时 [iconPath] 是保存时落盘的 PNG
  * （路径失效自动回退默认图标）。
  *
@@ -22,9 +24,6 @@ data class NotificationStyle(
     val island: NotificationIslandStyle = NotificationIslandStyle(),
     val icon: String? = null,
     val iconPath: String? = null,
-    val titleTemplate: String = "",
-    val textTemplate: String = "",
-    val capsuleTemplate: String = "",
     /**
      * 胶囊 / 状态栏短文案上限（字符数）；null = 按类型默认
      * （[NotificationKind.defaultCapsuleMaxChars]：动作提示 20，其他 8）；0 = 不截断。
@@ -63,6 +62,8 @@ data class NotificationStyle(
     val aggregation: NotificationAggregationStyle = NotificationAggregationStyle(),
     /** Toast 模式停留秒数（2 / 3 / 5 / 10）。 */
     val toastSeconds: Int = DEFAULT_TOAST_SECONDS,
+    /** Toast 文案模板；空 = 不弹（模板结果为空即隐藏）。 */
+    val toastTextTemplate: String = "{body}",
 ) {
     /** 胶囊短文案只用于实时 / 超级岛；标准通知与 Toast 不读。 */
     val usesCapsule: Boolean get() = mode == NotificationMode.LIVE || mode == NotificationMode.ISLAND
@@ -73,9 +74,17 @@ data class NotificationStyle(
     /** Toast 模式：3 秒浮层、不进通知栏常驻、不响应动作。 */
     val usesToast: Boolean get() = mode == NotificationMode.TOAST
 
-    /** 是否配置了任一条文案模板；规则页用它提示「预设会覆盖规则文案」。 */
+    /** 是否配置了任一条呈现文案模板；规则页用它提示「预设会覆盖规则文案」。 */
     val hasContentTemplates: Boolean
-        get() = titleTemplate.isNotBlank() || textTemplate.isNotBlank() || capsuleTemplate.isNotBlank()
+        get() = shade.titleTemplate != "{title}" ||
+            shade.textTemplate != "{body}" ||
+            toastTextTemplate != "{body}" ||
+            island.tickerTemplate != "{capsule}" ||
+            island.aodTitleTemplate.isNotBlank() ||
+            island.layout != IslandLayout() ||
+            island.card != IslandCard() ||
+            island.smallArea.textTemplate.isNotBlank() ||
+            island.progress != IslandProgressStyle()
 
     companion object {
         /** 非动作提示类型的默认胶囊长度；HyperOS 实测超过约 8 字会被系统裁掉。 */

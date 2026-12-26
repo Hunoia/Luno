@@ -182,12 +182,12 @@ private suspend fun confirmHabitCheck(context: Context, habitId: String) {
     }
     // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步），不直接填满今日目标。
     EntryCenter.record(habit.id)
-    WidgetSync.updateHabitWidgets(context)
+    WidgetSync.updateHabitWidgets(context, awaitStart = true)
 }
 
 private suspend fun confirmTodoComplete(context: Context, todoId: String) {
     val todo = TodoCenter.getTodoConfig().todoById(todoId) ?: return
     if (todo.done) return
     TodoCenter.toggleTodo(todo.id, true)
-    WidgetSync.updateTodoWidgets(context)
+    WidgetSync.updateTodoWidgets(context, awaitStart = true)
 }

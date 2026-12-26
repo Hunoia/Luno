@@ -10,9 +10,11 @@
 所有业务通知都经这里发，调用方只交 `NotificationSpec`（内容 + 业务行为）：
 
 - 门面负责：读 `NotificationDisplaySettings`（预设库 + 全局 / 类型 / 规则预设引用）、
-  套标题 / 正文 / 胶囊模板、按类型的胶囊截断、按**类型注册表**幂等建通道、
+  按各呈现面自己的文案模板渲染（内置 `{title}` / `{body}` / `{capsule}` + 调用方占位）、
+  按类型的胶囊截断、按**类型注册表**幂等建通道、
   岛 → 实时 → 标准 → **Toast** 的呈现决策、同类聚合摘要、小图标选择
-  （调用方 PNG → 类型设置 PNG → Luno 默认）。模板里调用方没提供的占位直接隐藏。
+  （调用方 PNG → 类型设置 PNG → Luno 默认）。模板为空或渲染为空 = 该字段不显示；
+  调用方没提供的占位直接隐藏，不做旧式回退。
 - 调用方负责：通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、**动作语义**
   （`NotificationActionTarget`，不设高亮）、点击 Intent、强调色、进度、静默标志。
   **通道 id / 名称不再由调用方传**——
@@ -28,8 +30,8 @@
   （`Toast.makeText().show()`，`core:bridge` 的 `showToastOverlay`）。预设 `toastSeconds`
   （2/3/5/10）只有短 / 长两档语义（≤ 3 短、≥ 5 长）；**不需要通知权限**（权限关了照样弹）、
   不建通道、不进通知栏、无动作 / 图标 / 进度槽位、不进岛、不聚合；熄屏丢弃（沿用
-  `showSystemToast` 的 interactive 判定）。文案取模板渲染后的正文，空则回退标题，
-  两者都空 = SKIPPED。不走回退链，失败不降级成常驻通知。
+  `showSystemToast` 的 interactive 判定）。文案取 `toastTextTemplate`（默认 `{body}`）
+  渲染结果，空 = SKIPPED；不回退标题。不走回退链，失败不降级成常驻通知。
 - Toast 是**呈现方式**：任意 `NotificationKind` 都能引用一条 Toast 预设；
   动作执行提示的类型是 `PROMPT`，其默认预设「提示」就是 Toast 模式，缺引用回退提示预设
   而不是全局预设。**旧枚举名不兼容**：类型合并直接删值，升级时 `AdvancedSettings` 按既有
@@ -87,9 +89,9 @@
 - **底部提示行**（`IslandNotificationSpec.hint` → `hintInfo`）：协议里两个组件共用这一行，
   **不占 `textButton` 整行**，标签和提示文字并排。槽位把 `place` 设为 `HINT` 时，该动作
   走这条通道（`hintInfo.actionInfo` 引用 `miui.focus.actions` 的同名 Action），提示文字取
-  `IslandCard.hint`、标签文字取动作标题（槽位的文案模板同样生效；可用 `hintContent` 覆盖）。
-  `IslandCard.hintSubtitle` 非空时提示行换成「圆头图文按钮」组件（`type=2`：标题 + 副标题
-  两行 + `hintContent` / `hintSubContent` 两段前置文本，动作渲染在右侧）。
+  `IslandCard.hintTemplate`、标签文字取动作标题（槽位的文案模板同样生效；可用 `hintContentTemplate` 覆盖）。
+  `IslandCard.hintSubtitleTemplate` 非空时提示行换成「圆头图文按钮」组件（`type=2`：标题 + 副标题
+  两行 + `hintContentTemplate` / `hintSubContentTemplate` 两段前置文本，动作渲染在右侧）。
   **标签底色不可自定义**：`colorContentBg` 与 `actionInfo.actionBgColor` 均不生效（真机验证），
   所以提示行标签只有系统默认底。
   - `TYPE_TAG`（`type=1`，默认）：`title` 主要文本 + 图文特殊标签（`content` 标签文字、
@@ -167,17 +169,17 @@
     `showDivider`/`showContentDivider`（副行与提示之间的分割线）与逐行配色；
     不写 `picFunction` 即**纯文本卡**（无图标）。
   三档同写会互相压制图标槽，按 `IslandCard.icon` 三选一（左 / 右 / 无图标）；
-  `hintInfo{type:1,title}` 提供卡片底部提示行（`IslandCard.hint`，空 = 不显示）。
+  `hintInfo{type:1,title}` 提供卡片底部提示行（`IslandCard.hintTemplate`，空 = 不显示）。
 - **两套版式都可配**：
-  - 收起态 `NotificationIslandStyle.layout` → `IslandLayout`（左块 / 右块 / 收起主行 /
-    收起副行），组装在文件级纯函数 `islandCollapsedArea`；
+  - 收起态 `NotificationIslandStyle.layout` → `IslandLayout`（左块 / 右块各自独立的
+    `IslandLayoutSide`：块内容 / 主行 / 副行 / 前置小标题模板），组装在文件级纯函数
+    `islandCollapsedArea`；
   - 展开态 `NotificationIslandStyle.card` → `IslandCard`（图标位置 / 展开主行 / 展开副行 /
-    分割线 / 底部提示），组装在 `islandCardJson`。
+    分割线 / 底部提示模板），组装在 `islandCardJson`。
   JVM 单测 `IslandLayoutPayloadTest` / `IslandCardPayloadTest` 直接断言 JSON。约束：默认版式
-  与历史 payload 一致；主行缺文案按「来源 → 胶囊摘要 → 标题」回退（主行下拉不含「无」，
-  避免死选项）；副行缺文案直接省略（回退会与主行重复）；岛上文本一律单行化；右块的
-  「图标+文本」协议上不生效，不暴露。最小化小岛（`smallIslandArea`）协议上只有图标槽，
-  **文本位置由 SystemUI 决定，不参与排版**。
+  与历史 payload 一致；收起态左右各自独立取文案，模板为空即不显示对应字段；岛上文本一律
+  单行化；右块的「图标+文本」协议上不生效，不暴露。最小化小岛（`smallIslandArea`）协议上
+  只有图标槽，**文本位置由 SystemUI 决定，不参与排版**。
 
 - **底部提示不是按钮**：`hintInfo` 只渲染一行文字，不给点击行为；要可点动作仍用
   `textButton` + `miui.focus.actions`。
@@ -234,8 +236,9 @@
   通知到点移除，常驻提醒只在超级岛模式作为岛超时。`progressDismissSeconds` 是**预设字段**：
   进度类通知点击后按该类型引用预设里的延时自动移除（编排在 `:capability:notify` 的
   `ProgressNotificationDismisser`，0 = 不移除）。
-- 模板占位由调用方声明（`NotificationPlaceholder`：token + 本地化含义）；未提供的 token
-  直接隐藏，渲染为空回退直给文案。
+- 模板占位由调用方声明（`NotificationPlaceholder`：token + 本地化含义），再叠加内置直给
+  内容 token `{title}` / `{body}` / `{capsule}`（同名时调用方占位优先）；未提供的 token
+  直接删除，渲染为空 = 隐藏，不回落直给文案。
 - 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 / 提示 HIGH、
   一次性 DEFAULT），提示默认静音 / 不震（都在注册表）。
 
@@ -284,8 +287,8 @@ adb shell am start -n hunoia.luno.debug/hunoia.luno.notification.NotificationPro
 
 2026-12 规范瘦身时从 `docs/architecture.md` §3.4 搬来的原文：规范只留判据，字段清单、回退规则、真机限制与默认值在这里。文中的 `§` 指原规范的章节。
 
-- **设置 = 预设库 + 引用（单处编辑）**：`NotificationDisplaySettings.presets` 是样式的**唯一存放处**，一条 `NotificationPreset` 是一份完整 `NotificationStyle`（模式 / 通知超时 / 进度移除延时 / 岛细节 / 图标 / 标题·正文·胶囊三份模板 / 胶囊长度 / 强调色 / 通知栏外观 / 实时 / 动作槽位与预设动作 / 聚合 / Toast 停留；**通道行为不在预设里**）；全局（`globalPresetId`）、各 `NotificationKind`（`kindPresetIds`，缺键 = 跟随全局，**PROMPT 缺键回退提示预设**）、识别规则（`RecognitionNotifySpec.presetId`）都只存预设 id，不存样式本身。改样式只能进预设编辑页改预设，引用处只能换引用——不允许再出现「每个类型一份覆盖」的第二处编辑入口。默认预设 `default` 与提示预设 `prompt` 恒存在、可编辑但不可删除；全局 / 类型引用已删除 / 缺失的 id 读时回退默认，**规则引用缺失时回退识别类型的预设**；写入方不必清理（删除预设仍会顺手把规则引用清成 null）。任意预设可「另存为副本」（复制完整样式，已有引用不动）。**模板占位由调用方声明**（记录提醒取习惯 / 待办 / 趋势的并集，识别各自维护 `List<NotificationPlaceholder>`），设置页只按引用该预设的类型取清单；**调用方没提供的占位直接隐藏**，不把 `{name}` 字面量露给用户，渲染为空回退直给文案。**强调色** `NotificationStyle.accentColor` 只染标题 / 高亮，null = 跟随调用方（如习惯色）；岛背景色真机无效，不进模型，且只在超级岛模式生效。**模式适用范围由模型派生**：`NotificationStyle.usesCapsule`（实时 / 超级岛）、`usesIsland`（仅超级岛）与 `usesToast`（仅 Toast）是编辑页、预览、库摘要的唯一判据。**岛卡排版分两态**：**收起态浮岛**由 `IslandLayout`（左块 / 右块 / 收起主行 / 收起副行，`bigIslandArea` 左右图文块）控制；**展开态大卡**由 `IslandCard`（三档图标位置：左应用图标 / 右功能图标 / 无图标纯文本，加展开主·副行、分割线、底部提示）控制。两套字段互不覆盖；右块的「图标+文本」协议上不生效，不暴露；最小化小胶囊只有图标，文字位置由 SystemUI 定。
-- **按钮 = 调用方声明语义、预设管呈现（硬）**：`NotificationActionSpec.target` 只有 `Broadcast` / `Activity` / `Dismiss` / `Collapse` 四种，调用方不设高亮；预设固定 2 个槽位，来源可在「调用方第 1/2 个动作」与「预设动作 1/2」之间选，槽位负责显隐 / 排序 / 样式（无底色 / 彩色文字 / 实底系统蓝 / 跟随强调色 / 自定义；颜色仅超级岛生效）/ 图标 / 文案模板 / 收起三态（null = 跟随动作）。岛按钮只有文字：`textButton.actionIcon` 会让 SystemUI 丢掉整个按钮，裸 `miui.focus.actions` 也不会被渲染成动作行（均真机验证）。槽位的 `place` 决定动作落在整行（`textButton`）还是底部提示行标签（`hintInfo.actionInfo`）；提示行标签只有系统默认底色（`colorContentBg` / `actionBgColor` 真机不生效）。卡片文字色（`colorTitle` / `colorContent`）、窄体字（`narrowFont`）、息屏文案（`aodTitle`）与实时活动短文案（`shortCriticalText`）都是预设项，模板走同一套占位表。小岛右侧文字/图标、图标动效、`islandOrder` / `maxSize` / `dismissIsland` / `needCloseAnimation` 与两条分割线同理；预设编辑页顶部有岛卡 / 收起态预览，点预览文字会在下方设置行标出对应项。解析由 `NotificationActionStyle.resolveActions` 纯函数完成（缺失 / 重复来源跳过，截断 2 个）。**预设动作只做通知本地动作**（关闭通知 / 收起岛），不绑定动作库；`Dismiss` / `Collapse` 统一编码成显式广播投给 `:app` 的 `NotificationActionReceiver`（不导出），按钮行为在投递时就固定。
+- **设置 = 预设库 + 引用（单处编辑）**：`NotificationDisplaySettings.presets` 是样式的**唯一存放处**，一条 `NotificationPreset` 是一份完整 `NotificationStyle`（模式 / 通知超时 / 进度移除延时 / 岛细节 / 图标 / 各呈现面独立文案模板 / 胶囊长度 / 强调色 / 通知栏外观 / 实时 / 动作槽位与预设动作 / 聚合 / Toast 模板与停留；**通道行为不在预设里**）；全局（`globalPresetId`）、各 `NotificationKind`（`kindPresetIds`，缺键 = 跟随全局，**PROMPT 缺键回退提示预设**）、识别规则（`RecognitionNotifySpec.presetId`）都只存预设 id，不存样式本身。改样式只能进预设编辑页改预设，引用处只能换引用——不允许再出现「每个类型一份覆盖」的第二处编辑入口。默认预设 `default` 与提示预设 `prompt` 恒存在、可编辑但不可删除；全局 / 类型引用已删除 / 缺失的 id 读时回退默认，**规则引用缺失时回退识别类型的预设**；写入方不必清理（删除预设仍会顺手把规则引用清成 null）。任意预设可「另存为副本」（复制完整样式，已有引用不动）。**模板占位由调用方声明**（记录提醒取习惯 / 待办 / 趋势的并集，识别各自维护 `List<NotificationPlaceholder>`），设置页菜单再叠加内置直给内容 token `{title}` / `{body}` / `{capsule}`（同名时调用方占位优先）；**调用方没提供的占位直接隐藏**，不把 `{name}` 字面量露给用户，模板为空或渲染为空 = 隐藏。**强调色** `NotificationStyle.accentColor` 只染标题 / 高亮，null = 跟随调用方（如习惯色）；岛背景色真机无效，不进模型，且只在超级岛模式生效。**模式适用范围由模型派生**：`NotificationStyle.usesCapsule`（实时 / 超级岛）、`usesIsland`（仅超级岛）与 `usesToast`（仅 Toast）是编辑页、预览、库摘要的唯一判据。**岛卡排版分两态**：**收起态浮岛**由 `IslandLayout`（左块 / 右块各自独立的 `IslandLayoutSide`：块内容 / 主行 / 副行 / 前置小标题模板，`bigIslandArea` 左右图文块）控制；**展开态大卡**由 `IslandCard`（三档图标位置：左应用图标 / 右功能图标 / 无图标纯文本，加展开主·副行模板、分割线、底部提示模板）控制。两套字段互不覆盖；右块的「图标+文本」协议上不生效，不暴露；最小化小胶囊只有图标，文字位置由 SystemUI 定。
+- **按钮 = 调用方声明语义、预设管呈现（硬）**：`NotificationActionSpec.target` 只有 `Broadcast` / `Activity` / `Dismiss` / `Collapse` 四种，调用方不设高亮；预设固定 2 个槽位，来源可在「调用方第 1/2 个动作」与「预设动作 1/2」之间选，槽位负责显隐 / 排序 / 样式（无底色 / 彩色文字 / 实底系统蓝 / 跟随强调色 / 自定义；颜色仅超级岛生效）/ 图标 / 文案模板 / 收起三态（null = 跟随动作）。按钮文案模板默认 `{actionTitle}`（动作自身标题），为空或渲染为空 = 隐藏该按钮。岛按钮只有文字：`textButton.actionIcon` 会让 SystemUI 丢掉整个按钮，裸 `miui.focus.actions` 也不会被渲染成动作行（均真机验证）。槽位的 `place` 决定动作落在整行（`textButton`）还是底部提示行标签（`hintInfo.actionInfo`）；提示行标签只有系统默认底色（`colorContentBg` / `actionBgColor` 真机不生效）。卡片文字色（`colorTitle` / `colorContent`）、窄体字（`narrowFont`）、息屏文案（`aodTitle`）与实时活动短文案（`shortCriticalText`）都是预设项，模板走同一套占位表。小岛右侧文字/图标、图标动效、`islandOrder` / `maxSize` / `dismissIsland` / `needCloseAnimation` 与两条分割线同理；预设编辑页顶部有岛卡 / 收起态预览，点预览文字会在下方设置行标出对应项。解析由 `NotificationActionStyle.resolveActions` 纯函数完成（缺失 / 重复来源跳过，截断 2 个）。**预设动作只做通知本地动作**（关闭通知 / 收起岛），不绑定动作库；`Dismiss` / `Collapse` 统一编码成显式广播投给 `:app` 的 `NotificationActionReceiver`（不导出），按钮行为在投递时就固定。
 - **通知类型收敛为 4 个（封闭枚举）**：`REMINDER`（记录提醒：习惯 / 待办 / 趋势共用一份预设与一个通道）、`SYSTEM`（系统事件：备份失败 / 运行故障共用）、`RECOGNITION`、`PROMPT`（动作执行提示，原名 TOAST）。类型只决定设置页覆盖行、预设回退、通道、占位与聚合分组；同类型内的行为差异由 `NotificationSpec` 表达，不再按业务拆类型。**旧枚举名不兼容**：删值会让 `AdvancedSettings` 整域重置（D11，先留 `.bak`），不写 serializer / 迁移。
 - **同类聚合只补通知栏摘要**：`NotificationAggregationStyle.from`（默认 3，0 = 关）达到阈值时门面补一条 `setGroupSummary` 摘要（永远静默、`GROUP_ALERT_CHILDREN`），个体通知与岛完全不变；每次 post / cancel 后重算，启动 `resyncGroups()` 兜底。
 - **Toast 是呈现方式，不是类型**：`NotificationMode.TOAST`（**系统 Toast 浮层**，不需要通知权限、不建通道、不进通知栏，时长只有短 / 长两档）可以被任意类型引用的预设选择；动作执行提示的类型是 `PROMPT`（枚举原名 `TOAST` 已删，不兼容旧数据），默认预设「提示」就是 Toast 模式，缺引用回退提示预设而不是全局预设。`showActionToast` 只给文本 / 图标。**页面操作反馈**（保存 / 复制 / 失败提示等，用户正对前台页面）仍恒系统 Toast，不走通知设置——岛 / 胶囊 / 实时通知在页面前台不显示，读了设置会把这类反馈静默丢掉。通知权限关闭或投递被跳过时，动作提示回退系统 Toast。**胶囊长度** `NotificationStyle.capsuleMaxChars` 为 null 时按类型默认（提示 20、其他 8）；**通知超时** `NotificationStyle.timeoutSeconds` 对一次性通知到点移除，常驻提醒只在超级岛模式作为岛超时。识别规则的**直接执行提示**不再按规则覆盖呈现方式，只保留开关 / 文案 / 图标；通知输出则改为按规则引用预设。

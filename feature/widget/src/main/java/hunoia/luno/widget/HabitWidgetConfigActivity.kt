@@ -84,7 +84,7 @@ class HabitWidgetConfigActivity : ComponentActivity() {
                 it[WidgetStateKeys.HABIT_ID] = habitId
             }
             // 写后直刷：不依赖 WidgetSync 订阅者（与待办弹窗同一策略）。
-            runCatching { WidgetSync.updateHabitWidgets(context) }
+            runCatching { WidgetSync.updateHabitWidgets(context, awaitStart = true) }
                 .onFailure { LunoLog.w(TAG, "update after config failed: ${it.message}") }
             setResult(
                 Activity.RESULT_OK,

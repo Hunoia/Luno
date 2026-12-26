@@ -38,10 +38,10 @@ data class NotificationIslandStyle(
     /** 岛内进度条（`param_v2.progressInfo`）；默认跟随通知进度。 */
     val progress: IslandProgressStyle = IslandProgressStyle(),
     /**
-     * 实验：收起态最上方 ticker 的文案模板；空 = 用胶囊摘要。
-     * 占位表与标题 / 正文相同（调用方没提供的 token 被隐藏）。
+     * 收起态最上方 ticker 的文案模板；空 = 不显示。
+     * 占位与标题 / 正文相同（内置 `{title}` / `{body}` / `{capsule}`，再叠加调用方占位）。
      */
-    val tickerTemplate: String = "",
+    val tickerTemplate: String = "{capsule}",
     /** 息屏文案模板（`param_v2.aodTitle`）；空 = 不显示息屏文案。 */
     val aodTitleTemplate: String = "",
     /** 实验：`islandProperty` 覆盖；默认按「有按钮 = 2 / 无按钮 = 1」自动。 */
@@ -99,29 +99,31 @@ data class NotificationIslandStyle(
  * 两个图文块决定；展开后的大卡由 `param_v2.iconTextInfo` / `baseInfo` 决定（见 [IslandCard]）。
  * 收起态改这里，展开态改 [IslandCard]，互不覆盖。
  *
- * - [IslandLayoutSlot.ICON]：只放图标（`picInfo`）。
- * - [IslandLayoutSlot.ICON_TEXT]：图标 + 文本同块（文本紧贴图标）。
- * - [IslandLayoutSlot.TEXT]：只放文本（`textInfo`）。
- * - [IslandLayoutSlot.NONE]：整块省略。
+ * 左右两块各自独立配置（[IslandLayoutSide]），互不共享文本：
+ * - [IslandLayoutSide.slot] 的四个档位：图标（`picInfo`）、图标 + 文本同块（文本紧贴图标）、
+ *   只放文本（`textInfo`）、整块省略。
+ * - 每侧文本行由该侧模板决定（[IslandLayoutSide.titleTemplate] /
+ *   [IslandLayoutSide.subtitleTemplate]），模板支持内置 `{title}` / `{body}` / `{capsule}`
+ *   与调用方占位；模板为空即不写。
  *
- * 默认值 = 现状（左图标 / 右文本、主行胶囊摘要、无副行），升级零感知。
- * 文本行来源由 [IslandTextSource] 决定（胶囊摘要 / 通知标题 / 正文）。
+ * 默认值 = 现状（左图标 / 右文本、右主行胶囊摘要、无副行），升级零感知。
+ * 右块的「图标+文本」协议上不生效，右块只提供「文本 / 图标 / 空」。
  * 最小化小胶囊（`smallIslandArea`）协议上只有图标槽，不在版式内。
  */
 @Serializable
 @Keep
 data class IslandLayout(
-    /** 左块内容；默认纯图标（现状）。 */
-    val left: IslandLayoutSlot = IslandLayoutSlot.ICON,
-    /** 右块内容；默认文本（现状）。右块只有「纯文本 / 图标 / 空」，没有图标+文本。 */
-    val right: IslandLayoutSlot = IslandLayoutSlot.TEXT,
-    /** 主行（`textInfo.title`）文本来源；默认胶囊摘要（现状）。 */
-    val titleSource: IslandTextSource = IslandTextSource.CAPSULE,
-    /** 副行（`textInfo.content`）文本来源；默认无（现状，单行）。 */
-    val subtitleSource: IslandTextSource = IslandTextSource.NONE,
-    /** 前置小标题（`textInfo.frontTitle`）；空 = 不写。 */
-    val frontTitle: String = "",
-    /** 主文本使用强调色高亮（`textInfo.showHighlightColor`）。 */
+    /** 左块配置；默认纯图标（现状）。 */
+    val left: IslandLayoutSide = IslandLayoutSide(
+        slot = IslandLayoutSlot.ICON,
+        titleTemplate = "{title}",
+    ),
+    /** 右块配置；默认纯文本（现状，主行胶囊摘要）。 */
+    val right: IslandLayoutSide = IslandLayoutSide(
+        slot = IslandLayoutSlot.TEXT,
+        titleTemplate = "{capsule}",
+    ),
+    /** 主文本使用强调色高亮（`textInfo.showHighlightColor`），左右共用。 */
     val highlightColor: Boolean = false,
 ) {
     companion object {
@@ -142,23 +144,27 @@ data class IslandLayout(
             IslandLayoutSlot.ICON,
             IslandLayoutSlot.NONE,
         )
-
-        /** 主行来源可选档：不含「无」——主行选空会回退胶囊摘要，是死选项。 */
-        val TITLE_SOURCE_OPTIONS = listOf(
-            IslandTextSource.CAPSULE,
-            IslandTextSource.TITLE,
-            IslandTextSource.TEXT,
-        )
-
-        /** 副行来源可选档：「无」= 保持单行。 */
-        val SUBTITLE_SOURCE_OPTIONS = listOf(
-            IslandTextSource.CAPSULE,
-            IslandTextSource.TITLE,
-            IslandTextSource.TEXT,
-            IslandTextSource.NONE,
-        )
     }
 }
+
+/**
+ * 收起态浮岛的单侧配置（左 / 右各一份）。
+ *
+ * [slot] 决定这一侧放什么；[titleTemplate] / [subtitleTemplate] / [frontTitleTemplate]
+ * 只影响该侧的 `textInfo`，左右互不串用。右侧协议不支持图标 + 文本同块，选项由
+ * [IslandLayout.RIGHT_SLOT_OPTIONS] 限制。
+ */
+@Serializable
+@Keep
+data class IslandLayoutSide(
+    val slot: IslandLayoutSlot = IslandLayoutSlot.TEXT,
+    /** 主行（`textInfo.title`）模板；空 = 不写。 */
+    val titleTemplate: String = "{title}",
+    /** 副行（`textInfo.content`）模板；空 = 单行。 */
+    val subtitleTemplate: String = "",
+    /** 前置小标题（`textInfo.frontTitle`）模板；空 = 不写。 */
+    val frontTitleTemplate: String = "",
+)
 
 /** 收起态浮岛图文块（`imageTextInfoLeft` / `imageTextInfoRight`）的槽位内容。 */
 @Serializable
@@ -209,10 +215,10 @@ data class IslandCard(
      * 收起态最小胶囊只有图标，文字位置由 SystemUI 决定，不在本模型内。
      */
     val icon: IslandCardIcon = IslandCardIcon.LEFT,
-    /** 主行（标题行）文本来源；默认通知标题。 */
-    val titleSource: IslandTextSource = IslandTextSource.TITLE,
-    /** 副行文本来源；[IslandTextSource.NONE] = 卡内单行。 */
-    val subtitleSource: IslandTextSource = IslandTextSource.TEXT,
+    /** 主行（标题行）模板；空 = 不显示。 */
+    val titleTemplate: String = "{title}",
+    /** 副行模板；空 = 卡内单行。 */
+    val subtitleTemplate: String = "{body}",
     /** 主行与副行之间画分割线（`baseInfo.showDivider`）。 */
     val divider: Boolean = false,
     /** 副行与底部提示之间再画一条分割线（`baseInfo.showContentDivider`）；依赖 [divider]。 */
@@ -223,20 +229,20 @@ data class IslandCard(
     val contentColor: Int? = null,
     /** 窄体字（收起态 `textInfo.narrowFont`）；长文本更紧凑。 */
     val narrowFont: Boolean = false,
-    /** 卡片底部提示文案（`hintInfo.title`，如「点击结束」）；空 = 不显示提示行。 */
-    val hint: String = "",
+    /** 卡片底部提示模板（`hintInfo.title`，如「点击结束」）；空 = 不显示提示行。 */
+    val hintTemplate: String = "",
     /**
-     * 提示行副标题（`hintInfo.subTitle`）：非空时提示行切成「圆头图文按钮」组件
+     * 提示行副标题模板（`hintInfo.subTitle`）：非空时提示行切成「圆头图文按钮」组件
      * （标题 + 副标题两行），与标签组件互斥。
      */
-    val hintSubtitle: String = "",
+    val hintSubtitleTemplate: String = "",
     /**
-     * 提示行「前置文本」1（`hintInfo.content`）：组件 2 里显示在主标题前的小标题；
+     * 提示行「前置文本」1 模板（`hintInfo.content`）：组件 2 里显示在主标题前的小标题；
      * 组件 1（标签）里是标签文字——留空则用动作标题。
      */
-    val hintContent: String = "",
-    /** 提示行「前置文本」2（`hintInfo.subContent`）：组件 2 里副标题前的小标题。 */
-    val hintSubContent: String = "",
+    val hintContentTemplate: String = "",
+    /** 提示行「前置文本」2 模板（`hintInfo.subContent`）：组件 2 里副标题前的小标题。 */
+    val hintSubContentTemplate: String = "",
     /** 底部提示标签底色（`hintInfo.colorContentBg`）；null = 系统默认。 */
     val hintBgColor: Int? = null,
     /** 展开卡副标题模板（`baseInfo.subTitle`）；空 = 不写。 */
@@ -252,21 +258,6 @@ data class IslandCard(
 
         /** 图标位置可选档（设置页下拉顺序）。 */
         val ICON_OPTIONS = listOf(IslandCardIcon.LEFT, IslandCardIcon.RIGHT, IslandCardIcon.NONE)
-
-        /** 主行来源可选档：不含「无」——主行选空会回退胶囊摘要，是死选项。 */
-        val TITLE_SOURCE_OPTIONS = listOf(
-            IslandTextSource.TITLE,
-            IslandTextSource.TEXT,
-            IslandTextSource.CAPSULE,
-        )
-
-        /** 副行来源可选档：「无」= 保持单行（唯一有意义的空档）。 */
-        val SUBTITLE_SOURCE_OPTIONS = listOf(
-            IslandTextSource.TITLE,
-            IslandTextSource.TEXT,
-            IslandTextSource.CAPSULE,
-            IslandTextSource.NONE,
-        )
     }
 }
 
@@ -292,23 +283,6 @@ enum class IslandReopenMode(
     OPEN("open"),
 }
 
-/** 大岛文本行（主行 / 副行）的内容来源。 */
-@Serializable
-@Keep
-enum class IslandTextSource {
-    /** 胶囊摘要（`capsuleText`，已套模板与长度截断）。 */
-    CAPSULE,
-
-    /** 通知标题（模板渲染后）。 */
-    TITLE,
-
-    /** 通知正文（模板渲染后，长文本自行单行化）。 */
-    TEXT,
-
-    /** 不显示（仅副行有意义）。 */
-    NONE,
-}
-
 /**
  * 岛内进度条（`param_v2.progressInfo`，渲染在卡片内的一条横条）。
  *
@@ -328,12 +302,12 @@ data class IslandProgressStyle(
     val reachColor: Int? = null,
     /** `progressTextInfo.progressInfo.colorUnReach`；null = 系统默认。 */
     val unreachColor: Int? = null,
-    /** 进度文本前置小标题（`progressTextInfo.textInfo.frontTitle`）。 */
-    val frontTitle: String = "",
-    /** 进度文本主标题（`progressTextInfo.textInfo.title`）；空 = `{percent}%`。 */
-    val textTitle: String = "",
-    /** 进度文本副内容（`progressTextInfo.textInfo.content`）。 */
-    val content: String = "",
+    /** 进度文本前置小标题模板（`progressTextInfo.textInfo.frontTitle`）；空 = 不写。 */
+    val frontTitleTemplate: String = "",
+    /** 进度文本主标题模板（`progressTextInfo.textInfo.title`）；空 = 不写。 */
+    val textTitleTemplate: String = "{percent}%",
+    /** 进度文本副内容模板（`progressTextInfo.textInfo.content`）；空 = 不写。 */
+    val contentTemplate: String = "",
     /** 进度文本窄体字（`progressTextInfo.textInfo.narrowFont`）。 */
     val narrowFont: Boolean = false,
     /** 进度文本高亮主标题（`progressTextInfo.textInfo.showHighlightColor`）。 */
@@ -374,20 +348,11 @@ enum class IslandProgressMode {
 @Serializable
 @Keep
 data class IslandSmallArea(
-    /** 右侧文字来源；[IslandTextSource.NONE] = 只有图标（现状）。 */
-    val titleSource: IslandTextSource = IslandTextSource.NONE,
+    /** 右侧文字模板；空 = 只有图标（现状）。 */
+    val textTemplate: String = "",
     /** 右侧是否带图标（`picInfo{type:4}`）。 */
     val showIcon: Boolean = false,
-) {
-    companion object {
-        val TITLE_OPTIONS = listOf(
-            IslandTextSource.NONE,
-            IslandTextSource.CAPSULE,
-            IslandTextSource.TITLE,
-            IslandTextSource.TEXT,
-        )
-    }
-}
+)
 
 /** 图标动效（`picInfo`）：循环 / 自动播放 / 帧数。 */
 @Serializable

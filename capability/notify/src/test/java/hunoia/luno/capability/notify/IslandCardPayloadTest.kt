@@ -2,10 +2,10 @@ package hunoia.luno.capability.notify
 
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandLayout
 import hunoia.luno.config.model.notification.IslandProgressMode
 import hunoia.luno.config.model.notification.IslandProgressPlacement
 import hunoia.luno.config.model.notification.IslandProgressStyle
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.IslandNotificationSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,13 +25,30 @@ class IslandCardPayloadTest {
 
     private val logo = IslandPublisher.KEY_LOGO
 
+    private fun resolve(template: String) = template
+        .replace("{title}", "标题 Title")
+        .replace("{body}", "正文 Line1\nLine2")
+        .replace("{capsule}", "胶囊摘要")
+
     private fun spec(card: IslandCard) = IslandNotificationSpec(
         channelId = "channel",
         notificationId = 1,
         title = "标题 Title",
         text = "正文 Line1\nLine2",
         capsuleText = "胶囊摘要",
-        card = card,
+        card = card.copy(
+            titleTemplate = resolve(card.titleTemplate),
+            subtitleTemplate = resolve(card.subtitleTemplate),
+            hintTemplate = resolve(card.hintTemplate),
+            hintSubtitleTemplate = resolve(card.hintSubtitleTemplate),
+            hintContentTemplate = resolve(card.hintContentTemplate),
+            hintSubContentTemplate = resolve(card.hintSubContentTemplate),
+        ),
+        layout = IslandLayout.DEFAULT.copy(
+            right = IslandLayout.DEFAULT.right.copy(
+                titleTemplate = resolve(IslandLayout.DEFAULT.right.titleTemplate),
+            ),
+        ),
     )
 
     private fun card(card: IslandCard = IslandCard.DEFAULT) = islandCardJson(spec(card), null, logo)
@@ -76,28 +93,29 @@ class IslandCardPayloadTest {
 
     @Test
     fun `底部提示独立成 hintInfo 并转义`() {
-        val json = card(IslandCard(hint = "点击 <结束>"))
+        val json = card(IslandCard(hintTemplate = "点击 <结束>"))
         val hint = json.getJSONObject("hintInfo")
         assertEquals(IslandPublisher.HINT_TYPE_TEXT, hint.getInt("type"))
         assertEquals("点击 &lt;结束&gt;", hint.getString("title"))
     }
 
     @Test
-    fun `副行来源为无时省略 content`() {
-        val iconText = card(IslandCard(subtitleSource = IslandTextSource.NONE)).getJSONObject("iconTextInfo")
+    fun `副行模板为空时省略 content`() {
+        val iconText = card(IslandCard(subtitleTemplate = "")).getJSONObject("iconTextInfo")
         assertFalse(iconText.has("content"))
     }
 
     @Test
-    fun `主行可按来源换成胶囊摘要`() {
-        val iconText = card(IslandCard(titleSource = IslandTextSource.CAPSULE)).getJSONObject("iconTextInfo")
+    fun `主行模板改成胶囊摘要`() {
+        val iconText = card(IslandCard(titleTemplate = "{capsule}")).getJSONObject("iconTextInfo")
         assertEquals("胶囊摘要", iconText.getString("title"))
-        // 主行来源缺文案时回退链：来源 → 胶囊摘要 → 标题。
-        val fallback = spec(IslandCard(titleSource = IslandTextSource.CAPSULE)).copy(capsuleText = "")
-        assertEquals(
-            "标题 Title",
-            islandCardJson(fallback, null, logo).getJSONObject("iconTextInfo").getString("title"),
-        )
+    }
+
+    @Test
+    fun `主行与副行模板都为空时不写标题正文`() {
+        val iconText = card(IslandCard(titleTemplate = "", subtitleTemplate = "")).getJSONObject("iconTextInfo")
+        assertFalse(iconText.has("title"))
+        assertFalse(iconText.has("content"))
     }
 
     @Test
@@ -179,9 +197,16 @@ class IslandCardPayloadTest {
                 mode = IslandProgressMode.FOLLOW,
                 placement = IslandProgressPlacement.BIG_AREA,
                 reachColor = 0xFF112233.toInt(),
-                frontTitle = "约 12 分",
-                content = "3/8 站",
-            ),
+                frontTitleTemplate = "约 12 分",
+                textTitleTemplate = "{percent}%",
+                contentTemplate = "3/8 站",
+            ).let {
+                it.copy(
+                    frontTitleTemplate = "约 12 分",
+                    textTitleTemplate = "40%",
+                    contentTemplate = "3/8 站",
+                )
+            },
         )
         assertNull(islandProgressJson(bigArea, null))
         val text = islandProgressTextInfoJson(bigArea, "#FF00AA")!!

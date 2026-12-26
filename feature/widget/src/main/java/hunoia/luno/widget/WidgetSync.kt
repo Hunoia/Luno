@@ -7,10 +7,14 @@ import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import hunoia.luno.core.AppContext
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -72,14 +76,14 @@ object WidgetSync {
     }
 
     /** 刷新全部习惯部件（点阵 + 热力图）。 */
-    internal suspend fun updateHabitWidgets(context: Context) {
-        updateWidgets(context, HabitWidgetReceiver::class.java, HabitWidget())
-        updateWidgets(context, HeatmapWidgetReceiver::class.java, HeatmapWidget())
+    internal suspend fun updateHabitWidgets(context: Context, awaitStart: Boolean = false) {
+        updateWidgets(context, HabitWidgetReceiver::class.java, HabitWidget(), awaitStart)
+        updateWidgets(context, HeatmapWidgetReceiver::class.java, HeatmapWidget(), awaitStart)
     }
 
     /** 刷新全部待办部件。 */
-    internal suspend fun updateTodoWidgets(context: Context) {
-        updateWidgets(context, TodoWidgetReceiver::class.java, TodoWidget())
+    internal suspend fun updateTodoWidgets(context: Context, awaitStart: Boolean = false) {
+        updateWidgets(context, TodoWidgetReceiver::class.java, TodoWidget(), awaitStart)
     }
 
     /**
@@ -111,14 +115,39 @@ object WidgetSync {
         context: Context,
         receiver: Class<out GlanceAppWidgetReceiver>,
         widget: GlanceAppWidget,
+        awaitStart: Boolean,
     ) {
         val component = ComponentName(context, receiver)
         val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(component)
         if (ids.isEmpty()) return
         val glanceManager = GlanceAppWidgetManager(context)
         for (id in ids) {
-            runCatching { widget.update(context, glanceManager.getGlanceIdBy(id)) }
-                .onFailure { Log.w(TAG, "update failed: ${receiver.simpleName}#$id ${it.message}") }
+            runCatching {
+                widget.update(context, glanceManager.getGlanceIdBy(id))
+                if (awaitStart) awaitWidgetSessionStarted(context, id)
+            }.onFailure { Log.w(TAG, "update failed: ${receiver.simpleName}#$id ${it.message}") }
+        }
+    }
+
+    /**
+     * 等待 Glance 的 SessionWorker 真正开始运行。
+     *
+     * Glance 1.2 的 `update()` 只把 SessionWorker 入队 WorkManager；App 退后台后
+     * WorkManager 会转交 JobScheduler，刷新可能被延后很久（HyperOS 尤其明显）。
+     * 部件弹窗在 finish 前调用本方法，保证 Activity 仍在前台时 GreedyScheduler
+     * 已拉起 worker。unique work 名是 Glance 的会话键（`appWidget-<id>`），
+     * 带超时兜底，Glance 改名时最多多等一会儿，不会卡死。
+     */
+    private suspend fun awaitWidgetSessionStarted(
+        context: Context,
+        appWidgetId: Int,
+        timeoutMillis: Long = 1500L,
+    ) {
+        val workManager = runCatching { WorkManager.getInstance(context) }.getOrNull() ?: return
+        withTimeoutOrNull(timeoutMillis) {
+            workManager.getWorkInfosForUniqueWorkFlow("appWidget-$appWidgetId").first { infos ->
+                infos.any { it.state == WorkInfo.State.RUNNING || it.state.isFinished }
+            }
         }
     }
 

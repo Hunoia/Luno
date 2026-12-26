@@ -43,6 +43,8 @@ data class SinglePanel(
     val landscape: GridPanelGeometry = GridPanelGeometry.default(landscape = true),
     /** 面板外观覆盖；`null` = 跟随 [ActionSettings.panelAppearance] 的全局默认。 */
     val appearance: PanelAppearance? = null,
+    /** 打开时的键盘行为；默认 [PanelKeyboardMode.Dismiss]（现状：收起键盘）。 */
+    val keyboardMode: PanelKeyboardMode = PanelKeyboardMode.Dismiss,
     /** 功能自己的参数（JSON 串，口径同 `GridPanelItem.Kind.Internal.params`）。 */
     val params: String? = null,
 ) {

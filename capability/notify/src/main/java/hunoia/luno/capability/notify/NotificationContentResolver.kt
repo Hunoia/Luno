@@ -12,6 +12,7 @@ internal data class ResolvedNotificationContent(
     val capsule: String,
     val capsuleMaxChars: Int,
     val subText: String,
+    val toastText: String,
     val liveCriticalText: String,
     val timeoutSeconds: Int,
 )
@@ -20,6 +21,7 @@ internal data class ResolvedNotificationContent(
  * 通知文案解析：模板渲染、胶囊截断、超时换算。
  *
  * 纯 JVM 逻辑（不碰 Android）；调用方提供占位表，门面不按通知类型写业务分支。
+ * 所有模板结果为空即不显示（不做旧式 fallback）。
  */
 internal object NotificationContentResolver {
 
@@ -27,31 +29,29 @@ internal object NotificationContentResolver {
         spec: NotificationSpec,
         style: NotificationStyle,
     ): ResolvedNotificationContent {
-        val placeholders = spec.content.placeholders
-        val title = NotificationTemplate.render(style.titleTemplate, spec.content.title, placeholders)
-        val text = NotificationTemplate.render(style.textTemplate, spec.content.text, placeholders)
         val capsuleMaxChars = style.capsuleMaxChars ?: spec.kind.defaultCapsuleMaxChars
-        val capsule = NotificationTemplate.capsule(
-            style.capsuleTemplate,
-            spec.content.capsuleText,
-            text,
-            capsuleMaxChars,
-            placeholders,
-        )
-        val bigText = if (style.textTemplate.isNotBlank()) text else spec.content.bigText ?: text
-        val subText = NotificationTemplate.render(style.shade.subTextTemplate, "", placeholders)
-        val liveCriticalText = NotificationTemplate.render(
+        val tokens = NotificationTextRenderer.tokens(spec.content, capsuleMaxChars)
+        val title = NotificationTextRenderer.render(style.shade.titleTemplate, tokens)
+        val text = NotificationTextRenderer.render(style.shade.textTemplate, tokens)
+        val bigText = if (style.shade.textTemplate.isNotBlank()) {
+            spec.content.bigText ?: text
+        } else {
+            ""
+        }
+        val subText = NotificationTextRenderer.render(style.shade.subTextTemplate, tokens)
+        val toastText = NotificationTextRenderer.render(style.toastTextTemplate, tokens)
+        val liveCriticalText = NotificationTextRenderer.render(
             style.live.shortCriticalTextTemplate,
-            capsule,
-            placeholders,
+            tokens,
         )
         return ResolvedNotificationContent(
             title = title,
             text = text,
             bigText = bigText,
-            capsule = capsule,
+            capsule = NotificationTemplate.truncate(spec.content.capsuleText, capsuleMaxChars),
             capsuleMaxChars = capsuleMaxChars,
             subText = subText,
+            toastText = toastText,
             liveCriticalText = liveCriticalText,
             timeoutSeconds = resolveTimeoutSeconds(spec, style),
         )

@@ -26,8 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandLayout
 import hunoia.luno.config.model.notification.IslandLayoutSlot
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationActionButtonStyle
 import hunoia.luno.config.model.notification.NotificationMode
 import hunoia.luno.config.model.notification.NotificationStyle
@@ -317,7 +317,11 @@ private fun CollapsedPreview(
     onSelect: (IslandPreviewField?) -> Unit,
 ) {
     val layout = style.island.layout
-    val title = layout.frontTitle.ifBlank { model.capsule }
+    val effective = if (layout.left.slot == IslandLayoutSlot.NONE && layout.right.slot == IslandLayoutSlot.NONE) {
+        IslandLayout.DEFAULT
+    } else {
+        layout
+    }
     val contentColor = MaterialTheme.colorScheme.inverseOnSurface
     val highlightColor = MaterialTheme.colorScheme.inversePrimary
     PreviewStage {
@@ -333,35 +337,77 @@ private fun CollapsedPreview(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
-            if (layout.left == IslandLayoutSlot.ICON || layout.left == IslandLayoutSlot.ICON_TEXT) {
+            val left = effective.left
+            if (left.slot == IslandLayoutSlot.ICON || left.slot == IslandLayoutSlot.ICON_TEXT) {
                 PresetIcon(style, tint = contentColor)
             }
-            if (layout.left == IslandLayoutSlot.ICON_TEXT ||
-                layout.left == IslandLayoutSlot.TEXT ||
-                layout.right == IslandLayoutSlot.TEXT
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    PreviewHotspot(
-                        text = title,
-                        color = if (layout.highlightColor) highlightColor else contentColor,
-                        selected = selected == IslandPreviewField.Capsule,
-                        selectedColor = highlightColor,
-                        onClick = { onSelect(IslandPreviewField.Capsule) },
-                    )
-                    if (layout.subtitleSource != IslandTextSource.NONE) {
-                        Text(
-                            text = model.text,
-                            color = contentColor.copy(alpha = 0.72f),
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+            if (left.slot == IslandLayoutSlot.ICON_TEXT || left.slot == IslandLayoutSlot.TEXT) {
+                CollapsedSideText(
+                    side = model.collapsedLeft,
+                    highlight = layout.highlightColor,
+                    contentColor = contentColor,
+                    highlightColor = highlightColor,
+                    selected = selected,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f),
+                )
             }
-            if (layout.right == IslandLayoutSlot.ICON) {
+            val right = effective.right
+            if (right.slot == IslandLayoutSlot.TEXT) {
+                CollapsedSideText(
+                    side = model.collapsedRight,
+                    highlight = layout.highlightColor,
+                    contentColor = contentColor,
+                    highlightColor = highlightColor,
+                    selected = selected,
+                    onSelect = onSelect,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (right.slot == IslandLayoutSlot.ICON) {
                 PresetIcon(style, tint = contentColor)
             }
+        }
+    }
+}
+
+@Composable
+private fun CollapsedSideText(
+    side: PreviewCollapsedSide,
+    highlight: Boolean,
+    contentColor: Color,
+    highlightColor: Color,
+    selected: IslandPreviewField?,
+    onSelect: (IslandPreviewField?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        if (side.frontTitle.isNotBlank()) {
+            Text(
+                text = side.frontTitle,
+                color = contentColor.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (side.title.isNotBlank()) {
+            PreviewHotspot(
+                text = side.title,
+                color = if (highlight) highlightColor else contentColor,
+                selected = selected == IslandPreviewField.Capsule,
+                selectedColor = highlightColor,
+                onClick = { onSelect(IslandPreviewField.Capsule) },
+            )
+        }
+        if (side.subtitle.isNotBlank()) {
+            Text(
+                text = side.subtitle,
+                color = contentColor.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -613,15 +659,15 @@ private fun ShadePreview(
                     PreviewHotspot(
                         text = model.title,
                         color = style.accentColor?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurface,
-                        selected = selected == IslandPreviewField.Title,
-                        onClick = { onSelect(IslandPreviewField.Title) },
+                        selected = selected == IslandPreviewField.ShadeTitle,
+                        onClick = { onSelect(IslandPreviewField.ShadeTitle) },
                     )
                     PreviewHotspot(
                         text = model.text,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         small = true,
-                        selected = selected == IslandPreviewField.Subtitle,
-                        onClick = { onSelect(IslandPreviewField.Subtitle) },
+                        selected = selected == IslandPreviewField.ShadeText,
+                        onClick = { onSelect(IslandPreviewField.ShadeText) },
                     )
                 }
             }
@@ -667,12 +713,12 @@ private fun ToastPreview(
         ) {
             PresetIcon(style, tint = contentColor)
             PreviewHotspot(
-                text = model.text.ifBlank { model.title },
+                text = model.toastText,
                 color = contentColor,
-                selected = selected == IslandPreviewField.Subtitle,
+                selected = selected == IslandPreviewField.ToastText,
                 selectedColor = MaterialTheme.colorScheme.inversePrimary,
                 modifier = Modifier.weight(1f),
-                onClick = { onSelect(IslandPreviewField.Subtitle) },
+                onClick = { onSelect(IslandPreviewField.ToastText) },
             )
         }
     }

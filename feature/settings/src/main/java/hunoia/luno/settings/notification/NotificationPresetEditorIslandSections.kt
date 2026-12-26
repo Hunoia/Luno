@@ -17,7 +17,6 @@ import hunoia.luno.config.model.notification.IslandProgressMode
 import hunoia.luno.config.model.notification.IslandProgressStyle
 import hunoia.luno.config.model.notification.IslandPropertyMode
 import hunoia.luno.config.model.notification.IslandReopenMode
-import hunoia.luno.config.model.notification.IslandSmallArea
 import hunoia.luno.config.model.notification.NotificationIslandStyle
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.settings.R
@@ -154,7 +153,10 @@ internal inline fun LunoPageListScope.presetIslandBasicSection(state: Notificati
 }
 
 @Composable
-internal inline fun LunoPageListScope.presetIslandLayoutSection(state: NotificationPresetEditorState) {
+internal inline fun LunoPageListScope.presetIslandLayoutSection(
+    state: NotificationPresetEditorState,
+    placeholders: List<NotificationPlaceholder>,
+) {
     val style = state.style
     section(title = stringResource(R.string.island_layout_group)) {
         islandLayoutRows(
@@ -162,35 +164,39 @@ internal inline fun LunoPageListScope.presetIslandLayoutSection(state: Notificat
             onLayoutChange = { layout ->
                 state.write { it.copy(island = it.island.copy(layout = layout)) }
             },
+            placeholders = placeholders,
+            templateInsert = state.templateInsert,
+            onRequestInsert = state::requestInsert,
+            onConsumeInsert = state::consumeInsert,
             highlighted = state.previewCollapsed,
         )
     }
 }
 
 @Composable
-internal inline fun LunoPageListScope.presetIslandSmallSection(state: NotificationPresetEditorState) {
+internal inline fun LunoPageListScope.presetIslandSmallSection(
+    state: NotificationPresetEditorState,
+    placeholders: List<NotificationPlaceholder>,
+) {
     val style = state.style
     section(title = stringResource(R.string.island_small_group)) {
-        item { shape ->
-            CompactChoiceBlock(
-                title = stringResource(R.string.island_small_title),
-                options = IslandSmallArea.TITLE_OPTIONS.map { islandSourceOptionLabel(it) },
-                selectedIndex = IslandSmallArea.TITLE_OPTIONS
-                    .indexOf(style.island.smallArea.titleSource).coerceAtLeast(0),
-                shape = shape,
-                onSelect = { index ->
-                    state.write {
-                        it.copy(
-                            island = it.island.copy(
-                                smallArea = it.island.smallArea.copy(
-                                    titleSource = IslandSmallArea.TITLE_OPTIONS[index],
-                                ),
-                            ),
-                        )
-                    }
-                },
-            )
-        }
+        inputRow(
+            label = stringResource(R.string.island_small_title),
+            value = style.island.smallArea.textTemplate,
+            onValueChange = { value ->
+                state.write {
+                    it.copy(island = it.island.copy(smallArea = it.island.smallArea.copy(textTemplate = value)))
+                }
+            },
+            placeholder = stringResource(R.string.island_small_text_placeholder),
+            trailing = {
+                PlaceholderMenuButton(placeholders) {
+                    state.requestInsert("small_text", it.templateToken)
+                }
+            },
+            insertRequest = state.insertRequest("small_text"),
+            onInsertRequestConsumed = state::consumeInsert,
+        )
         item { shape ->
             CompactToggleBlock(
                 shape = shape,

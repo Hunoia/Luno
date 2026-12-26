@@ -38,6 +38,9 @@ internal fun NotificationPreviewAdjustCard(
                 IslandPreviewField.Capsule -> R.string.notification_preview_field_capsule
                 IslandPreviewField.Title -> R.string.notification_preview_field_title
                 IslandPreviewField.Subtitle -> R.string.notification_preview_field_subtitle
+                IslandPreviewField.ShadeTitle -> R.string.notification_preview_field_shade_title
+                IslandPreviewField.ShadeText -> R.string.notification_preview_field_shade_text
+                IslandPreviewField.ToastText -> R.string.notification_preview_field_toast_text
                 IslandPreviewField.Divider -> R.string.notification_preview_field_divider
                 IslandPreviewField.Hint -> R.string.notification_preview_field_hint
                 IslandPreviewField.Action -> R.string.notification_preview_field_action
@@ -60,17 +63,31 @@ internal fun NotificationPreviewAdjustCard(
     ) {
         when (field) {
             IslandPreviewField.Capsule -> {
+                val capsuleTemplate = if (style.usesIsland) {
+                    style.island.tickerTemplate
+                } else {
+                    style.live.shortCriticalTextTemplate
+                }
+                val capsuleKey = if (style.usesIsland) "ticker" else "live_critical"
                 inputRow(
                     label = stringResource(R.string.notification_style_template_capsule),
-                    value = style.capsuleTemplate,
-                    onValueChange = { value -> state.write { it.copy(capsuleTemplate = value) } },
+                    value = capsuleTemplate,
+                    onValueChange = { value ->
+                        state.write {
+                            if (style.usesIsland) {
+                                it.copy(island = it.island.copy(tickerTemplate = value))
+                            } else {
+                                it.copy(live = it.live.copy(shortCriticalTextTemplate = value))
+                            }
+                        }
+                    },
                     placeholder = stringResource(R.string.notification_style_template_capsule_placeholder),
                     trailing = {
                         PlaceholderMenuButton(placeholders) {
-                            state.requestInsert("capsule", it.templateToken)
+                            state.requestInsert(capsuleKey, it.templateToken)
                         }
                     },
-                    insertRequest = state.insertRequest("capsule"),
+                    insertRequest = state.insertRequest(capsuleKey),
                     onInsertRequestConsumed = state::consumeInsert,
                 )
                 item { shape ->
@@ -97,38 +114,22 @@ internal fun NotificationPreviewAdjustCard(
 
             IslandPreviewField.Title -> {
                 inputRow(
-                    label = stringResource(R.string.notification_style_template_title),
-                    value = style.titleTemplate,
-                    onValueChange = { value -> state.write { it.copy(titleTemplate = value) } },
-                    placeholder = stringResource(R.string.notification_style_template_title_placeholder),
-                    trailing = {
-                        PlaceholderMenuButton(placeholders) {
-                            state.requestInsert("title", it.templateToken)
+                    label = stringResource(R.string.island_card_title_template),
+                    value = style.island.card.titleTemplate,
+                    onValueChange = { value ->
+                        state.write {
+                            it.copy(island = it.island.copy(card = it.island.card.copy(titleTemplate = value)))
                         }
                     },
-                    insertRequest = state.insertRequest("title"),
+                    placeholder = stringResource(R.string.island_card_title_template_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_title", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_title"),
                     onInsertRequestConsumed = state::consumeInsert,
                 )
-                item { shape ->
-                    CompactChoiceBlock(
-                        shape = shape,
-                        title = stringResource(R.string.island_card_title_source),
-                        options = IslandCard.TITLE_SOURCE_OPTIONS.map { islandSourceOptionLabel(it) },
-                        selectedIndex = IslandCard.TITLE_SOURCE_OPTIONS
-                            .indexOf(style.island.card.titleSource).coerceAtLeast(0),
-                        onSelect = { index ->
-                            state.write {
-                                it.copy(
-                                    island = it.island.copy(
-                                        card = it.island.card.copy(
-                                            titleSource = IslandCard.TITLE_SOURCE_OPTIONS[index],
-                                        ),
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
                 colorRow(
                     title = stringResource(R.string.island_card_title_color),
                     color = style.island.card.titleColor,
@@ -143,39 +144,22 @@ internal fun NotificationPreviewAdjustCard(
 
             IslandPreviewField.Subtitle -> {
                 inputRow(
-                    label = stringResource(R.string.notification_style_template_text),
-                    value = style.textTemplate,
-                    onValueChange = { value -> state.write { it.copy(textTemplate = value) } },
-                    placeholder = stringResource(R.string.notification_style_template_text_placeholder),
-                    singleLine = false,
-                    trailing = {
-                        PlaceholderMenuButton(placeholders) {
-                            state.requestInsert("text", it.templateToken)
+                    label = stringResource(R.string.island_card_subtitle_template),
+                    value = style.island.card.subtitleTemplate,
+                    onValueChange = { value ->
+                        state.write {
+                            it.copy(island = it.island.copy(card = it.island.card.copy(subtitleTemplate = value)))
                         }
                     },
-                    insertRequest = state.insertRequest("text"),
+                    placeholder = stringResource(R.string.island_card_subtitle_template_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_subtitle", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_subtitle"),
                     onInsertRequestConsumed = state::consumeInsert,
                 )
-                item { shape ->
-                    CompactChoiceBlock(
-                        shape = shape,
-                        title = stringResource(R.string.island_card_subtitle_source),
-                        options = IslandCard.SUBTITLE_SOURCE_OPTIONS.map { islandSourceOptionLabel(it) },
-                        selectedIndex = IslandCard.SUBTITLE_SOURCE_OPTIONS
-                            .indexOf(style.island.card.subtitleSource).coerceAtLeast(0),
-                        onSelect = { index ->
-                            state.write {
-                                it.copy(
-                                    island = it.island.copy(
-                                        card = it.island.card.copy(
-                                            subtitleSource = IslandCard.SUBTITLE_SOURCE_OPTIONS[index],
-                                        ),
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
                 colorRow(
                     title = stringResource(R.string.island_card_content_color),
                     color = style.island.card.contentColor,
@@ -185,6 +169,58 @@ internal fun NotificationPreviewAdjustCard(
                             it.copy(island = it.island.copy(card = it.island.card.copy(contentColor = null)))
                         }
                     },
+                )
+            }
+
+            IslandPreviewField.ShadeTitle -> {
+                inputRow(
+                    label = stringResource(R.string.notification_shade_title_template),
+                    value = style.shade.titleTemplate,
+                    onValueChange = { value ->
+                        state.write { it.copy(shade = it.shade.copy(titleTemplate = value)) }
+                    },
+                    placeholder = stringResource(R.string.notification_shade_title_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("shade_title", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("shade_title"),
+                    onInsertRequestConsumed = state::consumeInsert,
+                )
+            }
+
+            IslandPreviewField.ShadeText -> {
+                inputRow(
+                    label = stringResource(R.string.notification_shade_text_template),
+                    value = style.shade.textTemplate,
+                    onValueChange = { value ->
+                        state.write { it.copy(shade = it.shade.copy(textTemplate = value)) }
+                    },
+                    placeholder = stringResource(R.string.notification_shade_text_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("shade_text", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("shade_text"),
+                    onInsertRequestConsumed = state::consumeInsert,
+                )
+            }
+
+            IslandPreviewField.ToastText -> {
+                inputRow(
+                    label = stringResource(R.string.notification_toast_text_template),
+                    value = style.toastTextTemplate,
+                    onValueChange = { value -> state.write { it.copy(toastTextTemplate = value) } },
+                    placeholder = stringResource(R.string.notification_toast_text_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("toast_text", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("toast_text"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
             }
 
@@ -226,43 +262,71 @@ internal fun NotificationPreviewAdjustCard(
                 val card = style.island.card
                 inputRow(
                     label = stringResource(R.string.island_card_hint),
-                    value = card.hint,
+                    value = card.hintTemplate,
                     onValueChange = { value ->
                         state.write {
-                            it.copy(island = it.island.copy(card = it.island.card.copy(hint = value)))
+                            it.copy(island = it.island.copy(card = it.island.card.copy(hintTemplate = value)))
                         }
                     },
                     placeholder = stringResource(R.string.island_card_hint_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_hint", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_hint"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 inputRow(
                     label = stringResource(R.string.island_card_hint_subtitle),
-                    value = card.hintSubtitle,
+                    value = card.hintSubtitleTemplate,
                     onValueChange = { value ->
                         state.write {
-                            it.copy(island = it.island.copy(card = it.island.card.copy(hintSubtitle = value)))
+                            it.copy(island = it.island.copy(card = it.island.card.copy(hintSubtitleTemplate = value)))
                         }
                     },
                     placeholder = stringResource(R.string.island_card_hint_subtitle_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_hint_subtitle", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_hint_subtitle"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 inputRow(
                     label = stringResource(R.string.island_card_hint_content),
-                    value = card.hintContent,
+                    value = card.hintContentTemplate,
                     onValueChange = { value ->
                         state.write {
-                            it.copy(island = it.island.copy(card = it.island.card.copy(hintContent = value)))
+                            it.copy(island = it.island.copy(card = it.island.card.copy(hintContentTemplate = value)))
                         }
                     },
                     placeholder = stringResource(R.string.island_card_hint_content_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_hint_content", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_hint_content"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 inputRow(
                     label = stringResource(R.string.island_card_hint_sub_content),
-                    value = card.hintSubContent,
+                    value = card.hintSubContentTemplate,
                     onValueChange = { value ->
                         state.write {
-                            it.copy(island = it.island.copy(card = it.island.card.copy(hintSubContent = value)))
+                            it.copy(island = it.island.copy(card = it.island.card.copy(hintSubContentTemplate = value)))
                         }
                     },
                     placeholder = stringResource(R.string.island_card_hint_sub_content_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("card_hint_sub_content", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("card_hint_sub_content"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 colorRow(
                     title = stringResource(R.string.island_card_hint_bg_color),
@@ -289,7 +353,7 @@ internal fun NotificationPreviewAdjustCard(
                         },
                         placeholder = stringResource(R.string.notification_action_title_template_placeholder),
                         trailing = {
-                            PlaceholderMenuButton(placeholders) {
+                            PlaceholderMenuButton(placeholders + actionTitlePlaceholder) {
                                 state.requestInsert("quick_hint_action", it.templateToken)
                             }
                         },
@@ -417,45 +481,66 @@ internal fun NotificationPreviewAdjustCard(
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_front_title),
-                    value = style.island.progress.frontTitle,
+                    value = style.island.progress.frontTitleTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(frontTitle = value),
+                                    progress = it.island.progress.copy(frontTitleTemplate = value),
                                 ),
                             )
                         }
                     },
                     placeholder = stringResource(R.string.notification_island_progress_front_title_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders + progressPercentPlaceholder) {
+                            state.requestInsert("progress_front", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("progress_front"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_text_title),
-                    value = style.island.progress.textTitle,
+                    value = style.island.progress.textTitleTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(textTitle = value),
+                                    progress = it.island.progress.copy(textTitleTemplate = value),
                                 ),
                             )
                         }
                     },
                     placeholder = stringResource(R.string.notification_island_progress_text_title_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders + progressPercentPlaceholder) {
+                            state.requestInsert("progress_title", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("progress_title"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_content),
-                    value = style.island.progress.content,
+                    value = style.island.progress.contentTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(content = value),
+                                    progress = it.island.progress.copy(contentTemplate = value),
                                 ),
                             )
                         }
                     },
                     placeholder = stringResource(R.string.notification_island_progress_content_placeholder),
+                    trailing = {
+                        PlaceholderMenuButton(placeholders + progressPercentPlaceholder) {
+                            state.requestInsert("progress_content", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("progress_content"),
+                    onInsertRequestConsumed = state::consumeInsert,
                 )
                 item { shape ->
                     CompactToggleBlock(

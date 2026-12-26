@@ -5,12 +5,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.lifecycleScope
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.ui.theme.SideGestureTheme
-import kotlinx.coroutines.launch
 
 /**
  * 待办编辑弹窗（桌面部件「+」/点行直达，不进应用页面；面板部件同一入口）。
@@ -42,10 +40,8 @@ class TodoEditDialogActivity : ComponentActivity() {
                     onDismiss = { finish() },
                     inlineHost = true,
                     onChanged = {
-                        lifecycleScope.launch {
-                            runCatching { WidgetSync.updateTodoWidgets(applicationContext) }
-                                .onFailure { LunoLog.w(TAG, "update after change failed: ${it.message}") }
-                        }
+                        runCatching { WidgetSync.updateTodoWidgets(applicationContext, awaitStart = true) }
+                            .onFailure { LunoLog.w(TAG, "update after change failed: ${it.message}") }
                     },
                 )
             }

@@ -13,10 +13,10 @@ import kotlinx.serialization.Serializable
 data class NotificationAggregationStyle(
     /** 达到多少条开始聚合；0 = 关闭。 */
     val from: Int = 3,
-    /** 摘要标题模板；空 = `{count} 条{kind}`。 */
-    val summaryTitleTemplate: String = "",
-    /** 摘要正文模板；空 = 最新一条的正文。 */
-    val summaryTextTemplate: String = "",
+    /** 摘要标题模板；空 = 不显示标题。 */
+    val summaryTitleTemplate: String = "{count} 条{kind}",
+    /** 摘要正文模板；空 = 不显示正文。 */
+    val summaryTextTemplate: String = "{latest}",
 ) {
     companion object {
         /** 聚合阈值可选档位；0 = 关。 */

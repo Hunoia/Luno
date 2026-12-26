@@ -230,6 +230,8 @@
     <string name="grid_panel_empty_hint">还没有面板。添加后，动作选「面板」即可在触点附近弹出。</string>
     <string name="grid_panel_icon">底栏图标</string>
     <string name="grid_panel_icon_hint">未设置时使用名称首字</string>
+    <string name="panel_keep_keyboard">打开时保留键盘</string>
+    <string name="panel_keep_keyboard_hint">开启后面板不接管输入法，键盘保持在后台；返回键仍由面板处理。</string>
     <string name="grid_panels">网格面板</string>
     <string name="panel_appearance">面板外观</string>
     <string name="panel_appearance_custom_hint">关闭后本面板单独调整；默认值取自全局外观。</string>

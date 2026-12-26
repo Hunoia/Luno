@@ -5,6 +5,7 @@ import hunoia.luno.config.model.notification.IslandPropertyMode
 import hunoia.luno.config.model.notification.NotificationActionPlace
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationShadeStyle
 import hunoia.luno.config.model.notification.NotificationStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,14 +19,17 @@ class IslandFormTemplatesTest {
     fun `纯信息形态关闭按钮与进度并固定为信息卡`() {
         val style = IslandFormTemplates.apply(
             IslandFormId.Info,
-            NotificationStyle(mode = NotificationMode.STANDARD, titleTemplate = "{value}"),
+            NotificationStyle(
+                mode = NotificationMode.STANDARD,
+                shade = NotificationShadeStyle(titleTemplate = "{value}"),
+            ),
         )
         assertEquals(NotificationMode.ISLAND, style.mode)
         assertEquals(IslandPropertyMode.INFO, style.island.islandProperty)
         assertEquals(IslandProgressMode.OFF, style.island.progress.mode)
         assertTrue(style.actionSlots().none { it.visible })
         // 内容字段保持不变
-        assertEquals("{value}", style.titleTemplate)
+        assertEquals("{value}", style.shade.titleTemplate)
     }
 
     @Test

@@ -49,6 +49,8 @@ class ConfigModelPartitionTest {
             "OverscrollPageSettings.kt",
             "PaletteExtraction.kt",
             "PanelDock.kt",
+            // 面板键盘行为：GridPanel / SinglePanel 两个聚合根共用的共享原语枚举。
+            "PanelKeyboardMode.kt",
             "PointerPlacement.kt",
             "PowerStatsWidgetParams.kt",
             "QuickAppLauncherSettings.kt",

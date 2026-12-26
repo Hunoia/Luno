@@ -121,22 +121,28 @@
     <string name="status_bar_icon_stereo">音箱立体声</string>
     <string name="island_layout_left_slot">左块内容</string>
     <string name="island_layout_right_slot">右块内容</string>
-    <string name="island_layout_title_source">收起主行</string>
-    <string name="island_layout_subtitle_source">收起副行</string>
-    <string name="island_layout_front_title">前置小标题</string>
-    <string name="island_layout_front_title_placeholder">如：剩余</string>
+    <string name="island_layout_left_title_source">左侧主行</string>
+    <string name="island_layout_left_subtitle_source">左侧副行</string>
+    <string name="island_layout_left_title_placeholder">如：{name}</string>
+    <string name="island_layout_left_subtitle_placeholder">留空 = 不显示副行</string>
+    <string name="island_layout_left_front_title">左侧前置小标题</string>
+    <string name="island_layout_left_front_title_placeholder">如：剩余</string>
+    <string name="island_layout_right_title_source">右侧主行</string>
+    <string name="island_layout_right_subtitle_source">右侧副行</string>
+    <string name="island_layout_right_title_placeholder">如：{count} / {target}</string>
+    <string name="island_layout_right_subtitle_placeholder">留空 = 不显示副行</string>
+    <string name="island_layout_right_front_title">右侧前置小标题</string>
+    <string name="island_layout_right_front_title_placeholder">如：状态</string>
     <string name="island_layout_highlight">高亮主文本</string>
     <string name="island_layout_slot_icon">图标</string>
     <string name="island_layout_slot_icon_text">图标+文本</string>
     <string name="island_layout_slot_text">文本</string>
     <string name="island_layout_slot_none">空</string>
-    <string name="island_card_source_capsule">胶囊摘要</string>
-    <string name="island_card_source_title">通知标题</string>
-    <string name="island_card_source_text">通知正文</string>
-    <string name="island_card_source_none">无</string>
     <string name="island_card_icon">图标位置</string>
-    <string name="island_card_title_source">展开主行</string>
-    <string name="island_card_subtitle_source">展开副行</string>
+    <string name="island_card_title_template">主行模板</string>
+    <string name="island_card_title_template_placeholder">如：{title}</string>
+    <string name="island_card_subtitle_template">副行模板</string>
+    <string name="island_card_subtitle_template_placeholder">留空 = 单行 / 如：{body}</string>
     <string name="island_card_divider">分割线</string>
     <string name="island_card_divider_hint">主行与副行之间</string>
         <string name="island_card_content_divider">副行分割线</string>
@@ -235,22 +241,16 @@
     <string name="notification_display_mode_row">呈现方式</string>
     <string name="notification_toast_seconds">提示时长</string>
     <string name="notification_toast_seconds_value">%1$d s</string>
+    <string name="notification_toast_text_template">Toast 文案模板</string>
+    <string name="notification_toast_text_placeholder">留空 = 不弹 / 如：{body}</string>
     <string name="notification_style_icon_group">图标</string>
     <string name="notification_style_icon_row">通知小图标</string>
     <string name="notification_style_icon_default">默认 Luno 图标</string>
     <string name="notification_style_icon_custom">自定义图标</string>
     <string name="notification_style_icon_reset">恢复默认图标</string>
-    <string name="notification_style_template_group">文案模板</string>
-    <string name="notification_style_template_hint">留空用调用方文案，支持 {占位}</string>
-    <string name="notification_style_template_no_placeholders">此类型暂无占位</string>
-    <string name="notification_style_template_title">标题模板</string>
-    <string name="notification_style_template_title_placeholder">留空 = 原样</string>
-    <string name="notification_style_template_text">正文模板</string>
-    <string name="notification_style_template_text_placeholder">留空 = 原样</string>
-    <string name="notification_style_template_capsule">胶囊模板</string>
-    <string name="notification_style_template_capsule_placeholder">留空 = 正文截断</string>
+    <string name="notification_style_template_capsule">胶囊 / Ticker 模板</string>
+    <string name="notification_style_template_capsule_placeholder">留空 = 不显示</string>
     <string name="notification_style_capsule_chars">胶囊长度上限</string>
-    <string name="notification_style_capsule_chars_hint">默认 8 字</string>
     <string name="notification_style_capsule_chars_default">按类型默认</string>
     <string name="notification_style_capsule_chars_none">不截断</string>
     <plurals name="notification_style_capsule_chars_value">
@@ -324,6 +324,7 @@
     <string name="island_layout_group">收起态（浮岛）版式</string>
     <string name="island_small_group">小岛与动效</string>
     <string name="island_small_title">小岛右侧文字</string>
+    <string name="island_small_text_placeholder">留空 = 不显示 / 如：{count}</string>
     <string name="island_small_icon">小岛右侧图标</string>
     <string name="island_logo_loop">图标循环播放</string>
     <string name="island_logo_autoplay">图标自动播放</string>
@@ -348,7 +349,7 @@
     <string name="notification_island_experiments_group">岛高级</string>
     <string name="notification_island_aod_title">息屏文案</string>
     <string name="notification_island_ticker">Ticker 文案</string>
-    <string name="notification_island_ticker_placeholder">空 = 胶囊摘要</string>
+    <string name="notification_island_ticker_placeholder">留空 = 不显示</string>
     <string name="notification_island_property">卡片类型</string>
     <string name="notification_island_property_auto">自动</string>
     <string name="notification_island_property_info">信息</string>
@@ -365,7 +366,7 @@
     <string name="notification_preset_layout_icon_right">右图标</string>
     <string name="notification_preset_layout_icon_none">纯文本</string>
     <string name="notification_preset_layout_single">只有主行</string>
-    <string name="notification_preset_layout_lines">%1$s / %2$s</string>
+    <string name="notification_preset_layout_custom">自定义行</string>
     <string name="notification_preset_layout_summary">%1$s · %2$s</string>
     <string name="island_preview_tip">点按预览文字可快速调整</string>
     <string name="notification_action_slot">按钮 %1$d</string>
@@ -373,7 +374,7 @@
     <string name="notification_action_visible">显示</string>
     <string name="notification_action_place">位置</string>
     <string name="notification_action_title_template">文案模板</string>
-    <string name="notification_action_title_template_placeholder">留空 = 用调用方文案</string>
+    <string name="notification_action_title_template_placeholder">如：{actionTitle}，留空 = 隐藏</string>
     <string name="notification_action_style">按钮样式</string>
     <string name="notification_action_bg_color">底色</string>
     <string name="notification_action_text_color">文字色</string>
@@ -690,6 +691,10 @@
     <string name="notification_style_kind_prompt_default">默认提示预设 · %1$s · %2$s</string>
     <string name="notification_shade_sub_text">头部小字</string>
     <string name="notification_shade_sub_text_placeholder">留空 = 不显示</string>
+    <string name="notification_shade_title_template">通知栏标题</string>
+    <string name="notification_shade_title_placeholder">留空 = 不显示标题 / 如：{title}</string>
+    <string name="notification_shade_text_template">通知栏正文</string>
+    <string name="notification_shade_text_placeholder">留空 = 不显示正文 / 如：{body}</string>
     <string name="notification_shade_colorized">通知着色</string>
     <string name="notification_shade_number">通知数量</string>
     <string name="notification_shade_number_none">不显示</string>
@@ -701,6 +706,11 @@
     <string name="notification_aggregation_placeholder_count">通知条数</string>
     <string name="notification_aggregation_placeholder_kind">通知类型</string>
     <string name="notification_aggregation_placeholder_latest">最新一条正文</string>
+    <string name="notification_token_title">通知标题</string>
+    <string name="notification_token_body">通知正文</string>
+    <string name="notification_token_capsule">通知胶囊</string>
+    <string name="notification_token_action_title">动作标题</string>
+    <string name="notification_token_percent">进度百分比</string>
     <string name="notification_aggregation_placeholder_hint">可用占位：{count} / {kind} / {latest}</string>
     <string name="notification_island_progress_placement">进度样式</string>
     <string name="notification_island_progress_placement_hint">顶部进度条或大岛 B 区的进度文本组件</string>
@@ -711,7 +721,7 @@
     <string name="notification_island_progress_front_title">进度前置文本</string>
     <string name="notification_island_progress_front_title_placeholder">如：约 12 分</string>
     <string name="notification_island_progress_text_title">进度主标题</string>
-    <string name="notification_island_progress_text_title_placeholder">留空 = {percent}%</string>
+    <string name="notification_island_progress_text_title_placeholder">如：{percent}%，留空 = 隐藏</string>
     <string name="notification_island_progress_content">进度副内容</string>
     <string name="notification_island_progress_content_placeholder">如：3/8 站</string>
     <string name="notification_island_progress_narrow_font">进度文本窄体字</string>
@@ -783,6 +793,9 @@
     <string name="notification_preview_field_capsule">胶囊</string>
     <string name="notification_preview_field_title">标题</string>
     <string name="notification_preview_field_subtitle">正文 / 副标题</string>
+    <string name="notification_preview_field_shade_title">通知栏标题</string>
+    <string name="notification_preview_field_shade_text">通知栏正文</string>
+    <string name="notification_preview_field_toast_text">Toast 文案</string>
     <string name="notification_preview_field_divider">分割线</string>
     <string name="notification_preview_field_hint">底部提示</string>
     <string name="notification_preview_field_action">按钮</string>

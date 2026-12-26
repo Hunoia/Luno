@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.material3)
     implementation(libs.glance.appwidget)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
 }

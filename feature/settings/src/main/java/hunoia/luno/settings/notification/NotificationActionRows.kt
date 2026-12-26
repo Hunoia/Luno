@@ -127,7 +127,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                 },
                 placeholder = stringResource(R.string.notification_action_title_template_placeholder),
                 trailing = {
-                    PlaceholderMenuButton(placeholders) {
+                    PlaceholderMenuButton(placeholders + actionTitlePlaceholder) {
                         onRequestInsert(slotKey, it.templateToken)
                     }
                 },
@@ -219,7 +219,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
             },
             placeholder = stringResource(R.string.notification_action_title_template_placeholder),
             trailing = {
-                PlaceholderMenuButton(placeholders) {
+                PlaceholderMenuButton(placeholders + actionTitlePlaceholder) {
                     onRequestInsert(slotKey, it.templateToken)
                 }
             },

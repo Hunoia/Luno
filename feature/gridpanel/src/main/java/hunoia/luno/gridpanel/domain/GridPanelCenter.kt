@@ -10,6 +10,9 @@ object GridPanelCenter {
 
     val actionSettings: Flow<ActionSettings> = ConfigProvider.actionSettings
 
+    /** 同步快照兜底：面板打开时解析该面板的键盘行为用。 */
+    fun latestActionSettings(): ActionSettings = ConfigProvider.latestActionSettings()
+
     suspend fun updateActionSettings(
         transform: suspend (ActionSettings) -> ActionSettings,
     ) = ConfigProvider.updateActionSettings(transform)

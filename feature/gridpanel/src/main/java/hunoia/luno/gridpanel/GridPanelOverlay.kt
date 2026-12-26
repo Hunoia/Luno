@@ -22,6 +22,7 @@ import hunoia.luno.bridge.system.gotoOverlaySettings
 import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.config.model.GridPanelGeometry
+import hunoia.luno.config.model.PanelKeyboardMode
 import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.singlePanelWidgetId
 import hunoia.luno.core.LOG_TAG
@@ -32,6 +33,7 @@ import hunoia.luno.core.runtime.PanelShownEvent
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.domain.GridPanelCenter
 import hunoia.luno.gridpanel.ui.ClipboardDragBarLayer
 import hunoia.luno.gridpanel.ui.GridPanelDragGhostLayer
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
@@ -110,6 +112,9 @@ object GridPanelOverlay : OverlayPanelHost(
      * 恢复时也不重发 Shown。只有真正关闭（closeImmediate）才收口会话。
      */
     private var yielded = false
+
+    /** 当前面板的键盘行为；每次真正切换 / 打开面板时按配置刷新。 */
+    private var keyboardMode = PanelKeyboardMode.Dismiss
 
     /** 返回键：优先让组合消费（编辑态退编辑），否则播退场动画关闭。 */
     fun dismissFromBack(): Boolean {
@@ -200,6 +205,7 @@ object GridPanelOverlay : OverlayPanelHost(
             if (yielded) restoreVisibility()
             return
         }
+        keyboardMode = keyboardModeFor(panelId)
         // 只在真正从「未显示」到「显示」时快照：窗口挂上后 windows 会被本面板挡住。
         // 选择页回显等仍处于 shown 状态的 show 保留首次快照。
         if (!shownEventPosted) {
@@ -375,12 +381,30 @@ object GridPanelOverlay : OverlayPanelHost(
         setCompositionActive(true)
         // hide() 让位时清掉了部件点击拉起监听，恢复可见必须重新挂回。
         PanelAppWidgetHostView.setLaunchCloseListener { closeForLaunch() }
-        if (lp.alpha == 1f && lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE == 0) {
+        val targetFlags = (
+            lp.flags and
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            )
+            .withKeyboardMode()
+        if (lp.alpha == 1f && targetFlags == lp.flags) {
             current.requestFocus()
             return
         }
-        lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv() and
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        val wasHidden = lp.alpha != 1f ||
+            (
+                lp.flags and (
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    )
+                ) != 0
+        lp.flags = targetFlags
+        if (!wasHidden) {
+            // 只是键盘行为切换：不需要重播淡入。
+            wm.safeUpdateViewLayout(current, lp)
+            current.requestFocus()
+            return
+        }
         lp.alpha = 1f
         wm.safeUpdateViewLayout(current, lp)
         // 让位期间的淡出可能还在飞（同 instance 动画先取消），从 0 淡回到场。
@@ -392,6 +416,26 @@ object GridPanelOverlay : OverlayPanelHost(
             .setInterpolator(DecelerateInterpolator())
             .start()
         current.requestFocus()
+    }
+
+    override fun layoutParamsFor(): WindowManager.LayoutParams = super.layoutParamsFor().apply { flags = flags.withKeyboardMode() }
+
+    private fun keyboardModeFor(panelId: String): PanelKeyboardMode {
+        val settings = runCatching { GridPanelCenter.latestActionSettings() }.getOrNull()
+            ?: return PanelKeyboardMode.Dismiss
+        val widgetId = singlePanelWidgetId(panelId)
+        return if (widgetId != null) {
+            SinglePanelCatalog.resolve(settings, widgetId).keyboardMode
+        } else {
+            settings.actionGridPanels.panelById(panelId)?.keyboardMode ?: PanelKeyboardMode.Dismiss
+        }
+    }
+
+    /** 保留键盘：面板仍可获焦（BACK 归面板），但不成为 IME 目标，键盘留在下层。 */
+    private fun Int.withKeyboardMode(): Int = if (keyboardMode == PanelKeyboardMode.Keep) {
+        this or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+    } else {
+        this and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM.inv()
     }
 
     private fun isKeyguardLocked(): Boolean = runCatching {

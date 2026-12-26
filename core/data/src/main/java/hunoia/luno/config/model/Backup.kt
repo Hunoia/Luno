@@ -28,7 +28,13 @@ import kotlinx.serialization.Serializable
 object BackupVersions {
     const val FORMAT = 3
     const val GESTURE = 1
-    const val TUNE = 1
+
+    /**
+     * 3：通知预设删除全局标题/正文/胶囊模板，改为各呈现面独立模板 + 占位；
+     * 2：收起态浮岛版式改为左右各自独立的 `IslandLayoutSide`。
+     * 旧字段语义整体漂移，旧版本读到新备份会解析失败；只读不写兼容。
+     */
+    const val TUNE = 3
 
     /**
      * 3：`linkDispatch` 与 `floatBall.clipboardBall.rules` 两张规则表并入 `recognition`。

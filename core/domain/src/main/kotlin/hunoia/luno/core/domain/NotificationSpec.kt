@@ -9,7 +9,8 @@ import hunoia.luno.config.model.notification.NotificationStyle
  * 语义分工（architecture §通知链路）：
  * - 调用方：通知 id、标题正文、占位表、动作语义（`NotificationActionTarget`）、点击 Intent、
  *   常驻语义、强调色、进度；按钮呈现与分发归门面。
- * - 门面：按 [kind] 的预设引用解析样式，套模板、截断胶囊，从通道注册表建通道，
+ * - 门面：按 [kind] 的预设引用解析样式，按各呈现面自己的文案模板渲染（内置直给内容
+ *   token `{title}` / `{body}` / `{capsule}` + 调用方占位），截断胶囊，从通道注册表建通道，
  *   执行 岛 → 实时 → 标准 回退链、选小图标、聚合摘要。
  *
  * 通道 id / 名称 / 默认重要级统一归 `:capability:notify` 的注册表，调用方不再传
@@ -92,8 +93,8 @@ data class NotificationChannelSpec(
 /**
  * 通知文案：直给值 + 占位表。
  *
- * 设置为空的模板字段用这里的直给值；模板非空时按 [placeholders] 渲染后覆盖。胶囊为空
- * 时回退正文截断，与识别通知的既有语义一致。
+ * 各呈现面模板通过内置 token `{title}` / `{body}` / `{capsule}` 引用这里的内容；模板为空或
+ * 渲染为空时不显示，不回落直给文案。`capsule` 严格取 `capsuleText`（不回退正文）。
  */
 data class NotificationContent(
     val title: String,

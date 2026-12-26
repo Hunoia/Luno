@@ -86,9 +86,11 @@ fun NotificationPresetEditorScreen(
         if (rulesUsingPreset.isNotEmpty()) setOf(NotificationKind.RECOGNITION) else emptySet()
     val channelKinds = referencedKinds.sortedBy { it.ordinal }
     val placeholderKinds = referencedKinds.ifEmpty { NotificationKind.entries.toSet() }
-    val placeholders = placeholderKinds
-        .flatMap(::notificationPlaceholders)
-        .distinctBy { it.token }
+    val placeholders = withBuiltInPlaceholders(
+        placeholderKinds
+            .flatMap(::notificationPlaceholders)
+            .distinctBy { it.token },
+    )
     val copyName = stringResource(R.string.notification_preset_copy_name, draft.name)
     val menuState = rememberLunoMenuState()
     val editGuard = rememberEditPageGuard(
@@ -327,14 +329,14 @@ fun NotificationPresetEditorScreen(
             NotificationPresetSections.visible(style, channelKinds, state.formId).forEach { spec ->
                 when (spec.id) {
                     NotificationPresetSectionId.Name -> presetNameSection(state, usage)
-                    NotificationPresetSectionId.Mode -> presetModeSection(state)
+                    NotificationPresetSectionId.Mode -> presetModeSection(state, placeholders)
                     NotificationPresetSectionId.Icon -> presetIconSection(state)
                     NotificationPresetSectionId.Behavior -> presetBehaviorSection(state, placeholders)
                     NotificationPresetSectionId.Live -> presetLiveSection(state, placeholders)
                     NotificationPresetSectionId.Aggregation -> presetAggregationSection(state)
                     NotificationPresetSectionId.IslandBasic -> presetIslandBasicSection(state)
-                    NotificationPresetSectionId.IslandLayout -> presetIslandLayoutSection(state)
-                    NotificationPresetSectionId.IslandSmall -> presetIslandSmallSection(state)
+                    NotificationPresetSectionId.IslandLayout -> presetIslandLayoutSection(state, placeholders)
+                    NotificationPresetSectionId.IslandSmall -> presetIslandSmallSection(state, placeholders)
                     NotificationPresetSectionId.IslandColor -> presetIslandColorSection(state)
                     NotificationPresetSectionId.IslandExperiments -> presetIslandExperimentsSection(state, placeholders)
                 }

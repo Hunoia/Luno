@@ -28,4 +28,14 @@ class SinglePanelTest {
         assertEquals(2, settings.panels.size)
         assertEquals(0.8f, settings.panelByWidgetId(SinglePanelIds.CLIPBOARD)?.appearance?.cardAlpha)
     }
+
+    @Test
+    fun `keyboard mode defaults to dismiss and persists per panel`() {
+        val default = SinglePanel(widgetId = SinglePanelIds.CLIPBOARD)
+        assertEquals(PanelKeyboardMode.Dismiss, default.keyboardMode)
+
+        val keep = default.copy(keyboardMode = PanelKeyboardMode.Keep)
+        val settings = SinglePanelSettings().withPanel(keep)
+        assertEquals(PanelKeyboardMode.Keep, settings.panelByWidgetId(SinglePanelIds.CLIPBOARD)?.keyboardMode)
+    }
 }

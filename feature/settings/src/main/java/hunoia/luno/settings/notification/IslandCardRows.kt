@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.menu.PlaceholderMenuButton
@@ -41,30 +40,32 @@ internal fun LunoGroupScope.islandCardRows(
             },
         )
     }
-    item { shape ->
-        CompactChoiceBlock(
-            title = mark(IslandPreviewField.Title) + stringResource(R.string.island_card_title_source),
-            options = IslandCard.TITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
-            selectedIndex = IslandCard.TITLE_SOURCE_OPTIONS.indexOf(card.titleSource).coerceAtLeast(0),
-            shape = shape,
-            onSelect = { index ->
-                if (enabled) onCardChange(card.copy(titleSource = IslandCard.TITLE_SOURCE_OPTIONS[index]))
-            },
-        )
-    }
-    item { shape ->
-        CompactChoiceBlock(
-            title = mark(IslandPreviewField.Subtitle) + stringResource(R.string.island_card_subtitle_source),
-            options = IslandCard.SUBTITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
-            selectedIndex = IslandCard.SUBTITLE_SOURCE_OPTIONS.indexOf(card.subtitleSource).coerceAtLeast(0),
-            shape = shape,
-            onSelect = { index ->
-                if (enabled) {
-                    onCardChange(card.copy(subtitleSource = IslandCard.SUBTITLE_SOURCE_OPTIONS[index]))
-                }
-            },
-        )
-    }
+    inputRow(
+        label = mark(IslandPreviewField.Title) + stringResource(R.string.island_card_title_template),
+        value = card.titleTemplate,
+        onValueChange = { if (enabled) onCardChange(card.copy(titleTemplate = it)) },
+        placeholder = stringResource(R.string.island_card_title_template_placeholder),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_title", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_title" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
+    )
+    inputRow(
+        label = mark(IslandPreviewField.Subtitle) + stringResource(R.string.island_card_subtitle_template),
+        value = card.subtitleTemplate,
+        onValueChange = { if (enabled) onCardChange(card.copy(subtitleTemplate = it)) },
+        placeholder = stringResource(R.string.island_card_subtitle_template_placeholder),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_subtitle", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_subtitle" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
+    )
     switchRow(
         title = stringResource(R.string.island_card_divider),
         subtitle = mark(IslandPreviewField.Divider) + stringResource(R.string.island_card_divider_hint),
@@ -102,31 +103,59 @@ internal fun LunoGroupScope.islandCardRows(
     )
     inputRow(
         label = stringResource(R.string.island_card_hint),
-        value = card.hint,
-        onValueChange = { onCardChange(card.copy(hint = it)) },
+        value = card.hintTemplate,
+        onValueChange = { onCardChange(card.copy(hintTemplate = it)) },
         placeholder = stringResource(R.string.island_card_hint_placeholder),
         subtitle = mark(IslandPreviewField.Hint) + stringResource(R.string.island_card_hint_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_hint", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_hint" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
     )
     inputRow(
         label = stringResource(R.string.island_card_hint_subtitle),
-        value = card.hintSubtitle,
-        onValueChange = { onCardChange(card.copy(hintSubtitle = it)) },
+        value = card.hintSubtitleTemplate,
+        onValueChange = { onCardChange(card.copy(hintSubtitleTemplate = it)) },
         placeholder = stringResource(R.string.island_card_hint_subtitle_placeholder),
         subtitle = stringResource(R.string.island_card_hint_subtitle_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_hint_subtitle", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_hint_subtitle" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
     )
     inputRow(
         label = stringResource(R.string.island_card_hint_content),
-        value = card.hintContent,
-        onValueChange = { onCardChange(card.copy(hintContent = it)) },
+        value = card.hintContentTemplate,
+        onValueChange = { onCardChange(card.copy(hintContentTemplate = it)) },
         placeholder = stringResource(R.string.island_card_hint_content_placeholder),
         subtitle = stringResource(R.string.island_card_hint_content_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_hint_content", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_hint_content" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
     )
     inputRow(
         label = stringResource(R.string.island_card_hint_sub_content),
-        value = card.hintSubContent,
-        onValueChange = { onCardChange(card.copy(hintSubContent = it)) },
+        value = card.hintSubContentTemplate,
+        onValueChange = { onCardChange(card.copy(hintSubContentTemplate = it)) },
         placeholder = stringResource(R.string.island_card_hint_sub_content_placeholder),
         subtitle = stringResource(R.string.island_card_hint_sub_content_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_hint_sub_content", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_hint_sub_content" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
     )
     colorRow(
         title = stringResource(R.string.island_card_hint_bg_color),
@@ -183,12 +212,4 @@ private fun iconLabel(icon: IslandCardIcon): String = when (icon) {
     IslandCardIcon.LEFT -> stringResource(R.string.island_card_icon_left)
     IslandCardIcon.RIGHT -> stringResource(R.string.island_card_icon_right)
     IslandCardIcon.NONE -> stringResource(R.string.island_card_icon_none)
-}
-
-@Composable
-private fun sourceLabel(source: IslandTextSource): String = when (source) {
-    IslandTextSource.CAPSULE -> stringResource(R.string.island_card_source_capsule)
-    IslandTextSource.TITLE -> stringResource(R.string.island_card_source_title)
-    IslandTextSource.TEXT -> stringResource(R.string.island_card_source_text)
-    IslandTextSource.NONE -> stringResource(R.string.island_card_source_none)
 }

@@ -104,9 +104,12 @@ class NotificationDisplaySettingsTest {
     @Test
     fun `有文案模板时规则页需要提示覆盖`() {
         assertFalse(NotificationStyle().hasContentTemplates)
-        assertTrue(NotificationStyle(titleTemplate = "提醒").hasContentTemplates)
-        assertTrue(NotificationStyle(textTemplate = "{value}").hasContentTemplates)
-        assertTrue(NotificationStyle(capsuleTemplate = "{name}").hasContentTemplates)
+        assertTrue(NotificationStyle(shade = NotificationShadeStyle(titleTemplate = "提醒")).hasContentTemplates)
+        assertTrue(
+            NotificationStyle(
+                island = NotificationIslandStyle(card = IslandCard(titleTemplate = "{value}")),
+            ).hasContentTemplates,
+        )
     }
 
     @Test
@@ -254,17 +257,24 @@ class NotificationDisplaySettingsTest {
     fun `岛卡片与进度默认等于现状`() {
         val island = NotificationStyle().island
         assertEquals(IslandLayout.DEFAULT, island.layout)
-        assertEquals(IslandLayoutSlot.ICON, island.layout.left)
-        assertEquals(IslandLayoutSlot.TEXT, island.layout.right)
-        assertEquals(IslandTextSource.CAPSULE, island.layout.titleSource)
-        assertEquals(IslandTextSource.NONE, island.layout.subtitleSource)
+        assertEquals(IslandLayoutSlot.ICON, island.layout.left.slot)
+        assertEquals(IslandLayoutSlot.TEXT, island.layout.right.slot)
+        assertEquals("{title}", island.layout.left.titleTemplate)
+        assertEquals("{capsule}", island.layout.right.titleTemplate)
+        assertEquals("", island.layout.right.subtitleTemplate)
+        assertEquals("", island.layout.left.frontTitleTemplate)
+        assertEquals("", island.layout.right.frontTitleTemplate)
         assertEquals(IslandCard.DEFAULT, island.card)
         assertEquals(IslandCardIcon.LEFT, island.card.icon)
-        assertEquals(IslandTextSource.TITLE, island.card.titleSource)
-        assertEquals(IslandTextSource.TEXT, island.card.subtitleSource)
+        assertEquals("{title}", island.card.titleTemplate)
+        assertEquals("{body}", island.card.subtitleTemplate)
         assertEquals(false, island.card.divider)
-        assertEquals("", island.card.hint)
+        assertEquals("", island.card.hintTemplate)
         assertEquals(IslandProgressMode.FOLLOW, island.progress.mode)
+        assertEquals("{percent}%", island.progress.textTitleTemplate)
+        assertEquals("{title}", NotificationStyle().shade.titleTemplate)
+        assertEquals("{body}", NotificationStyle().shade.textTemplate)
+        assertEquals("{body}", NotificationStyle().toastTextTemplate)
     }
 
     @Test
@@ -277,9 +287,14 @@ class NotificationDisplaySettingsTest {
                     NotificationStyle(
                         island = NotificationIslandStyle(
                             layout = IslandLayout(
-                                left = IslandLayoutSlot.ICON_TEXT,
-                                right = IslandLayoutSlot.NONE,
-                                subtitleSource = IslandTextSource.TEXT,
+                                left = IslandLayoutSide(
+                                    slot = IslandLayoutSlot.ICON_TEXT,
+                                    titleTemplate = "{name}",
+                                ),
+                                right = IslandLayoutSide(
+                                    slot = IslandLayoutSlot.NONE,
+                                    subtitleTemplate = "{body}",
+                                ),
                             ),
                             card = IslandCard(icon = IslandCardIcon.RIGHT),
                         ),
@@ -288,9 +303,10 @@ class NotificationDisplaySettingsTest {
             ),
         )
         val island = settings.styleFor(NotificationKind.REMINDER).island
-        assertEquals(IslandLayoutSlot.ICON_TEXT, island.layout.left)
-        assertEquals(IslandLayoutSlot.NONE, island.layout.right)
-        assertEquals(IslandTextSource.TEXT, island.layout.subtitleSource)
+        assertEquals(IslandLayoutSlot.ICON_TEXT, island.layout.left.slot)
+        assertEquals("{name}", island.layout.left.titleTemplate)
+        assertEquals(IslandLayoutSlot.NONE, island.layout.right.slot)
+        assertEquals("{body}", island.layout.right.subtitleTemplate)
         assertEquals(IslandCardIcon.RIGHT, island.card.icon)
     }
 
@@ -303,7 +319,7 @@ class NotificationDisplaySettingsTest {
                     "默认",
                     NotificationStyle(
                         island = NotificationIslandStyle(
-                            card = IslandCard(icon = IslandCardIcon.RIGHT, hint = "点击结束"),
+                            card = IslandCard(icon = IslandCardIcon.RIGHT, hintTemplate = "点击结束"),
                             progress = IslandProgressStyle(mode = IslandProgressMode.FIXED, fixedPercent = 75),
                         ),
                     ),
@@ -312,7 +328,7 @@ class NotificationDisplaySettingsTest {
         )
         val island = settings.styleFor(NotificationKind.REMINDER).island
         assertEquals(IslandCardIcon.RIGHT, island.card.icon)
-        assertEquals("点击结束", island.card.hint)
+        assertEquals("点击结束", island.card.hintTemplate)
         assertEquals(IslandProgressMode.FIXED, island.progress.mode)
         assertEquals(75, island.progress.fixedPercent)
     }
@@ -329,10 +345,10 @@ class NotificationDisplaySettingsTest {
             NotificationStyle.PROGRESS_DISMISS_SECONDS_OPTIONS
                 .contains(NotificationStyle.DEFAULT_PROGRESS_DISMISS_SECONDS),
         )
-        assertTrue(IslandLayout.LEFT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.left))
-        assertTrue(IslandLayout.RIGHT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.right))
-        assertTrue(IslandLayout.TITLE_SOURCE_OPTIONS.contains(IslandLayout.DEFAULT.titleSource))
-        assertTrue(IslandLayout.SUBTITLE_SOURCE_OPTIONS.contains(IslandLayout.DEFAULT.subtitleSource))
+        assertTrue(IslandLayout.LEFT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.left.slot))
+        assertTrue(IslandLayout.RIGHT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.right.slot))
+        assertEquals("{title}", IslandLayout.DEFAULT.left.titleTemplate)
+        assertEquals("{capsule}", IslandLayout.DEFAULT.right.titleTemplate)
         assertTrue(IslandLogoAnim.FRAMES_OPTIONS.contains(IslandLogoAnim().frames))
         assertTrue(NotificationIslandStyle.ISLAND_PRIORITY_OPTIONS.contains(NotificationIslandStyle.DEFAULT_ISLAND_PRIORITY))
         assertTrue(NotificationShadeStyle.NUMBER_OPTIONS.contains(NotificationShadeStyle().number))

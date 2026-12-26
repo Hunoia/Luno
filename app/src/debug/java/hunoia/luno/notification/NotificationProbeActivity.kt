@@ -27,7 +27,6 @@ import hunoia.luno.capability.notify.DefaultNotificationPresenter
 import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationChannelImportance
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
@@ -75,8 +74,6 @@ private val PROBE_EXPAND_SECONDS = listOf(3, 5, 10)
 private val PROBE_TIMEOUT_SECONDS = listOf(0, 300, 1800, 3600)
 private val PROBE_DISCONNECT_MS = listOf(100, 150, 200, 300)
 private val PROBE_CARD_ICONS = IslandCard.ICON_OPTIONS
-private val PROBE_TITLE_SOURCES = IslandCard.TITLE_SOURCE_OPTIONS
-private val PROBE_SUBTITLE_SOURCES = IslandCard.SUBTITLE_SOURCE_OPTIONS
 
 private data class ProbeColor(val label: String, val argb: Int?)
 
@@ -112,16 +109,9 @@ private fun iconLabel(icon: IslandCardIcon): String = when (icon) {
     IslandCardIcon.NONE -> "无（纯文本）"
 }
 
-private fun sourceLabel(source: IslandTextSource): String = when (source) {
-    IslandTextSource.CAPSULE -> "胶囊摘要"
-    IslandTextSource.TITLE -> "通知标题"
-    IslandTextSource.TEXT -> "通知正文"
-    IslandTextSource.NONE -> "无"
-}
-
-private fun cardLabel(card: IslandCard): String = "${iconLabel(card.icon)} · ${sourceLabel(card.titleSource)} / ${sourceLabel(card.subtitleSource)}" +
+private fun cardLabel(card: IslandCard): String = "${iconLabel(card.icon)} · ${card.titleTemplate.ifBlank { "无主行" }} / ${card.subtitleTemplate.ifBlank { "无副行" }}" +
     (if (card.divider) " · 分割线" else "") +
-    (if (card.hint.isNotBlank()) " · 提示" else "")
+    (if (card.hintTemplate.isNotBlank()) " · 提示" else "")
 
 @Composable
 private fun NotificationProbeScreen(onBack: () -> Unit) {
@@ -303,17 +293,17 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
                     selectedIndex = PROBE_CARD_ICONS.indexOf(card.icon).coerceAtLeast(0),
                     onSelect = { card = card.copy(icon = PROBE_CARD_ICONS[it]) },
                 )
-                dropdownRow(
-                    title = "主行来源",
-                    options = PROBE_TITLE_SOURCES.map(::sourceLabel),
-                    selectedIndex = PROBE_TITLE_SOURCES.indexOf(card.titleSource).coerceAtLeast(0),
-                    onSelect = { card = card.copy(titleSource = PROBE_TITLE_SOURCES[it]) },
+                inputRow(
+                    label = "主行模板",
+                    value = card.titleTemplate,
+                    onValueChange = { card = card.copy(titleTemplate = it) },
+                    placeholder = "如：{title}",
                 )
-                dropdownRow(
-                    title = "副行来源",
-                    options = PROBE_SUBTITLE_SOURCES.map(::sourceLabel),
-                    selectedIndex = PROBE_SUBTITLE_SOURCES.indexOf(card.subtitleSource).coerceAtLeast(0),
-                    onSelect = { card = card.copy(subtitleSource = PROBE_SUBTITLE_SOURCES[it]) },
+                inputRow(
+                    label = "副行模板",
+                    value = card.subtitleTemplate,
+                    onValueChange = { card = card.copy(subtitleTemplate = it) },
+                    placeholder = "如：{body}",
                 )
                 switchRow(
                     title = "分割线",
@@ -322,8 +312,8 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
                 )
                 inputRow(
                     label = "底部提示",
-                    value = card.hint,
-                    onValueChange = { card = card.copy(hint = it) },
+                    value = card.hintTemplate,
+                    onValueChange = { card = card.copy(hintTemplate = it) },
                     placeholder = "如：点击结束",
                 )
                 switchRow(

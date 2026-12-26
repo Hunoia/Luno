@@ -1,15 +1,18 @@
 package hunoia.luno.settings.notification
 
 import hunoia.luno.config.model.notification.IslandCard
+import hunoia.luno.config.model.notification.IslandLayout
+import hunoia.luno.config.model.notification.IslandLayoutSide
+import hunoia.luno.config.model.notification.IslandLayoutSlot
 import hunoia.luno.config.model.notification.IslandProgressMode
 import hunoia.luno.config.model.notification.IslandPropertyMode
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationActionPlace
 import hunoia.luno.config.model.notification.NotificationActionSlot
 import hunoia.luno.config.model.notification.NotificationActionSource
 import hunoia.luno.config.model.notification.NotificationActionStyle
 import hunoia.luno.config.model.notification.NotificationIslandStyle
 import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationShadeStyle
 import hunoia.luno.config.model.notification.NotificationStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -24,10 +27,10 @@ class NotificationPreviewModelTest {
     fun `预览使用试发参数渲染模板并隐藏未知占位`() {
         val style = NotificationStyle(
             mode = NotificationMode.ISLAND,
-            titleTemplate = "{value} {missing}",
-            capsuleTemplate = "{rule}",
+            shade = NotificationShadeStyle(titleTemplate = "{value} {missing}"),
             island = NotificationIslandStyle(
-                card = IslandCard(titleSource = IslandTextSource.TITLE, subtitleSource = IslandTextSource.TEXT),
+                tickerTemplate = "{rule}",
+                card = IslandCard(titleTemplate = "{value}", subtitleTemplate = "{body}"),
             ),
         )
         val payload = NotificationTestPayload(
@@ -38,7 +41,7 @@ class NotificationPreviewModelTest {
         )
         val model = NotificationPreviewModelFactory.build(style, payload)
         assertEquals("A-1234", model.title)
-        assertEquals("取餐码", model.capsule)
+        assertEquals("取餐码", model.ticker)
         assertEquals("A-1234", model.cardTitle)
         assertEquals("原始正文", model.cardSubtitle)
     }
@@ -49,7 +52,7 @@ class NotificationPreviewModelTest {
             mode = NotificationMode.ISLAND,
             island = NotificationIslandStyle(
                 islandProperty = IslandPropertyMode.ACTION,
-                card = IslandCard(hint = "点击结束"),
+                card = IslandCard(hintTemplate = "点击结束"),
             ),
             actions = NotificationActionStyle(
                 slots = listOf(
@@ -86,7 +89,7 @@ class NotificationPreviewModelTest {
             mode = NotificationMode.ISLAND,
             island = NotificationIslandStyle(
                 islandProperty = IslandPropertyMode.ACTION,
-                card = IslandCard(hint = "点击结束", hintContent = "已完成"),
+                card = IslandCard(hintTemplate = "点击结束", hintContentTemplate = "已完成"),
             ),
             actions = NotificationActionStyle(
                 slots = listOf(
@@ -146,5 +149,37 @@ class NotificationPreviewModelTest {
             payload,
         )
         assertNull(off.progressPercent)
+    }
+
+    @Test
+    fun `收起态预览左右各自按来源取文案`() {
+        val style = NotificationStyle(
+            mode = NotificationMode.ISLAND,
+            island = NotificationIslandStyle(
+                layout = IslandLayout(
+                    left = IslandLayoutSide(
+                        slot = IslandLayoutSlot.ICON_TEXT,
+                        titleTemplate = "{title}",
+                        subtitleTemplate = "{body}",
+                        frontTitleTemplate = "左",
+                    ),
+                    right = IslandLayoutSide(
+                        slot = IslandLayoutSlot.TEXT,
+                        titleTemplate = "{capsule}",
+                    ),
+                ),
+            ),
+        )
+        val payload = NotificationTestPayload(
+            title = "通知标题",
+            text = "通知正文",
+            capsule = "胶囊摘要",
+        )
+        val model = NotificationPreviewModelFactory.build(style, payload)
+        assertEquals("左", model.collapsedLeft.frontTitle)
+        assertEquals("通知标题", model.collapsedLeft.title)
+        assertEquals("通知正文", model.collapsedLeft.subtitle)
+        assertEquals("胶囊摘要", model.collapsedRight.title)
+        assertEquals("", model.collapsedRight.subtitle)
     }
 }

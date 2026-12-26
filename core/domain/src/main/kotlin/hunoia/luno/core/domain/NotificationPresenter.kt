@@ -136,7 +136,7 @@ data class IslandNotificationSpec(
     val actions: List<NotificationActionSpec> = emptyList(),
     /**
      * 底部提示行（`hintInfo`）：不占 `textButton` 整行，可带标签动作与多段文本。
-     * null = 纯文本提示（[IslandCard.hint]，没有时整行省略）。
+     * null = 纯文本提示（[IslandCard.hintTemplate]，没有时整行省略）。
      */
     val hint: IslandHint? = null,
     /** 通知栏外观（分类 / 可见性 / 时间戳 / 颜色 / 大图标 / 分组 / 静默）。 */

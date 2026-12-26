@@ -14,6 +14,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Keep
 data class NotificationShadeStyle(
+    /** 通知栏标题模板；空 = 不显示标题。 */
+    val titleTemplate: String = "{title}",
+    /** 通知栏正文模板；空 = 不显示正文。 */
+    val textTemplate: String = "{body}",
     /** 用预设 / 调用方图标作为大图标。 */
     val largeIcon: Boolean = false,
     /** 通知栏强调色（`setColor`）；null = 不染。 */
@@ -70,8 +74,8 @@ data class NotificationLiveStyle(
     /** 倒计时到超时（仅在 `chronometer=true` 且设置了超时时生效）。 */
     val countDown: Boolean = false,
     /**
-     * 状态栏 / 灵动胶囊的短文案（`android.shortCriticalText`）模板；空 = 用胶囊文案。
-     * 占位与标题 / 正文同表。
+     * 状态栏 / 灵动胶囊的短文案（`android.shortCriticalText`）模板；空 = 不写。
+     * 占位与标题 / 正文同表（内置 `{title}` / `{body}` / `{capsule}`）。
      */
-    val shortCriticalTextTemplate: String = "",
+    val shortCriticalTextTemplate: String = "{capsule}",
 )

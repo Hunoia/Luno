@@ -92,7 +92,7 @@ private const val PendingMaxLines = 2
  * 注意它只管「拖够距离」这一条结算路径：`AnchoredDraggable` 的 fling 是另一条，
  * 松手速度够快时不看距离直接结算，这部分调不了。
  */
-private const val SwipeThresholdFraction = 0.65f
+internal const val TodoSwipeThresholdFraction = 0.65f
 
 @Composable
 fun TodoCard(
@@ -153,7 +153,7 @@ private fun SwipeableTodoCard(
     val state = rememberSwipeToDismissBoxState(
         // 阈值只调这里：SwipeToDismissBox 的 positionalThreshold 是双向共用一个比例，
         // 完成 / 删除没法分开设。50% 时纵向滚动的斜向抖动就够，取 65% 收紧行程。
-        positionalThreshold = { total -> total * SwipeThresholdFraction },
+        positionalThreshold = { total -> total * TodoSwipeThresholdFraction },
     )
     // SwipeToDismissBoxState 走 rememberSaveable：撤销删除后同一条按同一个 key 回来，
     // 恢复出来的状态是「已滑走」，onDismiss 会立刻再结算一次 → 删 → 撤销 → 再删的死循环。
@@ -218,7 +218,7 @@ private fun SwipeableTodoCard(
  * 但它作为「拖动行程比例」在非静止态是准确的，这里只拿它做淡入 / 放大。
  */
 @Composable
-private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
+internal fun SwipeBackdrop(state: SwipeToDismissBoxState) {
     val scheme = MaterialTheme.colorScheme
     val direction = state.dismissDirection
 

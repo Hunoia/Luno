@@ -45,7 +45,10 @@ internal inline fun LunoPageListScope.presetNameSection(
 }
 
 @Composable
-internal inline fun LunoPageListScope.presetModeSection(state: NotificationPresetEditorState) {
+internal inline fun LunoPageListScope.presetModeSection(
+    state: NotificationPresetEditorState,
+    placeholders: List<NotificationPlaceholder>,
+) {
     val style = state.style
     section(title = stringResource(R.string.notification_display_mode_group)) {
         item { shape ->
@@ -81,6 +84,23 @@ internal inline fun LunoPageListScope.presetModeSection(state: NotificationPrese
                     },
                 )
             }
+            item { shape ->
+                LunoCardInput(
+                    value = style.toastTextTemplate,
+                    onValueChange = { value -> state.write { it.copy(toastTextTemplate = value) } },
+                    label = stringResource(R.string.notification_toast_text_template),
+                    placeholder = stringResource(R.string.notification_toast_text_placeholder),
+                    singleLine = true,
+                    shape = shape,
+                    trailing = {
+                        PlaceholderMenuButton(placeholders) {
+                            state.requestInsert("toast_text", it.templateToken)
+                        }
+                    },
+                    insertRequest = state.insertRequest("toast_text"),
+                    onInsertRequestConsumed = state::consumeInsert,
+                )
+            }
         }
     }
 }
@@ -111,104 +131,6 @@ internal inline fun LunoPageListScope.presetIconSection(state: NotificationPrese
                 title = stringResource(R.string.notification_style_icon_reset),
                 icon = LunoIcons.Refresh,
                 onClick = { state.resetPresetIcon() },
-            )
-        }
-    }
-}
-
-@Composable
-internal inline fun LunoPageListScope.presetTemplateSection(
-    state: NotificationPresetEditorState,
-    placeholders: List<NotificationPlaceholder>,
-) {
-    val style = state.style
-    section(
-        title = stringResource(R.string.notification_style_template_group),
-        subtitle = stringResource(R.string.notification_style_template_hint),
-    ) {
-        val titleMark = if (state.previewField == IslandPreviewField.Title) "▶ " else ""
-        val textMark = if (state.previewField == IslandPreviewField.Subtitle) "▶ " else ""
-        val capsuleMark = if (state.previewField == IslandPreviewField.Capsule) "▶ " else ""
-        val noPlaceholdersNote = if (placeholders.isEmpty()) {
-            stringResource(R.string.notification_style_template_no_placeholders)
-        } else {
-            ""
-        }
-        item { shape ->
-            LunoCardInput(
-                value = style.titleTemplate,
-                onValueChange = { value -> state.write { it.copy(titleTemplate = value) } },
-                label = stringResource(R.string.notification_style_template_title),
-                placeholder = stringResource(R.string.notification_style_template_title_placeholder),
-                supportingText = titleMark + noPlaceholdersNote,
-                singleLine = true,
-                shape = shape,
-                trailing = {
-                    PlaceholderMenuButton(placeholders) {
-                        state.requestInsert("title", it.templateToken)
-                    }
-                },
-                insertRequest = state.insertRequest("title"),
-                onInsertRequestConsumed = state::consumeInsert,
-            )
-        }
-        item { shape ->
-            LunoCardInput(
-                value = style.textTemplate,
-                onValueChange = { value -> state.write { it.copy(textTemplate = value) } },
-                label = stringResource(R.string.notification_style_template_text),
-                placeholder = stringResource(R.string.notification_style_template_text_placeholder),
-                supportingText = textMark + noPlaceholdersNote,
-                singleLine = false,
-                minLines = 2,
-                shape = shape,
-                trailing = {
-                    PlaceholderMenuButton(placeholders) {
-                        state.requestInsert("text", it.templateToken)
-                    }
-                },
-                insertRequest = state.insertRequest("text"),
-                onInsertRequestConsumed = state::consumeInsert,
-            )
-        }
-        if (style.usesCapsule) {
-            item { shape ->
-                LunoCardInput(
-                    value = style.capsuleTemplate,
-                    onValueChange = { value -> state.write { it.copy(capsuleTemplate = value) } },
-                    label = stringResource(R.string.notification_style_template_capsule),
-                    placeholder = stringResource(R.string.notification_style_template_capsule_placeholder),
-                    supportingText = capsuleMark + noPlaceholdersNote,
-                    singleLine = true,
-                    shape = shape,
-                    trailing = {
-                        PlaceholderMenuButton(placeholders) {
-                            state.requestInsert("capsule", it.templateToken)
-                        }
-                    },
-                    insertRequest = state.insertRequest("capsule"),
-                    onInsertRequestConsumed = state::consumeInsert,
-                )
-            }
-            dropdownRow(
-                title = stringResource(R.string.notification_style_capsule_chars),
-                subtitle = stringResource(R.string.notification_style_capsule_chars_hint),
-                options = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS.map { chars ->
-                    when {
-                        chars == null -> stringResource(R.string.notification_style_capsule_chars_default)
-                        chars <= 0 -> stringResource(R.string.notification_style_capsule_chars_none)
-                        else -> pluralStringResource(R.plurals.notification_style_capsule_chars_value, chars, chars)
-                    }
-                },
-                selectedIndex = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS
-                    .indexOf(style.capsuleMaxChars).coerceAtLeast(0),
-                onSelect = { index ->
-                    state.write {
-                        it.copy(
-                            capsuleMaxChars = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS[index],
-                        )
-                    }
-                },
             )
         }
     }
@@ -303,6 +225,45 @@ internal inline fun LunoPageListScope.presetBehaviorSection(
                 title = stringResource(R.string.notification_shade_color_reset),
                 icon = LunoIcons.Refresh,
                 onClick = { state.write { it.copy(shade = it.shade.copy(color = null)) } },
+            )
+        }
+        item { shape ->
+            LunoCardInput(
+                value = style.shade.titleTemplate,
+                onValueChange = { value ->
+                    state.write { it.copy(shade = it.shade.copy(titleTemplate = value)) }
+                },
+                label = stringResource(R.string.notification_shade_title_template),
+                placeholder = stringResource(R.string.notification_shade_title_placeholder),
+                singleLine = true,
+                shape = shape,
+                trailing = {
+                    PlaceholderMenuButton(placeholders) {
+                        state.requestInsert("shade_title", it.templateToken)
+                    }
+                },
+                insertRequest = state.insertRequest("shade_title"),
+                onInsertRequestConsumed = state::consumeInsert,
+            )
+        }
+        item { shape ->
+            LunoCardInput(
+                value = style.shade.textTemplate,
+                onValueChange = { value ->
+                    state.write { it.copy(shade = it.shade.copy(textTemplate = value)) }
+                },
+                label = stringResource(R.string.notification_shade_text_template),
+                placeholder = stringResource(R.string.notification_shade_text_placeholder),
+                singleLine = false,
+                minLines = 2,
+                shape = shape,
+                trailing = {
+                    PlaceholderMenuButton(placeholders) {
+                        state.requestInsert("shade_text", it.templateToken)
+                    }
+                },
+                insertRequest = state.insertRequest("shade_text"),
+                onInsertRequestConsumed = state::consumeInsert,
             )
         }
         item { shape ->
@@ -584,12 +545,12 @@ internal inline fun LunoPageListScope.presetProgressSection(state: NotificationP
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_front_title),
-                    value = style.island.progress.frontTitle,
+                    value = style.island.progress.frontTitleTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(frontTitle = value),
+                                    progress = it.island.progress.copy(frontTitleTemplate = value),
                                 ),
                             )
                         }
@@ -598,12 +559,12 @@ internal inline fun LunoPageListScope.presetProgressSection(state: NotificationP
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_text_title),
-                    value = style.island.progress.textTitle,
+                    value = style.island.progress.textTitleTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(textTitle = value),
+                                    progress = it.island.progress.copy(textTitleTemplate = value),
                                 ),
                             )
                         }
@@ -612,12 +573,12 @@ internal inline fun LunoPageListScope.presetProgressSection(state: NotificationP
                 )
                 inputRow(
                     label = stringResource(R.string.notification_island_progress_content),
-                    value = style.island.progress.content,
+                    value = style.island.progress.contentTemplate,
                     onValueChange = { value ->
                         state.write {
                             it.copy(
                                 island = it.island.copy(
-                                    progress = it.island.progress.copy(content = value),
+                                    progress = it.island.progress.copy(contentTemplate = value),
                                 ),
                             )
                         }

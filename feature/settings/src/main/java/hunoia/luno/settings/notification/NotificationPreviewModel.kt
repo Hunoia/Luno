@@ -1,8 +1,9 @@
 package hunoia.luno.settings.notification
 
 import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandLayoutSide
+import hunoia.luno.config.model.notification.IslandLayoutSlot
 import hunoia.luno.config.model.notification.IslandProgressMode
-import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationActionButtonStyle
 import hunoia.luno.config.model.notification.NotificationActionPlace
 import hunoia.luno.config.model.notification.NotificationActionSource
@@ -20,6 +21,13 @@ internal data class PreviewAction(
     val iconPath: String? = null,
 )
 
+/** 收起态浮岛单侧的预览结果（已按该侧来源解析文案）。 */
+internal data class PreviewCollapsedSide(
+    val title: String,
+    val subtitle: String,
+    val frontTitle: String,
+)
+
 /**
  * 预览用的渲染结果：把当前预设样式 + 试发参数套上模板后的真实文案 / 结构。
  *
@@ -31,6 +39,9 @@ internal data class NotificationPreviewModel(
     val text: String,
     val capsule: String,
     val ticker: String,
+    val toastText: String,
+    val collapsedLeft: PreviewCollapsedSide,
+    val collapsedRight: PreviewCollapsedSide,
     val cardTitle: String,
     val cardSubtitle: String,
     val cardExtras: List<String>,
@@ -59,39 +70,50 @@ internal object NotificationPreviewModelFactory {
         collapseActionLabel: String = "",
     ): NotificationPreviewModel {
         val placeholders = payload.placeholderMap
-        val title = NotificationTemplate.render(style.titleTemplate, payload.title, placeholders)
-        val text = NotificationTemplate.render(style.textTemplate, payload.text, placeholders)
         val capsuleMaxChars = style.capsuleMaxChars ?: payload.kind.defaultCapsuleMaxChars
-        val capsule = NotificationTemplate.capsule(
-            style.capsuleTemplate,
-            payload.capsule,
-            text,
-            capsuleMaxChars,
-            placeholders,
-        )
-        val ticker = NotificationTemplate.render(
-            style.island.tickerTemplate,
-            capsule,
-            placeholders,
-        )
+        val tokens = buildMap {
+            put("title", payload.title)
+            put("body", payload.text)
+            put("capsule", NotificationTemplate.truncate(payload.capsule, capsuleMaxChars))
+            putAll(placeholders)
+        }
+        fun render(template: String, extra: Map<String, String> = emptyMap()): String {
+            if (template.isBlank()) return ""
+            return NotificationTemplate.render(
+                template,
+                "",
+                buildMap {
+                    putAll(extra)
+                    putAll(tokens)
+                },
+            )
+        }
+        val title = render(style.shade.titleTemplate)
+        val text = render(style.shade.textTemplate)
+        val capsule = tokens["capsule"].orEmpty()
+        val ticker = render(style.island.tickerTemplate)
+        val toastText = render(style.toastTextTemplate)
+        val layout = style.island.layout
+        val effectiveLayout = if (layout.left.slot == IslandLayoutSlot.NONE &&
+            layout.right.slot == IslandLayoutSlot.NONE
+        ) {
+            layout.copy(
+                left = layout.left.copy(slot = IslandLayoutSlot.ICON),
+                right = layout.right.copy(slot = IslandLayoutSlot.TEXT),
+            )
+        } else {
+            layout
+        }
+        val collapsedLeft = collapsedSide(effectiveLayout.left, ::render)
+        val collapsedRight = collapsedSide(effectiveLayout.right, ::render)
         val card = style.island.card
-        val cardTitle = when (card.titleSource) {
-            IslandTextSource.CAPSULE -> capsule
-            IslandTextSource.TITLE -> title
-            IslandTextSource.TEXT -> text
-            IslandTextSource.NONE -> ""
-        }
-        val cardSubtitle = when (card.subtitleSource) {
-            IslandTextSource.CAPSULE -> capsule
-            IslandTextSource.TITLE -> title
-            IslandTextSource.TEXT -> text
-            IslandTextSource.NONE -> ""
-        }
+        val cardTitle = render(card.titleTemplate)
+        val cardSubtitle = render(card.subtitleTemplate)
         val extras = listOf(
             card.subTitleTemplate,
             card.extraTitleTemplate,
             card.specialTitleTemplate,
-        ).map { NotificationTemplate.render(it, "", placeholders) }.filter { it.isNotBlank() }
+        ).map { render(it) }.filter { it.isNotBlank() }
 
         val callerActions = payload.actions.filter { it.title.isNotBlank() }
         val presetActions = style.presetActions()
@@ -106,7 +128,7 @@ internal object NotificationPreviewModelFactory {
                     NotificationActionSource.PRESET_SECOND -> null
                 }
                 val fallbackTitle = source?.title ?: presetActionTitle(style, slot.source, dismissActionLabel, collapseActionLabel)
-                val actionTitle = NotificationTemplate.render(slot.titleTemplate, fallbackTitle, placeholders)
+                val actionTitle = render(slot.titleTemplate, mapOf("actionTitle" to fallbackTitle))
                 if (actionTitle.isBlank()) return@forEach
                 val presetIcon = when (slot.source) {
                     NotificationActionSource.PRESET_FIRST -> presetActions.getOrNull(0)?.iconPath
@@ -127,10 +149,10 @@ internal object NotificationPreviewModelFactory {
         }
         val rowActions = resolved.filter { it.place == NotificationActionPlace.ROW }.take(2)
         val hintAction = resolved.firstOrNull { it.place == NotificationActionPlace.HINT }
-        val hintTitle = card.hint
-        val hintSubtitle = card.hintSubtitle
-        val hintContent = card.hintContent
-        val hintSubContent = card.hintSubContent
+        val hintTitle = render(card.hintTemplate)
+        val hintSubtitle = render(card.hintSubtitleTemplate)
+        val hintContent = render(card.hintContentTemplate)
+        val hintSubContent = render(card.hintSubContentTemplate)
 
         val progressPercent = when (style.island.progress.mode) {
             IslandProgressMode.FIXED -> style.island.progress.fixedPercent.coerceIn(0, 100)
@@ -162,6 +184,9 @@ internal object NotificationPreviewModelFactory {
             text = text,
             capsule = capsule,
             ticker = ticker,
+            toastText = toastText,
+            collapsedLeft = collapsedLeft,
+            collapsedRight = collapsedRight,
             cardTitle = cardTitle,
             cardSubtitle = cardSubtitle,
             cardExtras = extras,
@@ -180,6 +205,15 @@ internal object NotificationPreviewModelFactory {
             cardIcon = card.icon,
         )
     }
+
+    private fun collapsedSide(
+        side: IslandLayoutSide,
+        render: (String, Map<String, String>) -> String,
+    ): PreviewCollapsedSide = PreviewCollapsedSide(
+        title = render(side.titleTemplate, emptyMap()),
+        subtitle = render(side.subtitleTemplate, emptyMap()),
+        frontTitle = render(side.frontTitleTemplate, emptyMap()),
+    )
 
     private fun presetActionTitle(
         style: NotificationStyle,

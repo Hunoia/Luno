@@ -122,22 +122,28 @@
     <string name="status_bar_icon_stereo">Speaker stereo</string>
     <string name="island_layout_left_slot">Left block</string>
     <string name="island_layout_right_slot">Right block</string>
-    <string name="island_layout_title_source">Collapsed primary line</string>
-    <string name="island_layout_subtitle_source">Collapsed secondary line</string>
-    <string name="island_layout_front_title">Front title</string>
-    <string name="island_layout_front_title_placeholder">e.g. Left</string>
+    <string name="island_layout_left_title_source">Left primary line</string>
+    <string name="island_layout_left_subtitle_source">Left secondary line</string>
+    <string name="island_layout_left_title_placeholder">e.g. {name}</string>
+    <string name="island_layout_left_subtitle_placeholder">Empty = hide secondary line</string>
+    <string name="island_layout_left_front_title">Left front title</string>
+    <string name="island_layout_left_front_title_placeholder">e.g. Left</string>
+    <string name="island_layout_right_title_source">Right primary line</string>
+    <string name="island_layout_right_subtitle_source">Right secondary line</string>
+    <string name="island_layout_right_title_placeholder">e.g. {count} / {target}</string>
+    <string name="island_layout_right_subtitle_placeholder">Empty = hide secondary line</string>
+    <string name="island_layout_right_front_title">Right front title</string>
+    <string name="island_layout_right_front_title_placeholder">e.g. Status</string>
     <string name="island_layout_highlight">Highlight title</string>
     <string name="island_layout_slot_icon">Icon</string>
     <string name="island_layout_slot_icon_text">Icon + text</string>
     <string name="island_layout_slot_text">Text</string>
     <string name="island_layout_slot_none">Empty</string>
-    <string name="island_card_source_capsule">Capsule summary</string>
-    <string name="island_card_source_title">Notification title</string>
-    <string name="island_card_source_text">Notification text</string>
-    <string name="island_card_source_none">None</string>
     <string name="island_card_icon">Icon position</string>
-    <string name="island_card_title_source">Expanded primary line</string>
-    <string name="island_card_subtitle_source">Expanded secondary line</string>
+    <string name="island_card_title_template">Primary line template</string>
+    <string name="island_card_title_template_placeholder">e.g. {title}</string>
+    <string name="island_card_subtitle_template">Secondary line template</string>
+    <string name="island_card_subtitle_template_placeholder">Empty = single line / e.g. {body}</string>
     <string name="island_card_divider">Divider</string>
     <string name="island_card_divider_hint">Between primary and secondary lines</string>
     <string name="island_card_content_divider">Content divider</string>
@@ -236,22 +242,16 @@
     <string name="notification_display_mode_row">Presentation</string>
     <string name="notification_toast_seconds">Duration</string>
     <string name="notification_toast_seconds_value">%1$d s</string>
+    <string name="notification_toast_text_template">Toast text template</string>
+    <string name="notification_toast_text_placeholder">Empty = skip / e.g. {body}</string>
     <string name="notification_style_icon_group">Icon</string>
     <string name="notification_style_icon_row">Notification icon</string>
     <string name="notification_style_icon_default">Default Luno icon</string>
     <string name="notification_style_icon_custom">Custom icon</string>
     <string name="notification_style_icon_reset">Reset to default icon</string>
-    <string name="notification_style_template_group">Text templates</string>
-    <string name="notification_style_template_hint">Empty uses caller text; {placeholders} supported</string>
-    <string name="notification_style_template_no_placeholders">No placeholders for this kind</string>
-    <string name="notification_style_template_title">Title template</string>
-    <string name="notification_style_template_title_placeholder">Empty = as-is</string>
-    <string name="notification_style_template_text">Body template</string>
-    <string name="notification_style_template_text_placeholder">Empty = as-is</string>
-    <string name="notification_style_template_capsule">Capsule template</string>
-    <string name="notification_style_template_capsule_placeholder">Empty = trimmed body</string>
+    <string name="notification_style_template_capsule">Capsule / ticker template</string>
+    <string name="notification_style_template_capsule_placeholder">Empty = hidden</string>
     <string name="notification_style_capsule_chars">Capsule length limit</string>
-    <string name="notification_style_capsule_chars_hint">Default 8 characters</string>
     <string name="notification_style_capsule_chars_default">Type default</string>
     <string name="notification_style_capsule_chars_none">No limit</string>
     <plurals name="notification_style_capsule_chars_value">
@@ -325,6 +325,7 @@
     <string name="island_layout_group">Collapsed island layout</string>
     <string name="island_small_group">Small island &amp; animation</string>
     <string name="island_small_title">Small island right text</string>
+    <string name="island_small_text_placeholder">Empty = hidden / e.g. {count}</string>
     <string name="island_small_icon">Small island right icon</string>
     <string name="island_logo_loop">Loop icon animation</string>
     <string name="island_logo_autoplay">Autoplay icon animation</string>
@@ -349,7 +350,7 @@
     <string name="notification_island_experiments_group">Island advanced</string>
     <string name="notification_island_aod_title">Always-on text</string>
     <string name="notification_island_ticker">Ticker text</string>
-    <string name="notification_island_ticker_placeholder">Empty = capsule text</string>
+    <string name="notification_island_ticker_placeholder">Empty = hidden</string>
     <string name="notification_island_property">Card type</string>
     <string name="notification_island_property_auto">Auto</string>
     <string name="notification_island_property_info">Info</string>
@@ -366,7 +367,7 @@
     <string name="notification_preset_layout_icon_right">Icon right</string>
     <string name="notification_preset_layout_icon_none">Text only</string>
     <string name="notification_preset_layout_single">Primary line only</string>
-    <string name="notification_preset_layout_lines">%1$s / %2$s</string>
+    <string name="notification_preset_layout_custom">Custom lines</string>
     <string name="notification_preset_layout_summary">%1$s · %2$s</string>
     <string name="island_preview_tip">Tap preview text to adjust it quickly</string>
     <string name="notification_action_slot">Button %1$d</string>
@@ -374,7 +375,7 @@
     <string name="notification_action_visible">Show</string>
     <string name="notification_action_place">Placement</string>
     <string name="notification_action_title_template">Title template</string>
-    <string name="notification_action_title_template_placeholder">Empty = caller text</string>
+    <string name="notification_action_title_template_placeholder">e.g. {actionTitle}; empty = hide</string>
     <string name="notification_action_style">Button style</string>
     <string name="notification_action_bg_color">Background</string>
     <string name="notification_action_text_color">Text colour</string>
@@ -692,6 +693,10 @@
     <string name="notification_style_kind_prompt_default">Default prompt preset · %1$s · %2$s</string>
     <string name="notification_shade_sub_text">Header subtext</string>
     <string name="notification_shade_sub_text_placeholder">Empty = hidden</string>
+    <string name="notification_shade_title_template">Notification title</string>
+    <string name="notification_shade_title_placeholder">Empty = hide title / e.g. {title}</string>
+    <string name="notification_shade_text_template">Notification body</string>
+    <string name="notification_shade_text_placeholder">Empty = hide body / e.g. {body}</string>
     <string name="notification_shade_colorized">Colorized</string>
     <string name="notification_shade_number">Number</string>
     <string name="notification_shade_number_none">Hidden</string>
@@ -703,6 +708,11 @@
     <string name="notification_aggregation_placeholder_count">Notification count</string>
     <string name="notification_aggregation_placeholder_kind">Notification kind</string>
     <string name="notification_aggregation_placeholder_latest">Latest body</string>
+    <string name="notification_token_title">Notification title</string>
+    <string name="notification_token_body">Notification body</string>
+    <string name="notification_token_capsule">Notification capsule</string>
+    <string name="notification_token_action_title">Action title</string>
+    <string name="notification_token_percent">Progress percent</string>
     <string name="notification_aggregation_placeholder_hint">Placeholders: {count} / {kind} / {latest}</string>
     <string name="notification_island_progress_placement">Progress style</string>
     <string name="notification_island_progress_placement_hint">Top progress bar or the island B-area progress text component</string>
@@ -713,7 +723,7 @@
     <string name="notification_island_progress_front_title">Progress front text</string>
     <string name="notification_island_progress_front_title_placeholder">e.g. About 12 min</string>
     <string name="notification_island_progress_text_title">Progress title</string>
-    <string name="notification_island_progress_text_title_placeholder">Empty = {percent}%</string>
+    <string name="notification_island_progress_text_title_placeholder">e.g. {percent}%; empty = hide</string>
     <string name="notification_island_progress_content">Progress content</string>
     <string name="notification_island_progress_content_placeholder">e.g. 3/8 stops</string>
     <string name="notification_island_progress_narrow_font">Narrow progress font</string>
@@ -785,6 +795,9 @@
     <string name="notification_preview_field_capsule">Capsule</string>
     <string name="notification_preview_field_title">Title</string>
     <string name="notification_preview_field_subtitle">Text / subtitle</string>
+    <string name="notification_preview_field_shade_title">Notification title</string>
+    <string name="notification_preview_field_shade_text">Notification body</string>
+    <string name="notification_preview_field_toast_text">Toast text</string>
     <string name="notification_preview_field_divider">Divider</string>
     <string name="notification_preview_field_hint">Bottom hint</string>
     <string name="notification_preview_field_action">Buttons</string>
